@@ -272,13 +272,13 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidProductStudioDraft(data, draftId) {
-      return data.keys().hasAll([
+    function isValidProductStudioDraftKeys(data) {
+      return data.keys().toSet().hasAll([
           'draftId', 'bookId', 'status', 'sourceType', 'fileName', 'pageCount',
           'fileSizeBytes', 'fileHashSha256', 'title', 'category', 'description',
           'createdBy', 'createdAt', 'updatedAt'
         ])
-        && data.keys().hasOnly([
+        && data.keys().toSet().hasOnly([
           'draftId', 'bookId', 'operationId', 'status', 'syncStatus', 'sourceType', 'sourceUrl',
           'accessType', 'paymentTier', 'totalPages',
           'previewPercentage', 'previewPageCount', 'previewPdfUrl', 'previewStoragePath', 'previewFileSizeBytes',
@@ -297,8 +297,11 @@ service cloud.firestore {
           'importantTopics', 'chapters', 'seoTitle', 'seoDescription', 'seoSlug',
           'price', 'mrp', 'theme', 'errorMessage', 'lastSyncError', 'publishedBookId',
           'createdBy', 'createdAt', 'updatedAt'
-        ])
-        && data.draftId is string
+        ]);
+    }
+
+    function isValidProductStudioDraftIdentity(data, draftId) {
+        return data.draftId is string
         && data.draftId == draftId
         && data.draftId.size() >= 4
         && data.draftId.size() <= 64
@@ -319,8 +322,11 @@ service cloud.firestore {
         && (!('totalPages' in data) || (data.totalPages is number && data.totalPages >= 1 && data.totalPages <= 20000))
         && (!('previewPercentage' in data) || (data.previewPercentage is number && data.previewPercentage >= 0 && data.previewPercentage <= 10))
         && (!('previewPageCount' in data) || (data.previewPageCount is number && data.previewPageCount >= 0 && data.previewPageCount <= 2000))
-        && (!('previewPdfUrl' in data) || isSafePublicAssetUrl(data.previewPdfUrl))
-        && (!('previewStoragePath' in data) || (data.previewStoragePath is string && data.previewStoragePath.size() <= 260 && data.previewStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('previewPdfUrl' in data) || isSafePublicAssetUrl(data.previewPdfUrl));
+    }
+
+    function isValidProductStudioDraftDelivery(data) {
+        return (!('previewStoragePath' in data) || (data.previewStoragePath is string && data.previewStoragePath.size() <= 260 && data.previewStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
         && (!('previewFileSizeBytes' in data) || (data.previewFileSizeBytes is number && data.previewFileSizeBytes >= 0 && data.previewFileSizeBytes <= 15728640))
         && (!('freeDownloadConfirmedByAdmin' in data) || data.freeDownloadConfirmedByAdmin is bool)
         && (!('firebaseDeliveryEnabled' in data) || data.firebaseDeliveryEnabled is bool)
@@ -346,8 +352,11 @@ service cloud.firestore {
         && (!('pdfFirstPageThumbnailUrl' in data) || isSafePublicAssetUrl(data.pdfFirstPageThumbnailUrl))
         && (!('buyNowOverride' in data) || isValidToggleOverride(data.buyNowOverride))
         && (!('whatsappBookingOverride' in data) || isValidToggleOverride(data.whatsappBookingOverride))
-        && (!('whatsappBookingMessage' in data) || (data.whatsappBookingMessage is string && data.whatsappBookingMessage.size() <= 600))
-        && data.fileName is string
+        && (!('whatsappBookingMessage' in data) || (data.whatsappBookingMessage is string && data.whatsappBookingMessage.size() <= 600));
+    }
+
+    function isValidProductStudioDraftContent(data) {
+        return data.fileName is string
         && data.fileName.size() >= 1
         && data.fileName.size() <= 140
         && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 80 && data.mimeType in ['', 'application/pdf']))
@@ -395,6 +404,13 @@ service cloud.firestore {
         && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidProductStudioDraft(data, draftId) {
+      return isValidProductStudioDraftKeys(data)
+        && isValidProductStudioDraftIdentity(data, draftId)
+        && isValidProductStudioDraftDelivery(data)
+        && isValidProductStudioDraftContent(data);
     }
 
     function isValidFeatureConfig(data) {
