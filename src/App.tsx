@@ -70,6 +70,7 @@ import { ProductSliderStrip } from './components/homepage/ProductSliderStrip';
 import { PriceTierCollections } from './components/homepage/PriceTierCollections';
 import { FreeStudyMaterialsSection } from './components/homepage/FreeStudyMaterialsSection';
 import { BrowseByCategorySection } from './components/homepage/BrowseByCategorySection';
+import { SmartToolsSection } from './components/tools/SmartToolsSection';
 import type { ManagerTab } from './components/OwnerManagerPanel';
 import { BookModal } from './components/BookModal';
 import { PdfPreviewModal } from './components/PdfPreviewModal';
@@ -2025,6 +2026,18 @@ export default function App() {
             })}
           </div>
 
+          <div className="px-5 sm:px-6 pb-5">
+            <a
+              href="#smartToolsSection"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/40 px-4 py-3 text-xs hover:bg-indigo-100/70 dark:hover:bg-indigo-950/70 transition-colors"
+            >
+              <span className="font-semibold text-indigo-900 dark:text-indigo-200">
+                Free Smart Tools: photo &amp; signature resizer, PDF merge, age calculator and document checklist
+              </span>
+              <span className="font-bold text-indigo-700 dark:text-indigo-300">Open tools &rarr;</span>
+            </a>
+          </div>
+
           {user && !isAdmin && cspEnquiries.length > 0 && (
             <div className="px-5 sm:px-6 pb-5 pt-1">
               <div className="border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 p-4 space-y-2.5">
@@ -2070,6 +2083,9 @@ export default function App() {
             </div>
           )}
         </section>
+
+        {/* Smart Tools Section */}
+        <SmartToolsSection />
       </main>
 
       {/* Editorial Navy Footer with Newsletter Release Alerts */}

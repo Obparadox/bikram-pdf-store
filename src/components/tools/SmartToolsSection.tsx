@@ -1,0 +1,695 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Calculator,
+  CheckCircle2,
+  Download,
+  FileText,
+  ImageDown,
+  ListChecks,
+  Loader2,
+  Trash2,
+  Wrench,
+  XCircle,
+} from 'lucide-react';
+import {
+  AgeCategory,
+  CATEGORY_LABELS,
+  COMMON_CHECKLIST_ITEMS,
+  EXAM_AGE_RULES,
+  EXAM_CHECKLISTS,
+  IMAGE_PRESETS,
+  checkAgeEligibility,
+  formatBytes,
+  parseIsoDate,
+  parsePageRanges,
+  toIsoDate,
+} from '../../utils/smartTools';
+
+type ToolTab = 'image' | 'pdf' | 'age' | 'checklist';
+
+const TABS: { id: ToolTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'image', label: 'Photo & Signature', icon: <ImageDown className="w-4 h-4" aria-hidden="true" /> },
+  { id: 'pdf', label: 'PDF Tools', icon: <FileText className="w-4 h-4" aria-hidden="true" /> },
+  { id: 'age', label: 'Age Calculator', icon: <Calculator className="w-4 h-4" aria-hidden="true" /> },
+  { id: 'checklist', label: 'Document Checklist', icon: <ListChecks className="w-4 h-4" aria-hidden="true" /> },
+];
+
+const inputClass =
+  'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500';
+const labelClass = 'block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1';
+const primaryBtn =
+  'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg text-sm font-semibold bg-[#1e1b4b] dark:bg-indigo-600 text-white hover:bg-[#312e81] dark:hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors';
+const secondaryBtn =
+  'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors';
+
+function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+}
+
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('This file could not be read as an image.'));
+    };
+    img.src = url;
+  });
+}
+
+/** Re-draws any image as a JPEG blob (used for image to PDF). */
+async function fileToJpegBytes(file: File): Promise<Uint8Array> {
+  const img = await loadImage(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Your browser cannot process images.');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0);
+  const blob = await canvasToBlob(canvas, 0.9);
+  if (!blob) throw new Error('Image conversion failed.');
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/* ------------------------------ Photo tool ------------------------------ */
+
+const ImageResizerTool: React.FC = () => {
+  const [presetId, setPresetId] = useState('photo');
+  const preset = IMAGE_PRESETS.find((p) => p.id === presetId) ?? IMAGE_PRESETS[0];
+  const [width, setWidth] = useState(preset.width);
+  const [height, setHeight] = useState(preset.height);
+  const [maxKb, setMaxKb] = useState(preset.maxKb);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [resultBlob, setResultBlob] = useState<Blob | null>(null);
+  const [resultUrl, setResultUrl] = useState('');
+
+  useEffect(() => {
+    return () => {
+      if (resultUrl) URL.revokeObjectURL(resultUrl);
+    };
+  }, [resultUrl]);
+
+  const choosePreset = (id: string) => {
+    const next = IMAGE_PRESETS.find((p) => p.id === id);
+    setPresetId(id);
+    if (next) {
+      setWidth(next.width);
+      setHeight(next.height);
+      setMaxKb(next.maxKb);
+    }
+  };
+
+  const handleResize = async () => {
+    setError('');
+    setResultBlob(null);
+    setResultUrl('');
+    if (!file) {
+      setError('Please choose a photo or signature image first.');
+      return;
+    }
+    if (!(width >= 20 && width <= 4000 && height >= 20 && height <= 4000)) {
+      setError('Width and height must be between 20 and 4000 pixels.');
+      return;
+    }
+    if (!(maxKb >= 5 && maxKb <= 5000)) {
+      setError('Maximum size must be between 5 KB and 5000 KB.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const img = await loadImage(file);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Your browser cannot process images.');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      // "Cover" fit: fills the box and crops the extra edges, so the picture is not stretched.
+      const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+      const drawW = img.naturalWidth * scale;
+      const drawH = img.naturalHeight * scale;
+      ctx.drawImage(img, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+
+      const limit = maxKb * 1024;
+      let low = 0.05;
+      let high = 0.95;
+      let best: Blob | null = null;
+      const top = await canvasToBlob(canvas, high);
+      if (top && top.size <= limit) {
+        best = top;
+      } else {
+        for (let i = 0; i < 9; i += 1) {
+          const mid = (low + high) / 2;
+          const blob = await canvasToBlob(canvas, mid);
+          if (!blob) break;
+          if (blob.size <= limit) {
+            best = blob;
+            low = mid;
+          } else {
+            high = mid;
+          }
+        }
+      }
+
+      if (!best) {
+        setError(
+          `Could not reach ${maxKb} KB at ${width}×${height}. Try a larger KB limit or a smaller pixel size.`
+        );
+        return;
+      }
+      setResultBlob(best);
+      setResultUrl(URL.createObjectURL(best));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="space-y-3">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          Resize your photo or signature to the size your exam form asks for. Your file stays on your
+          device and is never uploaded.
+        </p>
+        <div>
+          <label htmlFor="imgPreset" className={labelClass}>Type</label>
+          <select id="imgPreset" className={inputClass} value={presetId} onChange={(e) => choosePreset(e.target.value)}>
+            {IMAGE_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>{p.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label htmlFor="imgW" className={labelClass}>Width (px)</label>
+            <input id="imgW" type="number" className={inputClass} value={width} onChange={(e) => setWidth(Number(e.target.value))} />
+          </div>
+          <div>
+            <label htmlFor="imgH" className={labelClass}>Height (px)</label>
+            <input id="imgH" type="number" className={inputClass} value={height} onChange={(e) => setHeight(Number(e.target.value))} />
+          </div>
+          <div>
+            <label htmlFor="imgKb" className={labelClass}>Max size (KB)</label>
+            <input id="imgKb" type="number" className={inputClass} value={maxKb} onChange={(e) => setMaxKb(Number(e.target.value))} />
+          </div>
+        </div>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          These are common starting values. Always match the size written in your own form instructions.
+        </p>
+        <div>
+          <label htmlFor="imgFile" className={labelClass}>Choose image</label>
+          <input
+            id="imgFile"
+            type="file"
+            accept="image/*"
+            className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 dark:file:bg-slate-700 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-800 dark:file:text-indigo-200"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setResultBlob(null);
+              setResultUrl('');
+              setError('');
+            }}
+          />
+        </div>
+        <button type="button" className={primaryBtn} onClick={handleResize} disabled={busy}>
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <ImageDown className="w-4 h-4" aria-hidden="true" />}
+          <span>{busy ? 'Working...' : 'Resize image'}</span>
+        </button>
+        {error && (
+          <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">{error}</p>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 flex flex-col items-center justify-center gap-3 min-h-[180px] bg-slate-50/60 dark:bg-slate-800/40">
+        {resultUrl && resultBlob ? (
+          <>
+            <img src={resultUrl} alt="Resized result" className="max-h-48 rounded-md border border-slate-200 dark:border-slate-700" />
+            <p className="text-xs text-slate-700 dark:text-slate-300">
+              {width}×{height} px · <strong>{formatBytes(resultBlob.size)}</strong> · JPG
+            </p>
+            <button type="button" className={primaryBtn} onClick={() => downloadBlob(resultBlob, `resized-${presetId}.jpg`)}>
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>Download JPG</span>
+            </button>
+          </>
+        ) : (
+          <p className="text-xs text-slate-500 dark:text-slate-400 text-center">Your resized image will appear here.</p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------- PDF tool ------------------------------- */
+
+type PdfMode = 'merge' | 'extract' | 'images';
+
+const PdfTool: React.FC = () => {
+  const [mode, setMode] = useState<PdfMode>('merge');
+  const [files, setFiles] = useState<File[]>([]);
+  const [pages, setPages] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const accept = mode === 'images' ? 'image/*' : 'application/pdf';
+
+  const changeMode = (next: PdfMode) => {
+    setMode(next);
+    setFiles([]);
+    setError('');
+    setDone('');
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  const addFiles = (list: FileList | null) => {
+    if (!list) return;
+    const picked = Array.from(list);
+    setFiles((prev) => (mode === 'extract' ? picked.slice(0, 1) : [...prev, ...picked]));
+    setError('');
+    setDone('');
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  const move = (index: number, dir: -1 | 1) => {
+    setFiles((prev) => {
+      const target = index + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      [copy[index], copy[target]] = [copy[target], copy[index]];
+      return copy;
+    });
+  };
+
+  const run = async () => {
+    setError('');
+    setDone('');
+    if (files.length === 0) {
+      setError('Please choose at least one file.');
+      return;
+    }
+    if (mode === 'merge' && files.length < 2) {
+      setError('Choose two or more PDFs to merge.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      if (mode === 'merge') {
+        const out = await PDFDocument.create();
+        for (const f of files) {
+          const src = await PDFDocument.load(await f.arrayBuffer());
+          const copied = await out.copyPages(src, src.getPageIndices());
+          copied.forEach((p) => out.addPage(p));
+        }
+        const bytes = await out.save();
+        downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'merged.pdf');
+        setDone(`Merged ${files.length} PDFs. Your download has started.`);
+      } else if (mode === 'extract') {
+        const src = await PDFDocument.load(await files[0].arrayBuffer());
+        const indexes = parsePageRanges(pages, src.getPageCount());
+        const out = await PDFDocument.create();
+        const copied = await out.copyPages(src, indexes);
+        copied.forEach((p) => out.addPage(p));
+        const bytes = await out.save();
+        downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'extracted-pages.pdf');
+        setDone(`Created a PDF with ${indexes.length} page(s). Your download has started.`);
+      } else {
+        const out = await PDFDocument.create();
+        for (const f of files) {
+          const image = await out.embedJpg(await fileToJpegBytes(f));
+          const page = out.addPage([image.width, image.height]);
+          page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+        }
+        const bytes = await out.save();
+        downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'images.pdf');
+        setDone(`Created a PDF from ${files.length} image(s). Your download has started.`);
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      setError(
+        message && !/encrypt|parse|Failed to load/i.test(message)
+          ? message
+          : 'This PDF could not be read. It may be password protected or damaged.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const modes: { id: PdfMode; label: string }[] = [
+    { id: 'merge', label: 'Merge PDFs' },
+    { id: 'extract', label: 'Extract pages' },
+    { id: 'images', label: 'Images to PDF' },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-slate-600 dark:text-slate-400">
+        Everything happens inside your browser. Your files are never uploaded.
+      </p>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="PDF tool type">
+        {modes.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="tab"
+            aria-selected={mode === m.id}
+            onClick={() => changeMode(m.id)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+              mode === m.id
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <div>
+        <label htmlFor="pdfFiles" className={labelClass}>
+          {mode === 'images' ? 'Choose images' : mode === 'extract' ? 'Choose one PDF' : 'Choose PDFs (in any order)'}
+        </label>
+        <input
+          ref={inputRef}
+          id="pdfFiles"
+          type="file"
+          accept={accept}
+          multiple={mode !== 'extract'}
+          className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 dark:file:bg-slate-700 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-800 dark:file:text-indigo-200"
+          onChange={(e) => addFiles(e.target.files)}
+        />
+      </div>
+
+      {files.length > 0 && (
+        <ul className="space-y-1.5">
+          {files.map((f, i) => (
+            <li
+              key={`${f.name}-${i}`}
+              className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs bg-white dark:bg-slate-800"
+            >
+              <span className="flex-1 truncate text-slate-800 dark:text-slate-200">{i + 1}. {f.name}</span>
+              <span className="text-slate-500 dark:text-slate-400 shrink-0">{formatBytes(f.size)}</span>
+              {mode !== 'extract' && (
+                <>
+                  <button type="button" aria-label={`Move ${f.name} up`} onClick={() => move(i, -1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                    <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <button type="button" aria-label={`Move ${f.name} down`} onClick={() => move(i, 1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                    <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+              <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))} className="p-1 text-rose-600 hover:text-rose-800">
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {mode === 'extract' && (
+        <div>
+          <label htmlFor="pdfPages" className={labelClass}>Pages to keep (example: 1-3, 5, 8-10)</label>
+          <input id="pdfPages" className={inputClass} value={pages} onChange={(e) => setPages(e.target.value)} placeholder="1-3, 5" />
+        </div>
+      )}
+
+      <button type="button" className={primaryBtn} onClick={run} disabled={busy}>
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
+        <span>{busy ? 'Working...' : mode === 'merge' ? 'Merge and download' : mode === 'extract' ? 'Extract and download' : 'Create PDF'}</span>
+      </button>
+      {error && <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">{error}</p>}
+      {done && <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{done}</p>}
+    </div>
+  );
+};
+
+/* ------------------------------ Age tool -------------------------------- */
+
+const AgeTool: React.FC = () => {
+  const [examId, setExamId] = useState('bsf-ro-rm');
+  const exam = EXAM_AGE_RULES.find((e) => e.id === examId) ?? EXAM_AGE_RULES[0];
+  const [customMin, setCustomMin] = useState(18);
+  const [customMax, setCustomMax] = useState(30);
+  const [dobText, setDobText] = useState('');
+  const [refText, setRefText] = useState(() => toIsoDate(new Date()));
+  const [category, setCategory] = useState<AgeCategory>('general');
+  const [pwbd, setPwbd] = useState(false);
+
+  const minAge = examId === 'custom' ? customMin : exam.min;
+  const maxAge = examId === 'custom' ? customMax : exam.max;
+
+  const result = useMemo(() => {
+    const dob = parseIsoDate(dobText);
+    const ref = parseIsoDate(refText);
+    if (!dob || !ref) return null;
+    return checkAgeEligibility({ dob, ref, minAge, maxAge, category, pwbd });
+  }, [dobText, refText, minAge, maxAge, category, pwbd]);
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="space-y-3">
+        <div>
+          <label htmlFor="ageExam" className={labelClass}>Exam</label>
+          <select id="ageExam" className={inputClass} value={examId} onChange={(e) => setExamId(e.target.value)}>
+            {EXAM_AGE_RULES.map((e) => (
+              <option key={e.id} value={e.id}>{e.label}</option>
+            ))}
+          </select>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{exam.note}</p>
+        </div>
+        {examId === 'custom' && (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="ageMin" className={labelClass}>Minimum age</label>
+              <input id="ageMin" type="number" className={inputClass} value={customMin} onChange={(e) => setCustomMin(Number(e.target.value))} />
+            </div>
+            <div>
+              <label htmlFor="ageMax" className={labelClass}>Maximum age</label>
+              <input id="ageMax" type="number" className={inputClass} value={customMax} onChange={(e) => setCustomMax(Number(e.target.value))} />
+            </div>
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="ageDob" className={labelClass}>Date of birth</label>
+            <input id="ageDob" type="date" className={inputClass} value={dobText} onChange={(e) => setDobText(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="ageRef" className={labelClass}>Age on this date</label>
+            <input id="ageRef" type="date" className={inputClass} value={refText} onChange={(e) => setRefText(e.target.value)} />
+          </div>
+        </div>
+        <div>
+          <label htmlFor="ageCat" className={labelClass}>Category</label>
+          <select id="ageCat" className={inputClass} value={category} onChange={(e) => setCategory(e.target.value as AgeCategory)}>
+            {(Object.keys(CATEGORY_LABELS) as AgeCategory[]).map((c) => (
+              <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+            ))}
+          </select>
+        </div>
+        <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+          <input type="checkbox" checked={pwbd} onChange={(e) => setPwbd(e.target.checked)} className="rounded" />
+          <span>Person with benchmark disability (extra 10 years)</span>
+        </label>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/60 dark:bg-slate-800/40 text-sm space-y-2 min-h-[160px]">
+        {!result ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">Choose your date of birth to see the result.</p>
+        ) : result.status === 'invalid' || !result.age ? (
+          <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
+            The date of birth must be before the chosen date.
+          </p>
+        ) : (
+          <>
+            <p className="text-slate-900 dark:text-white">
+              Age: <strong>{result.age.years} years, {result.age.months} months, {result.age.days} days</strong>
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Allowed range: {minAge} to {maxAge} years
+              {result.relaxation > 0 ? ` (+${result.relaxation} relaxation = up to ${result.effectiveMax})` : ''}
+            </p>
+            <p
+              role="status"
+              className={`inline-flex items-center gap-1.5 text-sm font-bold ${
+                result.status === 'eligible' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {result.status === 'eligible' ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <XCircle className="w-4 h-4" aria-hidden="true" />}
+              {result.status === 'eligible' && 'Within the age limit'}
+              {result.status === 'too_young' && 'Below the minimum age'}
+              {result.status === 'too_old' && 'Above the maximum age'}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              This is only a guide. Use the cut-off date and relaxation rules in the official notification.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------------------- Checklist tool ---------------------------- */
+
+const CHECKLIST_STORAGE_KEY = 'bikram_doc_checklist_v1';
+
+const ChecklistTool: React.FC = () => {
+  const [examId, setExamId] = useState(EXAM_CHECKLISTS[0].id);
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CHECKLIST_STORAGE_KEY);
+      if (raw) setChecked(JSON.parse(raw) as Record<string, boolean>);
+    } catch {
+      /* storage can be blocked; the checklist still works for this visit */
+    }
+  }, []);
+
+  const toggle = (key: string) => {
+    setChecked((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        window.localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
+  const reset = () => {
+    setChecked({});
+    try {
+      window.localStorage.removeItem(CHECKLIST_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const group = EXAM_CHECKLISTS.find((g) => g.id === examId) ?? EXAM_CHECKLISTS[0];
+  const rows = [
+    ...COMMON_CHECKLIST_ITEMS.map((text) => ({ key: `common:${text}`, text })),
+    ...group.items.map((text) => ({ key: `${group.id}:${text}`, text })),
+  ];
+  const doneCount = rows.filter((r) => checked[r.key]).length;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3 justify-between">
+        <div className="min-w-[200px]">
+          <label htmlFor="chkExam" className={labelClass}>Exam</label>
+          <select id="chkExam" className={inputClass} value={examId} onChange={(e) => setExamId(e.target.value)}>
+            {EXAM_CHECKLISTS.map((g) => (
+              <option key={g.id} value={g.id}>{g.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {doneCount} of {rows.length} ready
+          </span>
+          <button type="button" className={secondaryBtn} onClick={reset}>Reset</button>
+        </div>
+      </div>
+      <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        {rows.map((row) => (
+          <li key={row.key}>
+            <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs bg-white dark:bg-slate-800 cursor-pointer">
+              <input type="checkbox" className="mt-0.5 rounded" checked={!!checked[row.key]} onChange={() => toggle(row.key)} />
+              <span className={checked[row.key] ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-200'}>{row.text}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+        Requirements change every year. Always confirm the list in the official notification. Your ticks are saved on this device only.
+      </p>
+    </div>
+  );
+};
+
+/* ------------------------------- Section -------------------------------- */
+
+export const SmartToolsSection: React.FC = () => {
+  const [tab, setTab] = useState<ToolTab>('image');
+
+  return (
+    <section
+      id="smartToolsSection"
+      aria-labelledby="smartToolsTitle"
+      className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors scroll-mt-28"
+    >
+      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+        <h2 id="smartToolsTitle" className="font-editorial text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2">
+          <Wrench className="w-5 h-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+          Smart Tools for Exam Forms
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          Free tools that run on your device. Nothing you choose is uploaded.
+        </p>
+      </div>
+
+      <div className="px-5 sm:px-6 pt-4">
+        <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Smart tools">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                tab === t.id
+                  ? 'bg-[#1e1b4b] dark:bg-indigo-600 text-white border-transparent'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+              }`}
+            >
+              {t.icon}
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="p-5 sm:p-6" role="tabpanel">
+        {tab === 'image' && <ImageResizerTool />}
+        {tab === 'pdf' && <PdfTool />}
+        {tab === 'age' && <AgeTool />}
+        {tab === 'checklist' && <ChecklistTool />}
+      </div>
+    </section>
+  );
+};

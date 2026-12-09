@@ -111,6 +111,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               CSP Services
             </a>
             <span>·</span>
+            <a href="#smartToolsSection" className="hover:text-white transition-colors">
+              Smart Tools
+            </a>
+            <span>·</span>
             <button
               type="button"
               onClick={onOpenDownloads || onOpenOrders}
@@ -165,6 +169,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
             >
               CSP Services
+            </a>
+            <a
+              href="#smartToolsSection"
+              className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
+            >
+              Smart Tools
             </a>
           </nav>
 
