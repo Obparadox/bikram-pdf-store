@@ -1,3 +1,4 @@
+import { drivePdfViewUrl } from './utils/driveBookFiles';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -24,6 +25,7 @@ import {
 import {
   BLUEPRINT_LIMITS,
   BookItem,
+  BookAssetRecord,
   OrderRecord,
   PENDING_PAYU_STORAGE_KEY,
   PendingPaymentRedirectSession,
@@ -80,7 +82,7 @@ import { WishlistModal } from './components/WishlistModal';
 import { CheckoutModal } from './components/CheckoutModal';
 import { CustomerHubTab, OrdersModal } from './components/OrdersModal';
 import { PaymentRedirectInfo, PaymentSuccessModal } from './components/PaymentSuccessModal';
-import { resolveEffectivePaymentOptions } from './utils/storePurchaseControls';
+import { resolveBookPreviewUrl, resolveEffectivePaymentOptions } from './utils/storePurchaseControls';
 
 const OwnerManagerPanel = lazy(() =>
   import('./components/OwnerManagerPanel').then((mod) => ({ default: mod.OwnerManagerPanel }))
@@ -753,6 +755,15 @@ export default function App() {
     [previewBook, books]
   );
 
+  const openPdfPreview = (book: BookItem) => {
+    const driveSample = drivePdfViewUrl(resolveBookPreviewUrl(book));
+    if (driveSample) {
+      window.open(driveSample, '_blank', 'noopener,noreferrer');
+    } else {
+      setPdfPreviewModalBook(book);
+    }
+  };
+
   const handleOpenBookPreview = (id: string) => {
     setPreviewBookId(id);
     const target = allKnownBooks.get(id);
@@ -877,13 +888,13 @@ export default function App() {
     }
   };
 
-  const handleSaveBook = async (entry: BookItem, isEdit: boolean) => {
-    await saveBook(entry, isEdit);
+  const handleSaveBook = async (entry: BookItem, isEdit: boolean, asset?: BookAssetRecord) => {
+    await saveBook(entry, isEdit, asset);
     if (isEdit) {
       setEditingBook(null);
       showToast('Book updated in cloud.');
     } else {
-      showToast('New PDF book published.');
+      showToast(entry.isPublished ? 'New PDF book published.' : 'Book draft saved.');
     }
   };
 
@@ -1361,7 +1372,7 @@ export default function App() {
             downloadingFreeBookId={downloadingFreeBookId}
             onToggleWish={handleToggleWish}
             onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+            onOpenPdfPreview={openPdfPreview}
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
@@ -1379,7 +1390,7 @@ export default function App() {
             downloadingFreeBookId={downloadingFreeBookId}
             onToggleWish={handleToggleWish}
             onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+            onOpenPdfPreview={openPdfPreview}
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
@@ -1443,7 +1454,7 @@ export default function App() {
             downloadingFreeBookId={downloadingFreeBookId}
             onToggleWish={handleToggleWish}
             onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+            onOpenPdfPreview={openPdfPreview}
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
@@ -1472,7 +1483,7 @@ export default function App() {
             downloadingFreeBookId={downloadingFreeBookId}
             onToggleWish={handleToggleWish}
             onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+            onOpenPdfPreview={openPdfPreview}
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
@@ -1502,7 +1513,7 @@ export default function App() {
             downloadingFreeBookId={downloadingFreeBookId}
             onToggleWish={handleToggleWish}
             onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+            onOpenPdfPreview={openPdfPreview}
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
@@ -1534,7 +1545,7 @@ export default function App() {
             downloadingFreeBookId={downloadingFreeBookId}
             onToggleWish={handleToggleWish}
             onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+            onOpenPdfPreview={openPdfPreview}
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
@@ -1942,7 +1953,7 @@ export default function App() {
                       onToggleWish={handleToggleWish}
                       onAddToCart={handleAddToCart}
                       onPreviewBook={handleOpenBookPreview}
-                      onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+                      onOpenPdfPreview={openPdfPreview}
                       onDownloadFreePdf={(b) => {
                         void handleDownloadFreePdf(b);
                       }}
@@ -2265,7 +2276,7 @@ export default function App() {
         onClose={() => setPreviewBookId(null)}
         onAddToCart={handleAddToCart}
         onProceedToBuy={handleBuySingleBook}
-        onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+        onOpenPdfPreview={openPdfPreview}
         onDownloadFreePdf={(b) => {
           void handleDownloadFreePdf(b);
         }}

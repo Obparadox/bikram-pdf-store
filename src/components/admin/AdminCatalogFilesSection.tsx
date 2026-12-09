@@ -1,3 +1,4 @@
+import { drivePdfViewUrl } from '../../utils/driveBookFiles';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Database,
@@ -100,7 +101,7 @@ export const AdminCatalogDirectory: React.FC<AdminCatalogTableProps> = ({
         b.pages,
         b.rating,
         b.isPublished !== false ? 'Yes' : 'No',
-        Boolean(bookAssets[b.id]?.storagePath || bookAssets[b.id]?.pdfUrl || b.pdfUrl) ? 'Yes' : 'No',
+        Boolean(bookAssets[b.id]?.storagePath || bookAssets[b.id]?.pdfUrl || bookAssets[b.id]?.driveWebViewLink || b.pdfUrl) ? 'Yes' : 'No',
         b.download_count ?? 0,
       ])
     );
@@ -213,7 +214,7 @@ export const AdminCatalogDirectory: React.FC<AdminCatalogTableProps> = ({
             <tbody className="divide-y divide-slate-100">
               {paginated.items.map((book) => {
                 const asset = bookAssets[book.id];
-                const hasPrivate = Boolean(asset?.storagePath || asset?.pdfUrl || book.pdfUrl?.trim());
+                const hasPrivate = Boolean(asset?.storagePath || asset?.pdfUrl || asset?.driveWebViewLink || book.pdfUrl?.trim());
                 const isPublished = book.isPublished !== false;
                 const isBusy = busyId === book.id;
 
@@ -511,7 +512,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
   }, [books]);
 
   const legacyPendingCount = useMemo(
-    () => books.filter((b) => Boolean(b.pdfUrl?.trim()) && !bookAssets[b.id]).length,
+    () => books.filter((b) => Boolean(b.pdfUrl?.trim()) && !bookAssets[b.id] && !(b.accessType === 'free' && drivePdfViewUrl(b.pdfUrl || ''))).length,
     [books, bookAssets]
   );
 
@@ -519,8 +520,8 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
     const q = search.trim().toLowerCase();
     return books.filter((b) => {
       const asset = bookAssets[b.id];
-      const hasPrivateAsset = Boolean(asset?.storagePath || asset?.pdfUrl);
-      const hasLegacyUrl = Boolean(b.pdfUrl?.trim());
+      const hasPrivateAsset = Boolean(asset?.storagePath || asset?.pdfUrl || asset?.driveWebViewLink);
+      const hasLegacyUrl = Boolean(b.pdfUrl?.trim()) && !(b.accessType === 'free' && drivePdfViewUrl(b.pdfUrl || ''));
       if (assetFilter === 'secured' && !hasPrivateAsset) return false;
       if (assetFilter === 'legacy' && (!hasLegacyUrl || hasPrivateAsset)) return false;
       if (assetFilter === 'missing' && (hasPrivateAsset || hasLegacyUrl)) return false;
@@ -679,6 +680,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                 String(asset?.maxDownloads ?? BLUEPRINT_LIMITS.bookAsset.defaultMaxDownloads);
               const hasPrivateStorage = Boolean(asset?.storagePath);
               const hasPrivateUrl = Boolean(asset?.pdfUrl);
+              const driveUrl = drivePdfViewUrl(asset?.driveWebViewLink || (book.accessType === 'free' ? book.pdfUrl || '' : ''));
               const hasSample = Boolean(book.samplePdfUrl || book.sampleThumbnailUrl);
 
               const isAttachOpen = activeAttachBookId === book.id;
@@ -692,7 +694,9 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="space-y-1">
-                        {hasPrivateStorage || asset?.firebaseStoragePath ? (
+                        {driveUrl ? (
+                          <a href={driveUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-700 underline">Google Drive PDF</a>
+                        ) : hasPrivateStorage || asset?.firebaseStoragePath ? (
                           <div className="space-y-0.5">
                             <span className="text-emerald-700 font-semibold inline-flex items-center gap-1">
                               <Lock className="w-3 h-3" aria-hidden="true" />

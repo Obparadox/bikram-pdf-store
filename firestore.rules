@@ -98,6 +98,16 @@ service cloud.firestore {
         && !val.matches('.*private_pdfs.*');
     }
 
+    function isPublicDriveSampleUrl(val) {
+      return val is string && val.size() <= 500
+        && val.matches('^https://drive[.]google[.]com/file/d/[a-zA-Z0-9_-]{10,128}/view([?]resourcekey=[a-zA-Z0-9_-]{1,128})?$');
+    }
+
+    function isInlineBookCover(val) {
+      return val is string && val.size() <= 65536
+        && val.matches('^data:image/(jpeg|webp);base64,[a-zA-Z0-9+/]+=*$');
+    }
+
     function isValidBook(data, bookId) {
       return data.keys().hasAll([
           'id', 'title', 'category', 'price', 'mrp', 'rating', 'pages',
@@ -153,7 +163,7 @@ service cloud.firestore {
         && (!('totalPages' in data) || (data.totalPages is number && data.totalPages >= 1 && data.totalPages <= 20000))
         && (!('previewPercentage' in data) || (data.previewPercentage is number && data.previewPercentage >= 0 && data.previewPercentage <= 10))
         && (!('previewPageCount' in data) || (data.previewPageCount is number && data.previewPageCount >= 0 && data.previewPageCount <= 2000))
-        && (!('previewPdfUrl' in data) || isSafePublicAssetUrl(data.previewPdfUrl))
+        && (!('previewPdfUrl' in data) || isSafePublicAssetUrl(data.previewPdfUrl) || isPublicDriveSampleUrl(data.previewPdfUrl))
         && (!('previewStoragePath' in data) || (data.previewStoragePath is string && data.previewStoragePath.size() <= 260 && data.previewStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
         && (!('previewFileSizeBytes' in data) || (data.previewFileSizeBytes is number && data.previewFileSizeBytes >= 0 && data.previewFileSizeBytes <= 15728640))
         && (!('freeDownloadConfirmedByAdmin' in data) || data.freeDownloadConfirmedByAdmin is bool)
@@ -167,8 +177,8 @@ service cloud.firestore {
         && (!('firebaseDeliveryEnabled' in data) || data.firebaseDeliveryEnabled is bool)
         && (!('deliveryProvider' in data) || isValidDeliveryProvider(data.deliveryProvider))
         && (!('deliveryStatus' in data) || isValidDeliveryStatus(data.deliveryStatus))
-        && (!('samplePdfUrl' in data) || isSafePublicAssetUrl(data.samplePdfUrl))
-        && (!('sampleThumbnailUrl' in data) || isSafePublicAssetUrl(data.sampleThumbnailUrl))
+        && (!('samplePdfUrl' in data) || isSafePublicAssetUrl(data.samplePdfUrl) || isPublicDriveSampleUrl(data.samplePdfUrl))
+        && (!('sampleThumbnailUrl' in data) || isSafePublicAssetUrl(data.sampleThumbnailUrl) || isInlineBookCover(data.sampleThumbnailUrl))
         && (!('sampleStoragePath' in data) || (data.sampleStoragePath is string && data.sampleStoragePath.size() <= 260 && data.sampleStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
         && (!('thumbnailSource' in data) || isValidThumbnailSource(data.thumbnailSource))
         && (!('thumbnailStoragePath' in data) || (data.thumbnailStoragePath is string && data.thumbnailStoragePath.size() <= 260 && data.thumbnailStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
