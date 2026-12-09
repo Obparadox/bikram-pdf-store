@@ -1,0 +1,10 @@
+{
+  "firestore": {
+    "database": "ai-studio-bikrampdfdigital-60e342b3-594f-4509-84d3-6bf90073b2f9",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

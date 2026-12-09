@@ -1,0 +1,820 @@
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  Calendar,
+  Edit3,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  Monitor,
+  Plus,
+  Smartphone,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import {
+  BannerDesktopPosition,
+  HomepageBannerRecord,
+} from '../../data/storeData';
+import { DEFAULT_HOMEPAGE_BANNERS } from '../../data/defaultHomepageBanners';
+import {
+  uploadHomepageBannerImage,
+  validateBannerImageFile,
+} from '../../firebase';
+import {
+  filterActiveScheduledBanners,
+  validateHomepageBannerDraft,
+} from '../../utils/homepageCatalog';
+import { PromoBannerCarousel } from '../homepage/PromoBannerCarousel';
+import { ADMIN_INPUT_CLASS } from './AdminSharedUi';
+
+interface AdminBannerManagerSectionProps {
+  banners: HomepageBannerRecord[];
+  rulesPending?: boolean;
+  onSaveBanner: (banner: HomepageBannerRecord, isEdit: boolean) => Promise<void>;
+  onDeleteBanner: (bannerId: string) => Promise<void>;
+  onReorderBanners: (orderedIds: string[]) => Promise<void>;
+  onNotify: (msg: string) => void;
+}
+
+const CTA_PRESETS: Array<{ label: string; value: string }> = [
+  { label: 'All Books Catalogue', value: '#catalogSection' },
+  { label: 'Price Tiers Overview', value: '#priceTiersSection' },
+  { label: 'Books Under ₹9', value: 'tier:9' },
+  { label: 'Books Under ₹29', value: 'tier:29' },
+  { label: 'Books Under ₹49', value: 'tier:49' },
+  { label: 'Competitive Exams', value: 'nav:competitive-exams' },
+  { label: 'SSC Collection', value: 'nav:ssc' },
+  { label: 'Mathematics', value: 'nav:mathematics' },
+  { label: 'Computer & Tech', value: 'category:Computer & Tech' },
+  { label: 'Banking & CSP', value: 'category:Banking & CSP' },
+  { label: 'Online Services', value: 'category:Online Services' },
+  { label: 'CSP & Printing Services', value: '#servicesSection' },
+];
+
+function toDatetimeLocalValue(iso?: string | null): string {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(
+    dt.getHours()
+  )}:${pad(dt.getMinutes())}`;
+}
+
+function fromDatetimeLocalValue(val: string): string | null {
+  const clean = val.trim();
+  if (!clean) return null;
+  const dt = new Date(clean);
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt.toISOString();
+}
+
+export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps> = ({
+  banners,
+  rulesPending = false,
+  onSaveBanner,
+  onDeleteBanner,
+  onReorderBanners,
+  onNotify,
+}) => {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
+  const [bannerId, setBannerId] = useState<string>(() => `banner-${Date.now()}`);
+  const [title, setTitle] = useState<string>('');
+  const [subtitle, setSubtitle] = useState<string>('');
+  const [description, setDescription] = useState<string>('');
+  const [imagePath, setImagePath] = useState<string>('');
+  const [imageUrl, setImageUrl] = useState<string>('');
+  const [ctaLabel, setCtaLabel] = useState<string>('Explore Books');
+  const [ctaDestination, setCtaDestination] = useState<string>('#catalogSection');
+  const [isActive, setIsActive] = useState<boolean>(true);
+  const [sortOrder, setSortOrder] = useState<string>(() => String(banners.length + 1));
+  const [desktopPosition, setDesktopPosition] = useState<BannerDesktopPosition>('auto');
+  const [startAtLocal, setStartAtLocal] = useState<string>('');
+  const [endAtLocal, setEndAtLocal] = useState<string>('');
+
+  const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [busyBannerId, setBusyBannerId] = useState<string | null>(null);
+  const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
+  const [formErrors, setFormErrors] = useState<string[]>([]);
+
+  const sortedBanners = useMemo(
+    () => [...banners].sort((a, b) => a.sortOrder - b.sortOrder || a.bannerId.localeCompare(b.bannerId)),
+    [banners]
+  );
+
+  const resetForm = () => {
+    setEditingBannerId(null);
+    setBannerId(`banner-${Date.now()}`);
+    setTitle('');
+    setSubtitle('');
+    setDescription('');
+    setImagePath('');
+    setImageUrl('');
+    setCtaLabel('Explore Books');
+    setCtaDestination('#catalogSection');
+    setIsActive(true);
+    setSortOrder(String(banners.length + 1));
+    setDesktopPosition('auto');
+    setStartAtLocal('');
+    setEndAtLocal('');
+    setFormErrors([]);
+  };
+
+  const loadBannerIntoForm = (item: HomepageBannerRecord, asEdit: boolean) => {
+    setEditingBannerId(asEdit ? item.bannerId : null);
+    setBannerId(asEdit ? item.bannerId : `banner-${Date.now()}`);
+    setTitle(item.title);
+    setSubtitle(item.subtitle);
+    setDescription(item.description);
+    setImagePath(item.imagePath || '');
+    setImageUrl(item.imageUrl || '');
+    setCtaLabel(item.ctaLabel || 'Explore Books');
+    setCtaDestination(item.ctaDestination || '#catalogSection');
+    setIsActive(item.isActive);
+    setSortOrder(String(item.sortOrder || 1));
+    setDesktopPosition(item.desktopPosition || 'auto');
+    setStartAtLocal(toDatetimeLocalValue(item.startAt));
+    setEndAtLocal(toDatetimeLocalValue(item.endAt));
+    setFormErrors([]);
+  };
+
+  const draftPreviewBanner: HomepageBannerRecord = useMemo(
+    () => ({
+      bannerId: bannerId.trim() || 'preview-banner',
+      title: title.trim() || 'Headline Preview',
+      subtitle: subtitle.trim() || 'Supporting subheading appears here',
+      description: description.trim(),
+      imagePath: imagePath.trim(),
+      imageUrl: imageUrl.trim(),
+      ctaLabel: ctaLabel.trim() || 'Explore Books',
+      ctaDestination: ctaDestination.trim() || '#catalogSection',
+      isActive,
+      sortOrder: Math.max(0, Number(sortOrder) || 0),
+      desktopPosition,
+      startAt: fromDatetimeLocalValue(startAtLocal),
+      endAt: fromDatetimeLocalValue(endAtLocal),
+    }),
+    [
+      bannerId,
+      title,
+      subtitle,
+      description,
+      imagePath,
+      imageUrl,
+      ctaLabel,
+      ctaDestination,
+      isActive,
+      sortOrder,
+      desktopPosition,
+      startAtLocal,
+      endAtLocal,
+    ]
+  );
+
+  const livePreviewList = useMemo(() => {
+    const base = sortedBanners.length > 0 ? filterActiveScheduledBanners(sortedBanners) : DEFAULT_HOMEPAGE_BANNERS;
+    if (!title.trim()) {
+      return base;
+    }
+    const withoutCurrent = base.filter((b) => b.bannerId !== draftPreviewBanner.bannerId);
+    return [draftPreviewBanner, ...withoutCurrent];
+  }, [sortedBanners, title, draftPreviewBanner]);
+
+  const handleImageFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+
+    const validation = validateBannerImageFile(file);
+    if (!validation.valid) {
+      onNotify(validation.error || 'Invalid banner image.');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const targetId = (editingBannerId || bannerId || `banner-${Date.now()}`).trim();
+      const uploaded = await uploadHomepageBannerImage(targetId, file);
+      setImagePath(uploaded.storagePath);
+      setImageUrl(uploaded.downloadUrl);
+      onNotify('Banner artwork uploaded to Firebase Storage.');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Banner image upload failed.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSaving) return;
+
+    const candidate: HomepageBannerRecord = {
+      bannerId: (editingBannerId || bannerId).trim(),
+      title: title.trim(),
+      subtitle: subtitle.trim(),
+      description: description.trim(),
+      imagePath: imagePath.trim(),
+      imageUrl: imageUrl.trim(),
+      ctaLabel: ctaLabel.trim(),
+      ctaDestination: ctaDestination.trim(),
+      isActive,
+      sortOrder: Math.max(0, Math.round(Number(sortOrder) || 0)),
+      desktopPosition,
+      startAt: fromDatetimeLocalValue(startAtLocal),
+      endAt: fromDatetimeLocalValue(endAtLocal),
+    };
+
+    const validation = validateHomepageBannerDraft(candidate);
+    if (!validation.valid) {
+      setFormErrors(validation.errors);
+      onNotify(validation.errors[0] || 'Please fix banner validation errors.');
+      return;
+    }
+
+    setFormErrors([]);
+    setIsSaving(true);
+    try {
+      await onSaveBanner(candidate, Boolean(editingBannerId));
+      onNotify(editingBannerId ? 'Homepage banner updated.' : 'Homepage banner published.');
+      resetForm();
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'Could not save homepage banner. Ensure Firestore rules for /homepage_banners are deployed.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleMoveOrder = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= sortedBanners.length) return;
+    const nextOrder = [...sortedBanners];
+    const [moved] = nextOrder.splice(index, 1);
+    nextOrder.splice(targetIndex, 0, moved);
+    setBusyBannerId(moved.bannerId);
+    try {
+      await onReorderBanners(nextOrder.map((b) => b.bannerId));
+      onNotify('Banner display order updated.');
+    } catch {
+      onNotify('Could not reorder banners.');
+    } finally {
+      setBusyBannerId(null);
+    }
+  };
+
+  const handleQuickToggle = async (item: HomepageBannerRecord) => {
+    setBusyBannerId(item.bannerId);
+    try {
+      await onSaveBanner({ ...item, isActive: !item.isActive }, true);
+      onNotify(item.isActive ? 'Banner hidden from homepage.' : 'Banner activated on homepage.');
+    } catch {
+      onNotify('Could not toggle banner visibility.');
+    } finally {
+      setBusyBannerId(null);
+    }
+  };
+
+  const handleDelete = async (item: HomepageBannerRecord) => {
+    setBusyBannerId(item.bannerId);
+    try {
+      await onDeleteBanner(item.bannerId);
+      if (editingBannerId === item.bannerId) {
+        resetForm();
+      }
+      onNotify(`Deleted banner "${item.title}".`);
+    } catch {
+      onNotify('Could not delete banner.');
+    } finally {
+      setBusyBannerId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
+        <div>
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Homepage Promotional Banner Manager
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Manage side-by-side desktop and single-slide mobile carousel banners stored in Firestore (/homepage_banners).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={resetForm}
+          className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1e1b4b] text-white hover:bg-[#312e81] inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>New Banner</span>
+        </button>
+      </div>
+
+      {rulesPending && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-1">
+            <div className="font-semibold">
+              Firestore &amp; Storage rules for <code>/homepage_banners</code> are ready locally and awaiting deployment.
+            </div>
+            <p className="text-amber-900/90 leading-relaxed">
+              The storefront is currently displaying the 4 built-in Bikram PDF default promotional banners. Once you approve and deploy the updated <code>firestore.rules</code> and <code>storage.rules</code>, saving banners here will sync live to all shoppers.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Live Desktop / Mobile Carousel Preview */}
+      <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/70 dark:bg-slate-900/60">
+        <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900">
+          <div>
+            <div className="text-xs font-bold text-slate-900 dark:text-white">
+              Live Storefront Carousel Preview
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              {title.trim()
+                ? 'Showing your active draft banner alongside scheduled storefront banners'
+                : sortedBanners.length > 0
+                ? 'Showing active scheduled banners from Firestore'
+                : 'Showing default Bikram PDF starter banners'}
+            </div>
+          </div>
+
+          <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs">
+            <button
+              type="button"
+              onClick={() => setPreviewViewport('desktop')}
+              className={`min-h-[32px] px-3 py-1 rounded-md font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                previewViewport === 'desktop'
+                  ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Desktop (2-Up)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewViewport('mobile')}
+              className={`min-h-[32px] px-3 py-1 rounded-md font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                previewViewport === 'mobile'
+                  ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Mobile (1-Up)</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="p-4">
+          <PromoBannerCarousel
+            banners={livePreviewList}
+            previewMode={previewViewport}
+            autoPlayMs={0}
+            onActivateDestination={(dest) => onNotify(`Preview CTA routes to: ${dest}`)}
+          />
+        </div>
+      </div>
+
+      {/* Add / Edit Banner Form */}
+      <form
+        onSubmit={handleSubmit}
+        className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 bg-white dark:bg-slate-900 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+            {editingBannerId ? `Editing Banner: ${editingBannerId}` : 'Create Promotional Banner'}
+          </h4>
+          {!editingBannerId && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-slate-500">Load template:</span>
+              {DEFAULT_HOMEPAGE_BANNERS.map((tpl, idx) => (
+                <button
+                  key={tpl.bannerId}
+                  type="button"
+                  onClick={() =>
+                    loadBannerIntoForm(
+                      {
+                        ...tpl,
+                        bannerId: `promo-${idx + 1}-${Date.now().toString().slice(-4)}`,
+                        imageUrl: '',
+                      },
+                      false
+                    )
+                  }
+                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 font-semibold cursor-pointer"
+                >
+                  Starter #{idx + 1}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {formErrors.length > 0 && (
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 space-y-1">
+            {formErrors.map((err) => (
+              <div key={err}>&bull; {err}</div>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="bannerTitleInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Headline *
+            </label>
+            <input
+              id="bannerTitleInput"
+              type="text"
+              required
+              maxLength={90}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Study More. Spend Less."
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="bannerSubtitleInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Subheading
+            </label>
+            <input
+              id="bannerSubtitleInput"
+              type="text"
+              maxLength={140}
+              value={subtitle}
+              onChange={(e) => setSubtitle(e.target.value)}
+              placeholder="e.g. Digital Books Starting at Just ₹9!"
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label htmlFor="bannerDescInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Short Supporting Description (optional)
+            </label>
+            <input
+              id="bannerDescInput"
+              type="text"
+              maxLength={240}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Concise line shown on wider screens beneath subheading"
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="bannerCtaLabelInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              CTA Button Text *
+            </label>
+            <input
+              id="bannerCtaLabelInput"
+              type="text"
+              required
+              maxLength={40}
+              value={ctaLabel}
+              onChange={(e) => setCtaLabel(e.target.value)}
+              placeholder="Explore Books"
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="bannerCtaDestInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              CTA Destination *
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="bannerCtaDestInput"
+                type="text"
+                required
+                maxLength={300}
+                value={ctaDestination}
+                onChange={(e) => setCtaDestination(e.target.value)}
+                placeholder="#catalogSection or tier:9 or nav:ssc"
+                className={ADMIN_INPUT_CLASS}
+              />
+              <select
+                aria-label="Choose destination preset"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) setCtaDestination(e.target.value);
+                }}
+                className="min-h-[40px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 max-w-[140px]"
+              >
+                <option value="">Presets...</option>
+                {CTA_PRESETS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="md:col-span-2 space-y-2">
+            <label htmlFor="bannerImageUrlInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Banner Artwork (Upload PNG/JPEG/WebP ≤ 5 MB or paste HTTPS Image URL)
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="bannerImageUrlInput"
+                type="url"
+                maxLength={600}
+                value={imageUrl}
+                onChange={(e) => {
+                  setImageUrl(e.target.value);
+                  if (!e.target.value.trim()) setImagePath('');
+                }}
+                placeholder="https://... (leave empty for clean editorial gradient backdrop)"
+                className={ADMIN_INPUT_CLASS}
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleImageFileSelect}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={isUploading}
+                onClick={() => fileInputRef.current?.click()}
+                className="min-h-[40px] px-4 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60 cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isUploading ? 'Uploading...' : 'Upload Image'}</span>
+              </button>
+            </div>
+            {imagePath && (
+              <p className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+                Storage path: {imagePath}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="bannerSortOrderInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Display Order (1 = First)
+            </label>
+            <input
+              id="bannerSortOrderInput"
+              type="number"
+              min={0}
+              max={999}
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="bannerDesktopPosSelect" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Desktop Side-by-Side Slot
+            </label>
+            <select
+              id="bannerDesktopPosSelect"
+              value={desktopPosition}
+              onChange={(e) => setDesktopPosition(e.target.value as BannerDesktopPosition)}
+              className={ADMIN_INPUT_CLASS}
+            >
+              <option value="auto">Auto Pair (Balanced)</option>
+              <option value="first">Left Panel (First Slot)</option>
+              <option value="second">Right Panel (Second Slot)</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="bannerStartAtInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Schedule Start (Optional)
+            </label>
+            <input
+              id="bannerStartAtInput"
+              type="datetime-local"
+              value={startAtLocal}
+              onChange={(e) => setStartAtLocal(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="bannerEndAtInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Schedule End (Optional)
+            </label>
+            <input
+              id="bannerEndAtInput"
+              type="datetime-local"
+              value={endAtLocal}
+              onChange={(e) => setEndAtLocal(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="rounded border-slate-300 text-indigo-700 focus:ring-indigo-500"
+            />
+            <span>Active on storefront (visible when within schedule)</span>
+          </label>
+
+          <div className="flex items-center gap-2">
+            {editingBannerId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Cancel Edit
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={isSaving || isUploading}
+              className="min-h-[38px] px-5 py-1.5 rounded-lg text-xs font-semibold bg-[#1e1b4b] hover:bg-[#312e81] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white disabled:opacity-60 cursor-pointer"
+            >
+              {isSaving
+                ? 'Saving...'
+                : editingBannerId
+                ? 'Update Banner'
+                : 'Save Promotional Banner'}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {/* Managed Firestore Banners List */}
+      <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Saved Banners in Firestore ({sortedBanners.length})
+          </h4>
+          <span className="text-[11px] text-slate-500">
+            Ordered by display priority (top to bottom)
+          </span>
+        </div>
+
+        {sortedBanners.length === 0 ? (
+          <div className="p-6 text-center space-y-2 text-xs text-slate-500 dark:text-slate-400">
+            <ImageIcon className="w-7 h-7 mx-auto text-slate-400" aria-hidden="true" />
+            <p className="font-semibold text-slate-700 dark:text-slate-200">
+              No custom banners saved in Firestore yet
+            </p>
+            <p>
+              The homepage is currently using the 4 built-in Bikram PDF promotional banners. Use the form above to add custom offers or scheduled campaigns.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {sortedBanners.map((item, idx) => {
+              const isBusy = busyBannerId === item.bannerId;
+              return (
+                <div
+                  key={item.bannerId}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-24 aspect-[16/9] rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900 shrink-0 flex items-center justify-center">
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="w-5 h-5 text-slate-400" aria-hidden="true" />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[11px] font-bold text-slate-500">
+                          #{item.sortOrder}
+                        </span>
+                        <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                          {item.title}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${
+                            item.isActive
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200'
+                          }`}
+                        >
+                          {item.isActive ? 'Active' : 'Hidden'}
+                        </span>
+                        <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800">
+                          Slot: {item.desktopPosition}
+                        </span>
+                      </div>
+
+                      {item.subtitle && (
+                        <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                          {item.subtitle}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                        <span>
+                          CTA: <strong className="text-slate-700 dark:text-slate-200">{item.ctaLabel}</strong> →{' '}
+                          <code className="text-indigo-700 dark:text-indigo-300">{item.ctaDestination}</code>
+                        </span>
+                        {(item.startAt || item.endAt) && (
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="w-3 h-3" aria-hidden="true" />
+                            <span>
+                              {item.startAt ? new Date(item.startAt).toLocaleDateString('en-IN') : 'Now'} –{' '}
+                              {item.endAt ? new Date(item.endAt).toLocaleDateString('en-IN') : 'No expiry'}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={isBusy || idx === 0}
+                      onClick={() => handleMoveOrder(idx, -1)}
+                      aria-label={`Move ${item.title} up`}
+                      className="min-h-[32px] w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy || idx === sortedBanners.length - 1}
+                      onClick={() => handleMoveOrder(idx, 1)}
+                      aria-label={`Move ${item.title} down`}
+                      className="min-h-[32px] w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleQuickToggle(item)}
+                      className="min-h-[32px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {item.isActive ? (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5" />
+                          <span>Hide</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Activate</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => loadBannerIntoForm(item, true)}
+                      className="min-h-[32px] px-2.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleDelete(item)}
+                      className="min-h-[32px] px-2.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

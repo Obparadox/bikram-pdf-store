@@ -1,0 +1,126 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global Default Deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isVerifiedStorageUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isStorageAdmin() {
+      return isVerifiedStorageUser() && (
+        request.auth.token.email == 'adssub00@gmail.com'
+        || firestore.exists(/databases/(ai-studio-bikrampdfdigital-60e342b3-594f-4509-84d3-6bf90073b2f9)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isSafeSegment(seg) {
+      return seg is string
+        && seg.size() >= 2
+        && seg.size() <= 128
+        && seg.matches('^[a-zA-Z0-9_.\\-]+$');
+    }
+
+    // Private Full-Edition Paid PDFs
+    // Direct client reads by customers/public are DENIED.
+    // Customers receive short-lived v4 Signed URLs from Cloud Functions after server payment verification.
+    match /private_pdfs/{bookId}/{fileName} {
+      allow read: if isStorageAdmin();
+      allow create, update: if isStorageAdmin()
+        && isSafeSegment(bookId)
+        && isSafeSegment(fileName)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 50 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+      allow delete: if isStorageAdmin();
+    }
+
+    // Public Standalone First-10% Paid PDF Previews (Admin-Only Uploads <= 15 MB)
+    // Never stores complete paid PDFs; only extracted preview pages (1..ceil(pages*0.10)).
+    match /public_samples/{bookId}/previews/{fileName} {
+      allow read: if isSafeSegment(bookId) && isSafeSegment(fileName);
+      allow create, update: if isStorageAdmin()
+        && isSafeSegment(bookId)
+        && isSafeSegment(fileName)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 15 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+      allow delete: if isStorageAdmin();
+    }
+
+    // Public Pre-Purchase Sample Pages & Legacy Flat Thumbnails
+    match /public_samples/{bookId}/{fileName} {
+      allow read: if isSafeSegment(bookId) && isSafeSegment(fileName);
+      allow create, update: if isStorageAdmin()
+        && isSafeSegment(bookId)
+        && isSafeSegment(fileName)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && (
+          request.resource.contentType == 'application/pdf'
+          || request.resource.contentType == 'image/png'
+          || request.resource.contentType == 'image/jpeg'
+          || request.resource.contentType == 'image/webp'
+        );
+      allow delete: if isStorageAdmin();
+    }
+
+    // Public Automatic First-Page PDF Thumbnails (Admin-Only Uploads <= 5 MB)
+    match /public_samples/{bookId}/thumbnails/{fileName} {
+      allow read: if isSafeSegment(bookId) && isSafeSegment(fileName);
+      allow create, update: if isStorageAdmin()
+        && isSafeSegment(bookId)
+        && isSafeSegment(fileName)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && (
+          request.resource.contentType == 'image/png'
+          || request.resource.contentType == 'image/jpeg'
+          || request.resource.contentType == 'image/webp'
+        );
+      allow delete: if isStorageAdmin();
+    }
+
+    // Public Custom Product Covers (Admin-Only Uploads <= 5 MB)
+    match /public_samples/{bookId}/covers/{fileName} {
+      allow read: if isSafeSegment(bookId) && isSafeSegment(fileName);
+      allow create, update: if isStorageAdmin()
+        && isSafeSegment(bookId)
+        && isSafeSegment(fileName)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && (
+          request.resource.contentType == 'image/png'
+          || request.resource.contentType == 'image/jpeg'
+          || request.resource.contentType == 'image/webp'
+        );
+      allow delete: if isStorageAdmin();
+    }
+
+    // Public Homepage Promotional Banner Artwork (Admin-Only Uploads <= 5 MB)
+    match /public_banners/{bannerId}/{fileName} {
+      allow read: if isSafeSegment(bannerId) && isSafeSegment(fileName);
+      allow create, update: if isStorageAdmin()
+        && isSafeSegment(bannerId)
+        && isSafeSegment(fileName)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && (
+          request.resource.contentType == 'image/png'
+          || request.resource.contentType == 'image/jpeg'
+          || request.resource.contentType == 'image/webp'
+        );
+      allow delete: if isStorageAdmin();
+    }
+  }
+}

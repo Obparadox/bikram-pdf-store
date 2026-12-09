@@ -1,0 +1,2055 @@
+{
+  "entities": {
+    "Book": {
+      "title": "Book",
+      "description": "Public storefront metadata for a digital PDF book or guide in Bikram Purkait Digital Store.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching the Firestore document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Display title of the PDF book."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "enum": [
+            "Govt Exams",
+            "Banking & CSP",
+            "Online Services",
+            "Computer & Tech"
+          ],
+          "description": "Storefront category."
+        },
+        "accessType": {
+          "type": "string",
+          "enum": ["paid", "free"],
+          "description": "Product access model: paid PDF (requires verified payment) or free PDF (direct controlled download)."
+        },
+        "paymentTier": {
+          "type": "string",
+          "enum": ["free", "under_9", "under_29", "under_49", "standard"],
+          "description": "Storefront pricing tier classification."
+        },
+        "price": {
+          "type": "number",
+          "description": "Selling price in INR (0 when accessType is free; 1 to 100000 for paid PDFs)."
+        },
+        "mrp": {
+          "type": "number",
+          "description": "Maximum retail price in INR (0 to 100000)."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating from 1 to 5."
+        },
+        "pages": {
+          "type": "number",
+          "description": "Number of PDF pages (1 to 20000)."
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "cover-indigo",
+            "cover-emerald",
+            "cover-amber",
+            "cover-slate",
+            "cover-rose"
+          ],
+          "description": "Cover gradient theme class."
+        },
+        "payuUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Optional book-specific PayU checkout URL."
+        },
+        "pdfUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Legacy direct PDF URL retained for backward compatibility; new private PDFs belong in book_assets."
+        },
+        "hasDigitalFile": {
+          "type": "boolean",
+          "description": "Indicates whether a private downloadable PDF asset is configured for this book."
+        },
+        "firebaseDeliveryEnabled": {
+          "type": "boolean",
+          "description": "Whether Firebase Storage private PDF delivery is enabled for this product."
+        },
+        "deliveryProvider": {
+          "type": "string",
+          "enum": ["firebase", "verified_https", "manual_authorized", "none"],
+          "description": "Configured customer fulfillment delivery source."
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["verified", "pending", "disabled", "missing"],
+          "description": "Verification status of the active delivery provider."
+        },
+        "samplePdfUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Optional public sample PDF URL for pre-purchase Page 1 preview."
+        },
+        "sampleThumbnailUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Optional public sample cover/first-page thumbnail image URL."
+        },
+        "sampleStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Optional Firebase Storage path for public sample PDF or thumbnail."
+        },
+        "totalPages": {
+          "type": "number",
+          "description": "Verified total page count of the full PDF."
+        },
+        "previewPercentage": {
+          "type": "number",
+          "description": "Percentage of pages exposed in standalone paid PDF preview (default 10, max 10)."
+        },
+        "previewPageCount": {
+          "type": "number",
+          "description": "Exact number of pages extracted into standalone preview PDF: ceil(totalPages * previewPercentage / 100)."
+        },
+        "previewPdfUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Public HTTPS URL of standalone extracted first-10% preview PDF."
+        },
+        "previewStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Public Firebase Storage path for standalone 10% preview PDF (public_samples/{bookId}/previews/preview.pdf)."
+        },
+        "previewFileSizeBytes": {
+          "type": "number",
+          "description": "Byte size of the generated standalone preview PDF."
+        },
+        "freeDownloadConfirmedByAdmin": {
+          "type": "boolean",
+          "description": "Explicit admin confirmation flag required when offering or converting a product as a Free PDF."
+        },
+        "thumbnailSource": {
+          "type": "string",
+          "enum": ["pdf_first_page", "custom_cover", "generated_cover", "none"],
+          "description": "Active thumbnail origin for storefront display."
+        },
+        "thumbnailStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Public Firebase Storage path for automatic first-page PDF thumbnail."
+        },
+        "customCoverStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Public Firebase Storage path for custom uploaded product cover."
+        },
+        "pdfFirstPageThumbnailUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Stored public HTTPS URL of the automatically generated Page 1 PDF thumbnail."
+        },
+        "buyNowOverride": {
+          "type": "string",
+          "enum": ["inherit", "on", "off"],
+          "description": "Product-level Buy Now override (cannot override global OFF)."
+        },
+        "whatsappBookingOverride": {
+          "type": "string",
+          "enum": ["inherit", "on", "off"],
+          "description": "Product-level WhatsApp Booking override (cannot override global OFF)."
+        },
+        "whatsappBookingMessage": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Optional product-specific WhatsApp booking message template."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1200,
+          "description": "Summary of book contents."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the book is visible in the public storefront."
+        },
+        "download_count": {
+          "type": "number",
+          "description": "Total number of completed PDF downloads for this book."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Optional editorial subtitle for the digital edition."
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional extracted or verified author name."
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional publisher or studio name."
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Primary language of the PDF book."
+        },
+        "subcategory": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional finer subject or subcategory."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 10 searchable topic tags."
+        },
+        "shortDescription": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Concise product-card summary."
+        },
+        "learningOutcomes": {
+          "type": "array",
+          "description": "Up to 8 key learning outcomes."
+        },
+        "targetAudience": {
+          "type": "array",
+          "description": "Up to 8 recommended reader profiles."
+        },
+        "examRelevance": {
+          "type": "array",
+          "description": "Up to 8 relevant competitive exams."
+        },
+        "importantTopics": {
+          "type": "array",
+          "description": "Up to 15 key subjects and topics."
+        },
+        "chapters": {
+          "type": "array",
+          "description": "Up to 30 extracted chapter headings or TOC sections."
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "SEO page title."
+        },
+        "seoDescription": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "SEO meta description."
+        },
+        "seoSlug": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^(|[a-z0-9\\-]+)$",
+          "description": "URL-friendly slug."
+        },
+        "fileHashSha256": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-f0-9]{64})$",
+          "description": "SHA-256 fingerprint of the primary PDF asset for duplicate detection."
+        },
+        "fileSizeBytes": {
+          "type": "number",
+          "description": "Size of the digital PDF file in bytes."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID that created the book."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when book was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when book was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "price",
+        "mrp",
+        "rating",
+        "pages",
+        "theme",
+        "payuUrl",
+        "description",
+        "isPublished",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookAsset": {
+      "title": "BookAsset",
+      "description": "Private admin-only digital PDF asset and Firebase Storage path separated from public book metadata.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Book ID matching the Firestore document ID."
+        },
+        "pdfUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Private HTTPS PDF source URL used only by admins and trusted backend delivery."
+        },
+        "storagePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Private Firebase Storage object path (private_pdfs/{bookId}/{file})."
+        },
+        "maxDownloads": {
+          "type": "number",
+          "description": "Default maximum verified downloads permitted per order (1 to 50)."
+        },
+        "fileHashSha256": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-f0-9]{64})$",
+          "description": "Optional SHA-256 hash of private PDF content."
+        },
+        "firebaseDeliveryEnabled": {
+          "type": "boolean",
+          "description": "Whether Firebase Storage private PDF upload & delivery is enabled."
+        },
+        "deliveryProvider": {
+          "type": "string",
+          "enum": ["firebase", "verified_https", "manual_authorized", "none"]
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["verified", "pending", "disabled", "missing"]
+        },
+        "alternativeDeliveryUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Backend-verified non-Drive HTTPS delivery URL when Firebase delivery is disabled."
+        },
+        "alternativeUrlVerified": {
+          "type": "boolean"
+        },
+        "alternativeUrlVerifiedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]{5,128})$",
+          "description": "Permanent Google Drive archive File ID (admin-only)."
+        },
+        "driveFolderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]{5,128})$",
+          "description": "Parent Google Drive archive Folder ID."
+        },
+        "driveWebViewLink": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://(drive|docs)\\.google\\.com/.*)$",
+          "description": "Admin-only Google Drive webViewLink for original archive inspection."
+        },
+        "driveUploadStatus": {
+          "type": "string",
+          "enum": ["pending", "uploading", "verified", "failed"]
+        },
+        "driveUploadedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "firebaseStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Verified private Firebase Storage delivery path."
+        },
+        "firebaseUploadStatus": {
+          "type": "string",
+          "enum": ["pending", "uploading", "verified", "failed"]
+        },
+        "firebaseUploadedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "originalSha256": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-f0-9]{64})$",
+          "description": "Authoritative SHA-256 digest shared by original PDF and both storage copies."
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "Verified original PDF byte size."
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Verified MIME type (application/pdf)."
+        },
+        "syncStatus": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "validating",
+            "uploading_drive",
+            "drive_verified",
+            "uploading_firebase",
+            "firebase_verified",
+            "completed",
+            "retry_required",
+            "failed"
+          ]
+        },
+        "lastSyncError": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID that updated the private asset record."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when private asset record was updated."
+        }
+      },
+      "required": [
+        "bookId",
+        "pdfUrl",
+        "storagePath",
+        "maxDownloads",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "StorePaymentConfig": {
+      "title": "StorePaymentConfig",
+      "description": "Storewide PayU, UPI QR, and WhatsApp delivery configuration.",
+      "type": "object",
+      "properties": {
+        "upiId": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^(|[a-zA-Z0-9.\\-_]{2,80}@[a-zA-Z0-9.\\-_]{2,40})$",
+          "description": "Store UPI VPA for QR code generation."
+        },
+        "merchantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Merchant payee display name."
+        },
+        "defaultPayuUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Fallback PayU payment link for single or cart checkouts."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 16,
+          "pattern": "^[0-9]{10,16}$",
+          "description": "Digits-only WhatsApp number with country code."
+        },
+        "buyNowEnabled": {
+          "type": "boolean",
+          "description": "Global switch controlling PayU/UPI Buy Now online checkout."
+        },
+        "whatsappBookingEnabled": {
+          "type": "boolean",
+          "description": "Global switch controlling WhatsApp Booking buttons across storefront."
+        },
+        "whatsappBusinessNumber": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^(|[0-9]{10,16})$",
+          "description": "Dedicated WhatsApp business phone number for customer booking requests."
+        },
+        "defaultWhatsappMessage": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Default WhatsApp booking message template supporting [Product Name], [Product ID], and [Price]."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID that last updated payment settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when payment settings were updated."
+        }
+      },
+      "required": [
+        "upiId",
+        "merchantName",
+        "defaultPayuUrl",
+        "whatsappNumber",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer PDF order with payment verification lifecycle, ownership, and delivery limits.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^BP-[0-9]{6,10}$",
+          "description": "Formatted unique order reference matching the document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated customer Firebase UID."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Customer full name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 16,
+          "pattern": "^[0-9+\\-\\s]{10,16}$",
+          "description": "Customer WhatsApp/mobile number."
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^(|[^\\s@]+@[^\\s@]+\\.[^\\s@]+)$",
+          "description": "Verified customer email address."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "PayU",
+            "UPI",
+            "WhatsApp"
+          ],
+          "description": "Selected payment method."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": [
+            "unpaid",
+            "submitted",
+            "verified",
+            "failed",
+            "refunded"
+          ],
+          "description": "Authoritative payment verification state."
+        },
+        "gatewayTxnId": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Server-verified PayU or UPI gateway transaction reference."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-zA-Z0-9_\\-]{8,64})$",
+          "description": "Optional client checkout idempotency token preventing duplicate pending orders."
+        },
+        "paymentVerifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when payment was verified."
+        },
+        "utrReference": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "PayU payment ID, UPI UTR, or WhatsApp Direct note."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 20 ordered PDF books."
+        },
+        "subtotalAmount": {
+          "type": "number",
+          "description": "Order subtotal in INR before promo discount."
+        },
+        "discountCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^(|[A-Z0-9_\\-]{2,32})$",
+          "description": "Applied promo discount code, if any."
+        },
+        "discountAmount": {
+          "type": "number",
+          "description": "Promo discount applied in INR."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Final payable order total in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_verification",
+            "verified_delivered",
+            "cancelled"
+          ],
+          "description": "Fulfillment status."
+        },
+        "pdfDeliveryLink": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Admin or server-assigned PDF delivery link."
+        },
+        "downloadCount": {
+          "type": "number",
+          "description": "Number of protected downloads issued for this order (0 to 1000)."
+        },
+        "maxDownloads": {
+          "type": "number",
+          "description": "Maximum allowed protected downloads for this order (1 to 100)."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Admin-assigned verification note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status update."
+        }
+      },
+      "required": [
+        "orderId",
+        "userId",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "paymentMethod",
+        "utrReference",
+        "items",
+        "totalAmount",
+        "status",
+        "pdfDeliveryLink",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentTransaction": {
+      "title": "PaymentTransaction",
+      "description": "Immutable server-side payment verification ledger written only by Cloud Functions.",
+      "type": "object",
+      "properties": {
+        "txId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique gateway transaction ID matching the document ID."
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^BP-[0-9]{6,10}$",
+          "description": "Associated order ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Customer Firebase UID."
+        },
+        "gateway": {
+          "type": "string",
+          "enum": [
+            "PayU",
+            "UPI",
+            "WhatsApp"
+          ],
+          "description": "Payment channel used."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Verified transaction amount in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "failed",
+            "refunded"
+          ],
+          "description": "Gateway verification outcome."
+        },
+        "hashVerified": {
+          "type": "boolean",
+          "description": "Whether PayU SHA-512 reverse hash was verified server-side."
+        },
+        "rawReference": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Gateway mihpayid or UPI UTR reference."
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of verification."
+        }
+      },
+      "required": [
+        "txId",
+        "orderId",
+        "userId",
+        "gateway",
+        "amount",
+        "status",
+        "hashVerified",
+        "verifiedAt"
+      ]
+    },
+    "DownloadLog": {
+      "title": "DownloadLog",
+      "description": "Server-written audit log recording short-lived PDF download issuances per verified order.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Audit log document ID."
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^BP-[0-9]{6,10}$",
+          "description": "Verified order reference."
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Purchased book ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Customer Firebase UID."
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when short-lived URL was generated."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Short-lived download link expiry timestamp."
+        }
+      },
+      "required": [
+        "logId",
+        "orderId",
+        "bookId",
+        "userId",
+        "issuedAt",
+        "expiresAt"
+      ]
+    },
+    "FreeDownloadLog": {
+      "title": "FreeDownloadLog",
+      "description": "Server-written audit and sliding-window rate-limit log for published Free PDF downloads.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "requesterKey": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "downloadedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "downloadedAtMs": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "logId",
+        "bookId",
+        "requesterKey",
+        "downloadedAt",
+        "downloadedAtMs"
+      ]
+    },
+    "PaymentEvent": {
+      "title": "PaymentEvent",
+      "description": "Immutable audit event recording checkout, gateway verification, manual UTR review, and PDF delivery milestones.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique event ID matching the Firestore document ID."
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^BP-[0-9]{6,10}$",
+          "description": "Associated order ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Customer Firebase UID."
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "order_created",
+            "utr_submitted",
+            "payu_initiated",
+            "payu_webhook_verified",
+            "payu_webhook_failed",
+            "payu_duplicate_blocked",
+            "admin_payment_verified",
+            "admin_payment_failed",
+            "order_cancelled",
+            "order_refunded",
+            "pdf_link_issued",
+            "pdf_download_denied",
+            "order_email_sent",
+            "order_email_skipped"
+          ],
+          "description": "Lifecycle event category."
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": [
+            "customer",
+            "admin",
+            "gateway",
+            "system"
+          ],
+          "description": "Entity responsible for this event."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300,
+          "description": "Human-readable audit event summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the event."
+        }
+      },
+      "required": [
+        "eventId",
+        "orderId",
+        "userId",
+        "eventType",
+        "actorRole",
+        "message",
+        "createdAt"
+      ]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "Newsletter subscription for new PDF release notifications.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated subscriber UID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Lowercase email address for release notifications."
+        },
+        "subscribedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user subscribed."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "subscribedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated shopper profile, contact details, and bounded wishlist.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^(|[^\\s@]+@[^\\s@]+\\.[^\\s@]+)$",
+          "description": "User email (isolated to owner and admin)."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^(|[0-9+\\-\\s]{10,16})$",
+          "description": "Optional customer mobile / WhatsApp number for faster checkout."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional customer city or district."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Avatar URL."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "customer",
+            "admin"
+          ],
+          "description": "User role."
+        },
+        "wishlistIds": {
+          "type": "array",
+          "description": "Bounded list of up to 50 book IDs."
+        },
+        "cartIds": {
+          "type": "array",
+          "description": "Bounded persistent shopping cart list of up to 20 book IDs."
+        },
+        "recentlyViewedIds": {
+          "type": "array",
+          "description": "Bounded cross-device list of up to 12 recently viewed book IDs."
+        },
+        "preferredCategories": {
+          "type": "array",
+          "description": "Bounded list of up to 6 preferred storefront categories for personalized recommendations."
+        },
+        "emailOrderUpdates": {
+          "type": "boolean",
+          "description": "Whether customer opted into automated email notifications for order status updates."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of last authenticated sign-in."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "role",
+        "wishlistIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Designated store administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Admin email."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "grantedAt"
+      ]
+    },
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "User-saved price drop notification preference for a specific PDF book.",
+      "type": "object",
+      "properties": {
+        "alertId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic ID formatted as {userId}_{bookId}."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user Firebase UID."
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^(|[^\\s@]+@[^\\s@]+\\.[^\\s@]+)$",
+          "description": "Verified user email for future price drop alerts."
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target PDF book ID."
+        },
+        "bookTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Book title snapshot."
+        },
+        "priceAtAlert": {
+          "type": "number",
+          "description": "Book selling price (INR) when the alert was saved."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the price drop alert is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when alert was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when alert was last updated."
+        }
+      },
+      "required": [
+        "alertId",
+        "userId",
+        "userEmail",
+        "bookId",
+        "bookTitle",
+        "priceAtAlert",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Storewide discount promo code validated during checkout.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Uppercase promo code matching the document ID."
+        },
+        "discountType": {
+          "type": "string",
+          "enum": [
+            "percent",
+            "flat"
+          ],
+          "description": "Whether the discount is a percentage or flat INR reduction."
+        },
+        "discountValue": {
+          "type": "number",
+          "description": "Discount percentage (1-90) or flat INR amount (1-100000)."
+        },
+        "minOrderAmount": {
+          "type": "number",
+          "description": "Minimum subtotal in INR required to apply the promo code."
+        },
+        "maxDiscountAmount": {
+          "type": "number",
+          "description": "Maximum INR discount cap for percentage promo codes (0 = no cap)."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Short offer description shown to customers when applied."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the promo code can currently be redeemed."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID that created the promo code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when promo code was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when promo code was last updated."
+        }
+      },
+      "required": [
+        "code",
+        "discountType",
+        "discountValue",
+        "minOrderAmount",
+        "maxDiscountAmount",
+        "description",
+        "isActive",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "User rating and text feedback for a specific PDF book.",
+      "type": "object",
+      "properties": {
+        "reviewId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic ID formatted as {userId}_{bookId}."
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target PDF book ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated author Firebase UID."
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name of the reviewer."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600,
+          "description": "Written review feedback."
+        },
+        "isVisible": {
+          "type": "boolean",
+          "description": "Whether the review is visible publicly."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when review was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when review was last updated."
+        }
+      },
+      "required": [
+        "reviewId",
+        "bookId",
+        "userId",
+        "userName",
+        "rating",
+        "comment",
+        "isVisible",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CspEnquiry": {
+      "title": "CspEnquiry",
+      "description": "Customer service enquiry submitted for PAN, Voter ID, PVC Printing, or Banking CSP services.",
+      "type": "object",
+      "properties": {
+        "enquiryId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique CSP enquiry identifier matching the document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated customer Firebase UID."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Customer full name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 16,
+          "pattern": "^[0-9+\\-\\s]{10,16}$",
+          "description": "Customer contact mobile / WhatsApp number."
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Authenticated customer email address."
+        },
+        "serviceId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "CSP service ID from store services."
+        },
+        "serviceTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "CSP service display title."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600,
+          "description": "Customer enquiry message or assistance request."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "in_progress",
+            "resolved",
+            "closed"
+          ],
+          "description": "Current workflow status of the CSP enquiry."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Internal or follow-up admin note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the enquiry was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the enquiry was last updated."
+        }
+      },
+      "required": [
+        "enquiryId",
+        "userId",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "serviceId",
+        "serviceTitle",
+        "notes",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductStudioDraft": {
+      "title": "ProductStudioDraft",
+      "description": "Admin AI Product Studio draft record tracking PDF analysis, cover synthesis, duplicate warnings, and publish state.",
+      "type": "object",
+      "properties": {
+        "draftId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique draft identifier matching the document ID."
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target book document ID for publishing."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "uploaded",
+            "validating",
+            "extracting",
+            "analysing",
+            "generating_cover",
+            "draft_ready",
+            "failed",
+            "published"
+          ],
+          "description": "Current AI Product Studio processing state."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "local_upload",
+            "google_drive",
+            "dropbox",
+            "onedrive",
+            "direct_https"
+          ],
+          "description": "Origin type of the source PDF."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Normalized remote cloud link if imported from URL."
+        },
+        "privateStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Private Firebase Storage path of the full PDF."
+        },
+        "sampleStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Public Firebase Storage path of the generated cover thumbnail."
+        },
+        "sampleThumbnailUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$",
+          "description": "Public thumbnail download URL for the book cover."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Original PDF filename."
+        },
+        "pageCount": {
+          "type": "number",
+          "description": "Extracted PDF page count."
+        },
+        "fileSizeBytes": {
+          "type": "number",
+          "description": "PDF file size in bytes."
+        },
+        "fileHashSha256": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-f0-9]{64})$",
+          "description": "SHA-256 hash of PDF binary bytes."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Editable product title."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Govt Exams",
+            "Banking & CSP",
+            "Online Services",
+            "Computer & Tech"
+          ]
+        },
+        "subcategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "tags": {
+          "type": "array"
+        },
+        "shortDescription": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1200
+        },
+        "learningOutcomes": {
+          "type": "array"
+        },
+        "targetAudience": {
+          "type": "array"
+        },
+        "examRelevance": {
+          "type": "array"
+        },
+        "importantTopics": {
+          "type": "array"
+        },
+        "chapters": {
+          "type": "array"
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "seoDescription": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "seoSlug": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^(|[a-z0-9\\-]+)$"
+        },
+        "price": {
+          "type": "number"
+        },
+        "mrp": {
+          "type": "number"
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "cover-indigo",
+            "cover-emerald",
+            "cover-amber",
+            "cover-slate",
+            "cover-rose"
+          ]
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "operationId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^(|[a-zA-Z0-9_\\-]{4,80})$"
+        },
+        "syncStatus": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "validating",
+            "uploading_drive",
+            "drive_verified",
+            "uploading_firebase",
+            "firebase_verified",
+            "completed",
+            "retry_required",
+            "failed"
+          ]
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]{5,128})$"
+        },
+        "driveFolderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]{5,128})$"
+        },
+        "driveWebViewLink": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://(drive|docs)\\.google\\.com/.*)$"
+        },
+        "driveUploadStatus": {
+          "type": "string",
+          "enum": ["pending", "uploading", "verified", "failed"]
+        },
+        "driveUploadedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "driveCoverFileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]{5,128})$"
+        },
+        "firebaseStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$"
+        },
+        "firebaseUploadStatus": {
+          "type": "string",
+          "enum": ["pending", "uploading", "verified", "failed"]
+        },
+        "firebaseUploadedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "lastSyncError": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "firebaseDeliveryEnabled": {
+          "type": "boolean"
+        },
+        "deliveryProvider": {
+          "type": "string",
+          "enum": ["firebase_storage", "verified_https", "manual_authorized", "none"]
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["ready", "pending_upload", "verified_alternative", "missing_source", "whatsapp_only"]
+        },
+        "alternativeDeliveryUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$"
+        },
+        "alternativeUrlVerified": {
+          "type": "boolean"
+        },
+        "thumbnailSource": {
+          "type": "string",
+          "enum": ["pdf_first_page", "custom_cover", "ai_generated", "fallback"]
+        },
+        "thumbnailStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$"
+        },
+        "customCoverStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$"
+        },
+        "pdfFirstPageThumbnailUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$"
+        },
+        "buyNowOverride": {
+          "type": "string",
+          "enum": ["inherit", "on", "off"]
+        },
+        "whatsappBookingOverride": {
+          "type": "string",
+          "enum": ["inherit", "on", "off"]
+        },
+        "whatsappBookingMessage": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "accessType": {
+          "type": "string",
+          "enum": ["paid", "free"]
+        },
+        "paymentTier": {
+          "type": "string",
+          "enum": ["free", "under_9", "under_29", "under_49", "standard"]
+        },
+        "totalPages": {
+          "type": "number"
+        },
+        "previewPercentage": {
+          "type": "number"
+        },
+        "previewPageCount": {
+          "type": "number"
+        },
+        "previewPdfUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$"
+        },
+        "previewStoragePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$"
+        },
+        "previewFileSizeBytes": {
+          "type": "number"
+        },
+        "freeDownloadConfirmedByAdmin": {
+          "type": "boolean"
+        },
+        "publishedBookId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "draftId",
+        "bookId",
+        "status",
+        "sourceType",
+        "fileName",
+        "pageCount",
+        "fileSizeBytes",
+        "fileHashSha256",
+        "title",
+        "category",
+        "description",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HomepageBanner": {
+      "title": "HomepageBanner",
+      "description": "Admin-managed promotional banner displayed in the homepage two-up desktop and single-slide mobile carousel.",
+      "type": "object",
+      "properties": {
+        "bannerId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique banner identifier matching the Firestore document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 90,
+          "description": "Primary promotional headline."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Supporting subheadline displayed beneath the main headline."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional concise promotional copy."
+        },
+        "imagePath": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^(|public_banners/[a-zA-Z0-9_.\\-/]{3,240})$",
+          "description": "Optional Firebase Storage path for uploaded banner artwork."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 600,
+          "pattern": "^(|https://.*)$",
+          "description": "Public HTTPS image URL for the promotional banner background."
+        },
+        "ctaLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Action button text."
+        },
+        "ctaDestination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^(#[a-zA-Z0-9_\\-:]+|category:[a-zA-Z0-9\\s&_\\-]+|nav:[a-z0-9\\-]+|tier:(9|29|49)|https://.*)$",
+          "description": "Internal storefront target or verified HTTPS destination."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the banner is enabled for public display."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering priority (0 to 999)."
+        },
+        "desktopPosition": {
+          "type": "string",
+          "enum": [
+            "first",
+            "second",
+            "auto"
+          ],
+          "description": "Preferred desktop side-by-side slot placement."
+        },
+        "startAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional schedule start timestamp."
+        },
+        "endAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional schedule end timestamp."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID that created the banner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when banner was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when banner was last updated."
+        }
+      },
+      "required": [
+        "bannerId",
+        "title",
+        "subtitle",
+        "description",
+        "imagePath",
+        "imageUrl",
+        "ctaLabel",
+        "ctaDestination",
+        "isActive",
+        "sortOrder",
+        "desktopPosition",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FreeDownloadRateLimit": {
+      "title": "FreeDownloadRateLimit",
+      "description": "Server-managed atomic sliding-window rate-limit counter for Free PDF downloads (Admin SDK only).",
+      "type": "object",
+      "properties": {
+        "keyHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 hash of requester identity (UID or hashed IP). Never stores raw IP."
+        },
+        "timestampsMs": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Active sliding-window download timestamps in epoch milliseconds."
+        },
+        "windowMs": {
+          "type": "number",
+          "description": "Sliding window duration in milliseconds (default 900000 = 15 minutes)."
+        },
+        "maxPerWindow": {
+          "type": "number",
+          "description": "Maximum allowed downloads per window (default 10)."
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Last transactional update timestamp in epoch milliseconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last transactional update."
+        }
+      },
+      "required": [
+        "keyHash",
+        "timestampsMs",
+        "windowMs",
+        "maxPerWindow",
+        "updatedAtMs",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/books/{bookId}": {
+      "schema": {
+        "$ref": "#/entities/Book"
+      },
+      "description": "Public catalog of digital PDF books."
+    },
+    "/book_assets/{bookId}": {
+      "schema": {
+        "$ref": "#/entities/BookAsset"
+      },
+      "description": "Private admin-only paid PDF download URLs and Storage object paths."
+    },
+    "/product_studio_drafts/{draftId}": {
+      "schema": {
+        "$ref": "#/entities/ProductStudioDraft"
+      },
+      "description": "Admin-only AI Product Studio drafts awaiting review or published."
+    },
+    "/store_config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/StorePaymentConfig"
+      },
+      "description": "Public storefront payment configuration (singleton document ID: payment)."
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Customer PDF orders with payment verification and delivery status."
+    },
+    "/payment_transactions/{txId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentTransaction"
+      },
+      "description": "Server-written payment gateway verification ledger."
+    },
+    "/download_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/DownloadLog"
+      },
+      "description": "Server-written audit log of protected PDF download issuances."
+    },
+    "/free_download_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/FreeDownloadLog"
+      },
+      "description": "Server-written audit log for published Free PDF downloads."
+    },
+    "/free_download_rate_limits/{keyHash}": {
+      "schema": {
+        "$ref": "#/entities/FreeDownloadRateLimit"
+      },
+      "description": "Server-written atomic sliding-window rate-limit buckets for Free PDF downloads (Admin SDK only)."
+    },
+    "/payment_events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentEvent"
+      },
+      "description": "Server-written immutable payment & delivery lifecycle audit trail."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": {
+        "$ref": "#/entities/Subscriber"
+      },
+      "description": "Newsletter subscribers for new PDF release alerts (PII isolated to owner and admin)."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profiles, contact details, and wishlist items."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminMember"
+      },
+      "description": "Store administrator access records."
+    },
+    "/price_alerts/{alertId}": {
+      "schema": {
+        "$ref": "#/entities/PriceAlert"
+      },
+      "description": "Per-user price drop alert preferences for PDF books."
+    },
+    "/promo_codes/{code}": {
+      "schema": {
+        "$ref": "#/entities/PromoCode"
+      },
+      "description": "Discount promo codes validated in CheckoutModal."
+    },
+    "/reviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/Review"
+      },
+      "description": "User ratings and written reviews associated with each PDF book."
+    },
+    "/csp_enquiries/{enquiryId}": {
+      "schema": {
+        "$ref": "#/entities/CspEnquiry"
+      },
+      "description": "Customer CSP and digital portal service enquiries managed in the Admin Dashboard."
+    },
+    "/homepage_banners/{bannerId}": {
+      "schema": {
+        "$ref": "#/entities/HomepageBanner"
+      },
+      "description": "Admin-managed promotional carousel banners for the Bikram PDF homepage."
+    }
+  }
+}

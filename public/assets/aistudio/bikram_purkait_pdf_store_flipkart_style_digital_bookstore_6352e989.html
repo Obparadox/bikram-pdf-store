@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bikram Purkait PDF Store — Flipkart-Style Digital Bookstore</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f3f6;
+    }
+    .fk-blue { background-color: #2874f0; }
+    .fk-blue-text { color: #2874f0; }
+    .fk-yellow-text { color: #ffe500; }
+    .fk-amber-btn { background-color: #ff9f00; }
+    .fk-amber-btn:hover { background-color: #f39400; }
+    .fk-buy-btn { background-color: #fb641b; }
+    .fk-buy-btn:hover { background-color: #e85812; }
+    .fk-green { background-color: #388e3c; }
+    .cover-indigo { background: linear-gradient(135deg, #283593 0%, #2874f0 100%); }
+    .cover-emerald { background: linear-gradient(135deg, #065f46 0%, #10b981 100%); }
+    .cover-amber { background: linear-gradient(135deg, #92400e 0%, #f59e0b 100%); }
+    .cover-slate { background: linear-gradient(135deg, #1e293b 0%, #475569 100%); }
+    .cover-rose { background: linear-gradient(135deg, #9f1239 0%, #f43f5e 100%); }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+  <!-- Flipkart-Style Top Header -->
+  <header class="fk-blue text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-4 flex-1 min-w-0">
+        <div class="shrink-0 leading-none">
+          <div class="text-lg sm:text-xl font-bold italic tracking-tight">
+            Bikram <span class="fk-yellow-text">PDF</span>
+          </div>
+          <div class="text-[10px] italic text-blue-100 mt-0.5">
+            Explore <span class="fk-yellow-text font-semibold">Digital +</span>
+          </div>
+        </div>
+
+        <!-- Search Bar inside Header -->
+        <div class="relative flex-1 max-w-xl">
+          <input id="searchInput" type="search" placeholder="Search for PDF books, exam notes and guides..." class="w-full pl-3.5 pr-9 py-2 text-xs sm:text-sm rounded-xs bg-white text-slate-900 placeholder-slate-500 shadow-xs focus:outline-none" />
+          <svg class="w-4 h-4 fk-blue-text absolute right-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button id="toggleManagerBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs text-xs sm:text-sm font-semibold bg-white fk-blue-text hover:bg-blue-50 transition shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          <span>Manage Books</span>
+        </button>
+
+        <button id="openCartBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs text-xs sm:text-sm font-semibold text-white hover:bg-blue-700/60 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span>Cart (<span id="cartCount">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Flipkart-Style Category Bar -->
+  <nav class="bg-white border-b border-slate-200 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto">
+      <div id="categoryFilters" class="flex items-center gap-1 sm:gap-4"></div>
+      <a href="#servicesSection" class="whitespace-nowrap px-3 py-3 text-xs sm:text-sm font-semibold text-emerald-700 hover:text-emerald-800 border-b-2 border-transparent">
+        Digital &amp; CSP Services
+      </a>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+    <!-- Flipkart-Style Promo Banner -->
+    <section class="bg-gradient-to-r from-[#2874f0] via-[#1e5bc6] to-[#172337] text-white rounded-xs p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1.5 max-w-2xl">
+        <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-xs">
+          <span>Bikram Purkait Digital Store</span>
+          <span>·</span>
+          <span class="fk-yellow-text">PayU Instant Checkout</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold">Best-Selling Exam Notes &amp; Digital Handbooks</h1>
+        <p class="text-xs sm:text-sm text-blue-100">
+          Curated PDF guides for Govt Exams, Banking CSP, and Online Portal work. Instant PayU link checkout with direct PDF delivery.
+        </p>
+      </div>
+      <div class="bg-white/10 border border-white/20 rounded-xs px-4 py-2.5 text-xs space-y-0.5 shrink-0">
+        <div class="font-semibold text-white">100% Digital PDFs</div>
+        <div class="text-blue-100">Pay via UPI, Card or NetBanking</div>
+      </div>
+    </section>
+
+    <!-- Owner Management Panel (Hidden by default) -->
+    <section id="managerPanel" class="hidden bg-white border border-blue-200 rounded-xs p-5 shadow-xs space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Owner Panel: Manage Books &amp; PayU Payment Links</h2>
+          <p class="text-xs text-slate-500">Edits save automatically in your browser. Click "Download Hostable HTML" to export your live storefront.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="exportJsonBtn" type="button" class="px-3 py-1.5 rounded-xs text-xs font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+            Export JSON
+          </button>
+          <button id="downloadHtmlBtn" type="button" class="px-3.5 py-1.5 rounded-xs text-xs font-semibold fk-green text-white hover:opacity-95 transition">
+            Download Hostable HTML
+          </button>
+          <button id="closeManagerBtn" type="button" class="px-3 py-1.5 rounded-xs text-xs font-medium text-slate-500 hover:text-slate-800">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Add / Edit Book Form -->
+      <form id="bookForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <input type="hidden" id="editBookId" value="" />
+
+        <div class="lg:col-span-2">
+          <label for="bookTitle" class="block text-xs font-semibold text-slate-700 mb-1">Book Title *</label>
+          <input id="bookTitle" type="text" required placeholder="e.g., SSC Maths Formula Handbook" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label for="bookCategory" class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+          <select id="bookCategory" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Govt Exams">Govt Exams</option>
+            <option value="Banking &amp; CSP">Banking &amp; CSP</option>
+            <option value="Online Services">Online Services</option>
+            <option value="Computer &amp; Tech">Computer &amp; Tech</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="bookTheme" class="block text-xs font-semibold text-slate-700 mb-1">Cover Theme</label>
+          <select id="bookTheme" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="cover-indigo">Flipkart Blue</option>
+            <option value="cover-emerald">Emerald Green</option>
+            <option value="cover-amber">Amber Gold</option>
+            <option value="cover-slate">Dark Slate</option>
+            <option value="cover-rose">Crimson Rose</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="bookPrice" class="block text-xs font-semibold text-slate-700 mb-1">Selling Price (₹) *</label>
+          <input id="bookPrice" type="number" min="1" step="1" required placeholder="79" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label for="bookMrp" class="block text-xs font-semibold text-slate-700 mb-1">MRP (₹)</label>
+          <input id="bookMrp" type="number" min="1" step="1" placeholder="149" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label for="bookPages" class="block text-xs font-semibold text-slate-700 mb-1">Pages *</label>
+          <input id="bookPages" type="number" min="1" step="1" required placeholder="112" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label for="bookRating" class="block text-xs font-semibold text-slate-700 mb-1">Rating (1–5)</label>
+          <input id="bookRating" type="number" min="1" max="5" step="0.1" placeholder="4.8" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-4">
+          <label for="bookPayuUrl" class="block text-xs font-semibold text-slate-700 mb-1">PayU Custom Payment Link</label>
+          <input id="bookPayuUrl" type="url" placeholder="https://pmny.in/your-payu-link" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-4">
+          <label for="bookDesc" class="block text-xs font-semibold text-slate-700 mb-1">Short Description *</label>
+          <textarea id="bookDesc" rows="2" required placeholder="What topics or chapters are inside this PDF?" class="w-full px-3 py-2 text-sm rounded-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-2">
+          <button id="saveBookBtn" type="submit" class="px-5 py-2 rounded-xs text-sm font-semibold fk-blue text-white hover:opacity-95 transition">
+            Add PDF Book
+          </button>
+          <button id="cancelEditBtn" type="button" class="hidden px-4 py-2 rounded-xs text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+            Cancel Edit
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Catalog Section Header -->
+    <section class="bg-white rounded-xs shadow-xs border border-slate-200">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="catalogHeading" class="text-base sm:text-lg font-bold text-slate-900">All PDF Books</h2>
+          <p id="catalogSub" class="text-xs text-slate-500">Click any book to view details or pay instantly via PayU</p>
+        </div>
+        <span id="resultCount" class="text-xs font-medium text-slate-500"></span>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="bookGrid" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- Digital, Printing & Banking CSP Services Section -->
+    <section id="servicesSection" class="bg-white rounded-xs shadow-xs border border-slate-200">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Digital, PVC Printing &amp; Banking CSP Services</h2>
+          <p class="text-xs text-slate-500">Available at Shop No 0054, Purkait Bhavan, Gumki · Call or WhatsApp +91 75848 26139</p>
+        </div>
+        <span class="inline-flex items-center px-2.5 py-1 rounded-xs text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          IIBF BC/BF Advance Certified
+        </span>
+      </div>
+
+      <div id="servicesGrid" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- Flipkart-Style Dark Footer -->
+  <footer class="bg-[#172337] text-slate-300 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+      <div>
+        <div class="font-semibold text-white">Bikram Purkait Digital Store</div>
+        <p class="text-slate-400 mt-0.5">Shop No 0054, Purkait Bhavan, Gumki, South 24 Parganas, West Bengal 743336</p>
+      </div>
+      <div class="sm:text-right">
+        <div class="text-white font-medium">Support: +91 75848 26139</div>
+        <div class="text-slate-400 mt-0.5">100% Secure Payments via PayU Custom Links</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Product Detail / PayU Checkout Modal -->
+  <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xs max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span id="modalCategory" class="text-[11px] font-semibold uppercase tracking-wider fk-blue-text"></span>
+          <h3 id="modalTitle" class="text-lg font-bold text-slate-900 mt-0.5"></h3>
+        </div>
+        <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <p id="modalDesc" class="text-sm text-slate-600 leading-relaxed"></p>
+
+      <div class="flex items-center justify-between bg-slate-50 rounded-xs p-3 border border-slate-200">
+        <div class="text-xs text-slate-600">
+          <strong id="modalPages" class="text-slate-900"></strong> pages · Instant PDF
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="modalPrice" class="text-xl font-bold text-slate-900"></span>
+          <span id="modalMrp" class="text-xs text-slate-400 line-through"></span>
+          <span id="modalDiscount" class="text-xs font-semibold text-emerald-700"></span>
+        </div>
+      </div>
+
+      <div id="modalPayuBox" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Cart Drawer Modal -->
+  <div id="cartOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex justify-end">
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="fk-blue text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-base font-bold">My PDF Cart</h3>
+        <button id="closeCartBtn" type="button" class="text-white/80 hover:text-white text-sm font-medium">Close</button>
+      </div>
+      <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f1f3f6]"></div>
+      <div id="cartFooter" class="p-4 bg-white border-t border-slate-200 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xs shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'bikram_pdf_store_fk_v1';
+
+    const DEFAULT_BOOKS = [
+      {
+        id: 'book-1',
+        title: 'SSC & Govt Exam Quick Maths Notes',
+        category: 'Govt Exams',
+        price: 79,
+        mrp: 149,
+        rating: 4.9,
+        pages: 112,
+        theme: 'cover-indigo',
+        payuUrl: '',
+        description: 'Sample entry: Concise shortcut formulas, percentage tricks, and solved practice sets for SSC and state-level competitive exams.'
+      },
+      {
+        id: 'book-2',
+        title: 'IIBF BC/BF & CSP Operations Guide',
+        category: 'Banking & CSP',
+        price: 99,
+        mrp: 199,
+        rating: 4.8,
+        pages: 88,
+        theme: 'cover-emerald',
+        payuUrl: '',
+        description: 'Sample entry: Practical handbook covering AEPS cash withdrawal/deposit rules, KYC compliance, and BC/BF exam key points.'
+      },
+      {
+        id: 'book-3',
+        title: 'PAN, Voter ID & Online Portal Checklist',
+        category: 'Online Services',
+        price: 49,
+        mrp: 99,
+        rating: 4.7,
+        pages: 46,
+        theme: 'cover-amber',
+        payuUrl: '',
+        description: 'Sample entry: Step-by-step document checklists and troubleshooting tips for NSDL PAN, Voter ID updates, and utility bill portals.'
+      },
+      {
+        id: 'book-4',
+        title: 'Essential Computer & Office Shortcuts',
+        category: 'Computer & Tech',
+        price: 59,
+        mrp: 119,
+        rating: 4.8,
+        pages: 64,
+        theme: 'cover-slate',
+        payuUrl: '',
+        description: 'Sample entry: Everyday keyboard shortcuts, PDF tools, and form-filling tips for students and cyber cafe operators.'
+      }
+    ];
+
+    let books = loadBooks();
+    let cartIds = [];
+    let wishlistIds = new Set();
+    let activeCategory = 'All';
+    let searchQuery = '';
+    let isManagerOpen = false;
+
+    function loadBooks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_BOOKS.map(b => ({ ...b }));
+    }
+
+    function saveBooks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getDiscountPct(price, mrp) {
+      if (!mrp || mrp <= price) return 0;
+      return Math.round(((mrp - price) / mrp) * 100);
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categoryFilters');
+      const categories = ['All', ...Array.from(new Set(books.map(b => b.category)))];
+      container.innerHTML = categories.map(cat => {
+        const active = cat === activeCategory;
+        const cls = active
+          ? 'fk-blue-text border-b-2 border-[#2874f0] font-semibold'
+          : 'text-slate-700 border-b-2 border-transparent hover:text-[#2874f0] font-medium';
+        return `<button type="button" data-category="${escapeHtml(cat)}" class="cat-btn whitespace-nowrap px-3 py-3 text-xs sm:text-sm transition ${cls}">${escapeHtml(cat === 'All' ? 'All Books' : cat)}</button>`;
+      }).join('');
+    }
+
+    function renderBooks() {
+      const grid = document.getElementById('bookGrid');
+      const heading = document.getElementById('catalogHeading');
+      const countEl = document.getElementById('resultCount');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = books.filter(b => {
+        const matchesCat = activeCategory === 'All' || b.category === activeCategory;
+        const matchesQuery = !q ||
+          b.title.toLowerCase().includes(q) ||
+          b.description.toLowerCase().includes(q) ||
+          b.category.toLowerCase().includes(q);
+        return matchesCat && matchesQuery;
+      });
+
+      heading.textContent = activeCategory === 'All' ? 'All PDF Books' : activeCategory;
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'book' : 'books'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-10 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-800">No PDF books found.</p>
+            <p class="text-xs text-slate-500">Try another keyword or add a new book in Manage Books.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(book => {
+        const hasPayu = Boolean(book.payuUrl && book.payuUrl.trim());
+        const mrp = book.mrp && book.mrp > book.price ? book.mrp : Math.round(book.price * 1.8);
+        const pct = getDiscountPct(book.price, mrp);
+        const rating = book.rating || 4.8;
+        const wished = wishlistIds.has(book.id);
+
+        const managerActions = isManagerOpen ? `
+          <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+            <button type="button" data-action="edit" data-id="${escapeHtml(book.id)}" class="flex-1 px-2 py-1.5 rounded-xs text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Edit / Set PayU</button>
+            <button type="button" data-action="delete" data-id="${escapeHtml(book.id)}" class="px-2.5 py-1.5 rounded-xs text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 transition">Delete</button>
+          </div>
+        ` : '';
+
+        return `
+          <article class="bg-white border border-slate-200 rounded-xs hover:shadow-md transition flex flex-col justify-between p-3.5 relative">
+            <button type="button" data-action="wish" data-id="${escapeHtml(book.id)}" aria-label="Wishlist" class="absolute top-5 right-5 z-10 w-7 h-7 rounded-full bg-white/90 flex items-center justify-center shadow-xs ${wished ? 'text-rose-500' : 'text-slate-400 hover:text-rose-500'}">
+              <svg class="w-4 h-4" fill="${wished ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+            </button>
+
+            <div>
+              <!-- Book Cover Box -->
+              <div data-action="buy" data-id="${escapeHtml(book.id)}" class="${escapeHtml(book.theme || 'cover-indigo')} rounded-xs p-4 text-white h-40 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-xs">PDF</span>
+                </div>
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-white/80">${escapeHtml(book.category)}</div>
+                  <h3 class="text-sm font-bold leading-snug line-clamp-2 mt-0.5">${escapeHtml(book.title)}</h3>
+                </div>
+              </div>
+
+              <!-- Title & Meta -->
+              <div class="mt-3 space-y-1.5">
+                <h3 data-action="buy" data-id="${escapeHtml(book.id)}" class="text-sm font-medium text-slate-900 hover:text-[#2874f0] cursor-pointer line-clamp-2 leading-snug">${escapeHtml(book.title)}</h3>
+                <div class="text-[11px] text-slate-500">${escapeHtml(book.pages)} Pages · Digital Download</div>
+
+                <!-- Flipkart Rating Pill -->
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xs text-[11px] font-bold text-white fk-green">
+                    ${escapeHtml(rating)} ★
+                  </span>
+                  <span class="text-[11px] font-semibold ${hasPayu ? 'text-emerald-700' : 'text-amber-700'}">
+                    ${hasPayu ? 'PayU Ready' : 'Set PayU Link'}
+                  </span>
+                </div>
+
+                <!-- Price Row -->
+                <div class="flex items-baseline gap-2 pt-0.5">
+                  <span class="text-base font-bold text-slate-900">₹${escapeHtml(book.price)}</span>
+                  <span class="text-xs text-slate-400 line-through">₹${escapeHtml(mrp)}</span>
+                  ${pct > 0 ? `<span class="text-xs font-semibold text-emerald-700">${pct}% off</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-3.5 space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-action="cart" data-id="${escapeHtml(book.id)}" class="py-2 px-2 rounded-xs text-xs font-bold text-white fk-amber-btn transition">
+                  ADD TO CART
+                </button>
+                <button type="button" data-action="buy" data-id="${escapeHtml(book.id)}" class="py-2 px-2 rounded-xs text-xs font-bold text-white fk-buy-btn transition">
+                  BUY NOW
+                </button>
+              </div>
+              ${managerActions}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function updateCartBadge() {
+      document.getElementById('cartCount').textContent = String(cartIds.length);
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cartItems');
+      const footer = document.getElementById('cartFooter');
+      const items = cartIds.map(id => books.find(b => b.id === id)).filter(Boolean);
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white p-6 rounded-xs text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-800">Your PDF Cart is empty</p>
+            <p class="text-xs text-slate-500">Add a PDF book to keep it handy or click Buy Now for instant PayU checkout.</p>
+          </div>
+        `;
+        footer.innerHTML = '';
+        return;
+      }
+
+      const total = items.reduce((sum, b) => sum + Number(b.price || 0), 0);
+
+      container.innerHTML = items.map(book => {
+        const hasPayu = Boolean(book.payuUrl && book.payuUrl.trim());
+        return `
+          <div class="bg-white p-3.5 rounded-xs border border-slate-200 flex items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(book.title)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(book.pages)} pages · ₹${escapeHtml(book.price)}</div>
+              ${hasPayu
+                ? `<a href="${escapeHtml(book.payuUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 px-3 py-1 rounded-xs text-xs font-bold text-white fk-buy-btn">Pay ₹${escapeHtml(book.price)} via PayU</a>`
+                : `<button type="button" data-cart-setpayu="${escapeHtml(book.id)}" class="inline-block mt-1 px-2.5 py-1 rounded-xs text-xs font-semibold bg-amber-100 text-amber-800">Set PayU Link</button>`
+              }
+            </div>
+            <button type="button" data-cart-remove="${escapeHtml(book.id)}" class="text-xs text-slate-400 hover:text-rose-600 font-medium">Remove</button>
+          </div>
+        `;
+      }).join('');
+
+      footer.innerHTML = `
+        <div class="flex items-center justify-between text-sm font-bold text-slate-900">
+          <span>Total (${items.length} ${items.length === 1 ? 'PDF' : 'PDFs'})</span>
+          <span>₹${total}</span>
+        </div>
+        <p class="text-[11px] text-slate-500">Each PDF uses its dedicated PayU custom payment link above.</p>
+      `;
+    }
+
+    function openBookModal(bookId) {
+      const book = books.find(b => b.id === bookId);
+      if (!book) return;
+
+      const mrp = book.mrp && book.mrp > book.price ? book.mrp : Math.round(book.price * 1.8);
+      const pct = getDiscountPct(book.price, mrp);
+
+      document.getElementById('modalCategory').textContent = book.category;
+      document.getElementById('modalTitle').textContent = book.title;
+      document.getElementById('modalDesc').textContent = book.description;
+      document.getElementById('modalPages').textContent = book.pages;
+      document.getElementById('modalPrice').textContent = `₹${book.price}`;
+      document.getElementById('modalMrp').textContent = `₹${mrp}`;
+      document.getElementById('modalDiscount').textContent = pct > 0 ? `${pct}% off` : '';
+
+      const box = document.getElementById('modalPayuBox');
+      if (book.payuUrl && book.payuUrl.trim()) {
+        box.innerHTML = `
+          <a href="${escapeHtml(book.payuUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2.5 px-4 rounded-xs text-sm font-bold text-white fk-buy-btn transition">
+            PAY ₹${escapeHtml(book.price)} VIA PAYU
+          </a>
+          <p class="text-[11px] text-slate-500 text-center">After payment, send your screenshot on +91 75848 26139 to get your PDF immediately.</p>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 rounded-xs p-3 space-y-2">
+            <p class="text-xs font-medium text-amber-900">No PayU link added yet for this PDF.</p>
+            <div class="flex gap-2">
+              <input id="quickPayuInput" type="url" placeholder="https://pmny.in/..." class="flex-1 px-2.5 py-1.5 text-xs rounded-xs border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button id="quickPayuSaveBtn" type="button" data-id="${escapeHtml(book.id)}" class="px-3 py-1.5 rounded-xs text-xs font-semibold fk-blue text-white">Save</button>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+
+    function setManagerOpen(open) {
+      isManagerOpen = open;
+      document.getElementById('managerPanel').classList.toggle('hidden', !open);
+      renderBooks();
+    }
+
+    function startEditBook(bookId) {
+      const book = books.find(b => b.id === bookId);
+      if (!book) return;
+      if (!isManagerOpen) setManagerOpen(true);
+
+      document.getElementById('editBookId').value = book.id;
+      document.getElementById('bookTitle').value = book.title;
+      document.getElementById('bookCategory').value = book.category;
+      document.getElementById('bookPrice').value = book.price;
+      document.getElementById('bookMrp').value = book.mrp || '';
+      document.getElementById('bookPages').value = book.pages;
+      document.getElementById('bookRating').value = book.rating || 4.8;
+      document.getElementById('bookPayuUrl').value = book.payuUrl || '';
+      document.getElementById('bookTheme').value = book.theme || 'cover-indigo';
+      document.getElementById('bookDesc').value = book.description;
+      document.getElementById('saveBookBtn').textContent = 'Update PDF Book';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('managerPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function resetForm() {
+      document.getElementById('bookForm').reset();
+      document.getElementById('editBookId').value = '';
+      document.getElementById('saveBookBtn').textContent = 'Add PDF Book';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Event Listeners
+    document.getElementById('toggleManagerBtn').addEventListener('click', () => setManagerOpen(!isManagerOpen));
+    document.getElementById('closeManagerBtn').addEventListener('click', () => setManagerOpen(false));
+    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+    document.getElementById('openCartBtn').addEventListener('click', () => {
+      renderCart();
+      document.getElementById('cartOverlay').classList.remove('hidden');
+    });
+    document.getElementById('closeCartBtn').addEventListener('click', () => {
+      document.getElementById('cartOverlay').classList.add('hidden');
+    });
+    document.getElementById('cartOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'cartOverlay') document.getElementById('cartOverlay').classList.add('hidden');
+    });
+
+    document.getElementById('cartItems').addEventListener('click', (e) => {
+      const removeBtn = e.target.closest('[data-cart-remove]');
+      if (removeBtn) {
+        const id = removeBtn.getAttribute('data-cart-remove');
+        cartIds = cartIds.filter(cid => cid !== id);
+        updateCartBadge();
+        renderCart();
+        return;
+      }
+      const payuBtn = e.target.closest('[data-cart-setpayu]');
+      if (payuBtn) {
+        const id = payuBtn.getAttribute('data-cart-setpayu');
+        document.getElementById('cartOverlay').classList.add('hidden');
+        openBookModal(id);
+      }
+    });
+
+    document.getElementById('bookForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editBookId').value.trim();
+      const price = Number(document.getElementById('bookPrice').value) || 0;
+      const mrpInput = Number(document.getElementById('bookMrp').value);
+      const entry = {
+        id: editId || `book-${Date.now()}`,
+        title: document.getElementById('bookTitle').value.trim(),
+        category: document.getElementById('bookCategory').value,
+        price,
+        mrp: mrpInput > price ? mrpInput : Math.round(price * 1.8),
+        rating: Number(document.getElementById('bookRating').value) || 4.8,
+        pages: Number(document.getElementById('bookPages').value) || 1,
+        payuUrl: document.getElementById('bookPayuUrl').value.trim(),
+        theme: document.getElementById('bookTheme').value,
+        description: document.getElementById('bookDesc').value.trim()
+      };
+
+      if (editId) {
+        books = books.map(b => (b.id === editId ? entry : b));
+        showToast('Book updated.');
+      } else {
+        books.unshift(entry);
+        showToast('New PDF book added.');
+      }
+
+      saveBooks();
+      resetForm();
+      renderCategories();
+      renderBooks();
+    });
+
+    document.getElementById('categoryFilters').addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-btn');
+      if (!btn) return;
+      activeCategory = btn.getAttribute('data-category');
+      renderCategories();
+      renderBooks();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderBooks();
+    });
+
+    document.getElementById('bookGrid').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-action]');
+      if (!el) return;
+      const action = el.getAttribute('data-action');
+      const id = el.getAttribute('data-id');
+
+      if (action === 'buy') openBookModal(id);
+      if (action === 'cart') {
+        if (!cartIds.includes(id)) {
+          cartIds.push(id);
+          updateCartBadge();
+          showToast('Added to PDF Cart.');
+        } else {
+          showToast('Already in PDF Cart.');
+        }
+      }
+      if (action === 'wish') {
+        if (wishlistIds.has(id)) wishlistIds.delete(id);
+        else wishlistIds.add(id);
+        renderBooks();
+      }
+      if (action === 'edit') startEditBook(id);
+      if (action === 'delete') {
+        books = books.filter(b => b.id !== id);
+        cartIds = cartIds.filter(cid => cid !== id);
+        saveBooks();
+        updateCartBadge();
+        renderCategories();
+        renderBooks();
+        showToast('Book removed.');
+      }
+    });
+
+    document.getElementById('modalPayuBox').addEventListener('click', (e) => {
+      const btn = e.target.closest('#quickPayuSaveBtn');
+      if (!btn) return;
+      const id = btn.getAttribute('data-id');
+      const input = document.getElementById('quickPayuInput');
+      const url = input ? input.value.trim() : '';
+      if (!url || !/^https?:\/\//i.test(url)) {
+        showToast('Please enter a valid https:// PayU link.');
+        return;
+      }
+      books = books.map(b => (b.id === id ? { ...b, payuUrl: url } : b));
+      saveBooks();
+      renderBooks();
+      openBookModal(id);
+      showToast('PayU payment link saved.');
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('modalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modalOverlay') closeModal();
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      downloadFile('pdf-books-catalog.json', JSON.stringify(books, null, 2), 'application/json');
+      showToast('Catalog JSON exported.');
+    });
+
+    document.getElementById('downloadHtmlBtn').addEventListener('click', () => {
+      const serialized = JSON.stringify(books, null, 2);
+      const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(
+        /const DEFAULT_BOOKS = \[[\s\S]*?\];/,
+        `const DEFAULT_BOOKS = ${serialized};`
+      );
+      downloadFile('index.html', docHtml, 'text/html');
+      showToast('Hostable index.html downloaded.');
+    });
+
+    const SERVICES = [
+      {
+        id: 'svc-pan',
+        title: 'PAN Card Number & Reprint Assistance',
+        badge: 'NSDL CSP',
+        desc: 'Help with finding existing PAN details, new NSDL PAN applications, corrections, and physical PAN reprint orders.',
+        tag: 'Online Portal Help'
+      },
+      {
+        id: 'svc-voter',
+        title: 'Voter ID Assistance & Reprint Help',
+        badge: 'EPIC Support',
+        desc: 'Assistance with lost Voter ID tracking, e-EPIC PDF download support, and name or address corrections.',
+        tag: 'Document Support'
+      },
+      {
+        id: 'svc-pvc',
+        title: 'PVC Card Printing & Lamination',
+        badge: 'Ration & ID',
+        desc: 'Durable PVC card printing and lamination for Ration Cards, ID cards, and everyday official documents.',
+        tag: 'In-Shop Printing'
+      },
+      {
+        id: 'svc-csp',
+        title: 'Banking CSP, Recharge & Bill Pay',
+        badge: 'Spice Money',
+        desc: 'AEPS cash withdrawal and deposit, Axis Bank CSP services, mobile/DTH recharges, and electricity/gas bill payments.',
+        tag: 'PayU & Cash Accepted'
+      }
+    ];
+
+    function renderServices() {
+      const grid = document.getElementById('servicesGrid');
+      if (!grid) return;
+      grid.innerHTML = SERVICES.map(svc => {
+        const waText = encodeURIComponent(`Hello Bikram, I would like to enquire about: ${svc.title}`);
+        return `
+          <article class="border border-slate-200 rounded-xs p-4 flex flex-col justify-between gap-3 hover:shadow-sm transition bg-slate-50/40">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-xs text-[10px] font-bold uppercase tracking-wider fk-blue text-white">${escapeHtml(svc.badge)}</span>
+                <span class="text-[11px] font-medium text-emerald-700">${escapeHtml(svc.tag)}</span>
+              </div>
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(svc.title)}</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(svc.desc)}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <a href="tel:+917584826139" class="text-center py-2 px-2 rounded-xs text-xs font-bold border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 transition">
+                CALL SHOP
+              </a>
+              <a href="https://wa.me/917584826139?text=${waText}" target="_blank" rel="noopener noreferrer" class="text-center py-2 px-2 rounded-xs text-xs font-bold text-white fk-green hover:opacity-95 transition">
+                WHATSAPP
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Init
+    renderCategories();
+    renderBooks();
+    renderServices();
+    updateCartBadge();
+  </script>
+</body>
+</html>

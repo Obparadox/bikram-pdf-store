@@ -1,0 +1,1313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Identity & Validation Primitives
+    // -------------------------------------------------------------------------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'adssub00@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+
+    function isValidStringArray(val, maxItems, maxItemLen) {
+      return val is list
+        && val.size() <= maxItems
+        && (
+          val.size() == 0
+          || (
+            val[0] is string
+            && val[0].size() <= maxItemLen
+            && val[val.size() - 1] is string
+            && val[val.size() - 1].size() <= maxItemLen
+          )
+        );
+    }
+
+    function isValidDeliveryProvider(val) {
+      return val is string && val in ['firebase', 'verified_https', 'manual_authorized', 'none'];
+    }
+
+    function isValidDeliveryStatus(val) {
+      return val is string && val in ['verified', 'pending', 'disabled', 'missing'];
+    }
+
+    function isValidThumbnailSource(val) {
+      return val is string && val in ['pdf_first_page', 'custom_cover', 'generated_cover', 'none'];
+    }
+
+    function isValidToggleOverride(val) {
+      return val is string && val in ['inherit', 'on', 'off'];
+    }
+
+    function isValidAccessType(val) {
+      return val is string && val in ['paid', 'free'];
+    }
+
+    function isValidPaymentTier(val) {
+      return val is string && val in ['free', 'under_9', 'under_29', 'under_49', 'standard'];
+    }
+
+    function isSafePublicAssetUrl(val) {
+      return val is string
+        && val.size() <= 500
+        && val.matches('^(|https://.*)$')
+        && !val.matches('^https://(drive|docs)\\.google\\.com/.*$')
+        && !val.matches('.*private_pdfs.*');
+    }
+
+    function isValidBook(data, bookId) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'price', 'mrp', 'rating', 'pages',
+          'theme', 'payuUrl', 'description', 'isPublished', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'category', 'price', 'mrp', 'rating', 'pages',
+          'theme', 'payuUrl', 'pdfUrl', 'hasDigitalFile',
+          'accessType', 'paymentTier', 'totalPages',
+          'previewPercentage', 'previewPageCount', 'previewPdfUrl', 'previewStoragePath', 'previewFileSizeBytes',
+          'freeDownloadConfirmedByAdmin',
+          'firebaseDeliveryEnabled', 'deliveryProvider', 'deliveryStatus',
+          'samplePdfUrl', 'sampleThumbnailUrl', 'sampleStoragePath',
+          'thumbnailSource', 'thumbnailStoragePath', 'customCoverStoragePath', 'pdfFirstPageThumbnailUrl',
+          'buyNowOverride', 'whatsappBookingOverride', 'whatsappBookingMessage',
+          'description',
+          'subtitle', 'author', 'publisher', 'language', 'subcategory',
+          'tags', 'shortDescription', 'learningOutcomes', 'targetAudience',
+          'examRelevance', 'importantTopics', 'chapters',
+          'seoTitle', 'seoDescription', 'seoSlug', 'fileHashSha256', 'fileSizeBytes',
+          'isPublished', 'download_count', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id == bookId
+        && data.id.size() >= 2
+        && data.id.size() <= 64
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 140
+        && data.category is string
+        && data.category.size() >= 2
+        && data.category.size() <= 60
+        && data.category in ['Govt Exams', 'Banking & CSP', 'Online Services', 'Computer & Tech']
+        && (!('accessType' in data) || isValidAccessType(data.accessType))
+        && (!('paymentTier' in data) || isValidPaymentTier(data.paymentTier))
+        && data.price is number
+        && (
+          (('accessType' in data) && data.accessType == 'free' && data.price == 0)
+          || ((!('accessType' in data) || data.accessType == 'paid') && data.price >= 1 && data.price <= 100000)
+        )
+        && data.mrp is number
+        && data.mrp >= 0
+        && data.mrp <= 100000
+        && ((('accessType' in data) && data.accessType == 'free') || data.mrp >= 1)
+        && data.rating is number
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.pages is number
+        && data.pages >= 1
+        && data.pages <= 20000
+        && (!('totalPages' in data) || (data.totalPages is number && data.totalPages >= 1 && data.totalPages <= 20000))
+        && (!('previewPercentage' in data) || (data.previewPercentage is number && data.previewPercentage >= 0 && data.previewPercentage <= 10))
+        && (!('previewPageCount' in data) || (data.previewPageCount is number && data.previewPageCount >= 0 && data.previewPageCount <= 2000))
+        && (!('previewPdfUrl' in data) || isSafePublicAssetUrl(data.previewPdfUrl))
+        && (!('previewStoragePath' in data) || (data.previewStoragePath is string && data.previewStoragePath.size() <= 260 && data.previewStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('previewFileSizeBytes' in data) || (data.previewFileSizeBytes is number && data.previewFileSizeBytes >= 0 && data.previewFileSizeBytes <= 15728640))
+        && (!('freeDownloadConfirmedByAdmin' in data) || data.freeDownloadConfirmedByAdmin is bool)
+        && data.theme is string
+        && data.theme in ['cover-indigo', 'cover-emerald', 'cover-amber', 'cover-slate', 'cover-rose']
+        && data.payuUrl is string
+        && data.payuUrl.size() <= 500
+        && data.payuUrl.matches('^(|https://.*)$')
+        && (!('pdfUrl' in data) || (data.pdfUrl is string && data.pdfUrl.size() <= 500 && data.pdfUrl.matches('^(|https://.*)$')))
+        && (!('hasDigitalFile' in data) || data.hasDigitalFile is bool)
+        && (!('firebaseDeliveryEnabled' in data) || data.firebaseDeliveryEnabled is bool)
+        && (!('deliveryProvider' in data) || isValidDeliveryProvider(data.deliveryProvider))
+        && (!('deliveryStatus' in data) || isValidDeliveryStatus(data.deliveryStatus))
+        && (!('samplePdfUrl' in data) || isSafePublicAssetUrl(data.samplePdfUrl))
+        && (!('sampleThumbnailUrl' in data) || isSafePublicAssetUrl(data.sampleThumbnailUrl))
+        && (!('sampleStoragePath' in data) || (data.sampleStoragePath is string && data.sampleStoragePath.size() <= 260 && data.sampleStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('thumbnailSource' in data) || isValidThumbnailSource(data.thumbnailSource))
+        && (!('thumbnailStoragePath' in data) || (data.thumbnailStoragePath is string && data.thumbnailStoragePath.size() <= 260 && data.thumbnailStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('customCoverStoragePath' in data) || (data.customCoverStoragePath is string && data.customCoverStoragePath.size() <= 260 && data.customCoverStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('pdfFirstPageThumbnailUrl' in data) || isSafePublicAssetUrl(data.pdfFirstPageThumbnailUrl))
+        && (!('buyNowOverride' in data) || isValidToggleOverride(data.buyNowOverride))
+        && (!('whatsappBookingOverride' in data) || isValidToggleOverride(data.whatsappBookingOverride))
+        && (!('whatsappBookingMessage' in data) || (data.whatsappBookingMessage is string && data.whatsappBookingMessage.size() <= 600))
+        && data.description is string
+        && data.description.size() >= 4
+        && data.description.size() <= 1200
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 180))
+        && (!('author' in data) || (data.author is string && data.author.size() <= 120))
+        && (!('publisher' in data) || (data.publisher is string && data.publisher.size() <= 120))
+        && (!('language' in data) || (data.language is string && data.language.size() <= 40))
+        && (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 80))
+        && (!('tags' in data) || isValidStringArray(data.tags, 10, 40))
+        && (!('shortDescription' in data) || (data.shortDescription is string && data.shortDescription.size() <= 300))
+        && (!('learningOutcomes' in data) || isValidStringArray(data.learningOutcomes, 8, 160))
+        && (!('targetAudience' in data) || isValidStringArray(data.targetAudience, 8, 120))
+        && (!('examRelevance' in data) || isValidStringArray(data.examRelevance, 8, 80))
+        && (!('importantTopics' in data) || isValidStringArray(data.importantTopics, 15, 100))
+        && (!('chapters' in data) || isValidStringArray(data.chapters, 30, 120))
+        && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 160))
+        && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
+        && (!('seoSlug' in data) || (data.seoSlug is string && data.seoSlug.size() <= 100 && data.seoSlug.matches('^(|[a-z0-9\\-]+)$')))
+        && (!('fileHashSha256' in data) || (data.fileHashSha256 is string && data.fileHashSha256.size() <= 64 && data.fileHashSha256.matches('^(|[a-f0-9]{64})$')))
+        && (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 52428800))
+        && data.isPublished is bool
+        && (!('download_count' in data) || (data.download_count is number && data.download_count >= 0 && data.download_count <= 10000000))
+        && data.createdBy is string
+        && data.createdBy.size() >= 2
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProviderUploadStatus(val) {
+      return val is string && val in ['pending', 'uploading', 'verified', 'failed'];
+    }
+
+    function isValidDualSyncStatus(val) {
+      return val is string && val in [
+        'pending', 'validating', 'uploading_drive', 'drive_verified',
+        'uploading_firebase', 'firebase_verified', 'completed', 'retry_required', 'failed'
+      ];
+    }
+
+    function isValidBookAsset(data, bookId) {
+      return data.keys().hasAll([
+          'bookId', 'pdfUrl', 'storagePath', 'maxDownloads', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bookId', 'pdfUrl', 'storagePath', 'maxDownloads', 'fileHashSha256',
+          'firebaseDeliveryEnabled', 'deliveryProvider', 'deliveryStatus',
+          'alternativeDeliveryUrl', 'alternativeUrlVerified', 'alternativeUrlVerifiedAt',
+          'driveFileId', 'driveFolderId', 'driveWebViewLink', 'driveUploadStatus', 'driveUploadedAt',
+          'firebaseStoragePath', 'firebaseUploadStatus', 'firebaseUploadedAt',
+          'originalSha256', 'fileSize', 'mimeType', 'syncStatus', 'lastSyncError',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.bookId is string
+        && data.bookId == bookId
+        && data.bookId.size() >= 2
+        && data.bookId.size() <= 64
+        && data.bookId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.pdfUrl is string
+        && data.pdfUrl.size() <= 500
+        && data.pdfUrl.matches('^(|https://.*)$')
+        && data.storagePath is string
+        && data.storagePath.size() <= 260
+        && data.storagePath.matches('^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$')
+        && data.maxDownloads is number
+        && data.maxDownloads >= 1
+        && data.maxDownloads <= 50
+        && (!('fileHashSha256' in data) || (data.fileHashSha256 is string && data.fileHashSha256.size() <= 64 && data.fileHashSha256.matches('^(|[a-f0-9]{64})$')))
+        && (!('firebaseDeliveryEnabled' in data) || data.firebaseDeliveryEnabled is bool)
+        && (!('deliveryProvider' in data) || isValidDeliveryProvider(data.deliveryProvider))
+        && (!('deliveryStatus' in data) || isValidDeliveryStatus(data.deliveryStatus))
+        && (!('alternativeDeliveryUrl' in data) || (data.alternativeDeliveryUrl is string && data.alternativeDeliveryUrl.size() <= 500 && data.alternativeDeliveryUrl.matches('^(|https://.*)$')))
+        && (!('alternativeUrlVerified' in data) || data.alternativeUrlVerified is bool)
+        && (!('alternativeUrlVerifiedAt' in data) || (data.alternativeUrlVerifiedAt is string && data.alternativeUrlVerifiedAt.size() <= 64))
+        && (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128 && data.driveFileId.matches('^(|[a-zA-Z0-9_\\-]{5,128})$')))
+        && (!('driveFolderId' in data) || (data.driveFolderId is string && data.driveFolderId.size() <= 128 && data.driveFolderId.matches('^(|[a-zA-Z0-9_\\-]{5,128})$')))
+        && (!('driveWebViewLink' in data) || (data.driveWebViewLink is string && data.driveWebViewLink.size() <= 500 && data.driveWebViewLink.matches('^(|https://(drive|docs)\\.google\\.com/.*)$')))
+        && (!('driveUploadStatus' in data) || isValidProviderUploadStatus(data.driveUploadStatus))
+        && (!('driveUploadedAt' in data) || (data.driveUploadedAt is string && data.driveUploadedAt.size() <= 64))
+        && (!('firebaseStoragePath' in data) || (data.firebaseStoragePath is string && data.firebaseStoragePath.size() <= 260 && data.firebaseStoragePath.matches('^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('firebaseUploadStatus' in data) || isValidProviderUploadStatus(data.firebaseUploadStatus))
+        && (!('firebaseUploadedAt' in data) || (data.firebaseUploadedAt is string && data.firebaseUploadedAt.size() <= 64))
+        && (!('originalSha256' in data) || (data.originalSha256 is string && data.originalSha256.size() <= 64 && data.originalSha256.matches('^(|[a-f0-9]{64})$')))
+        && (!('fileSize' in data) || (data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 52428800))
+        && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 80 && data.mimeType in ['', 'application/pdf']))
+        && (!('syncStatus' in data) || isValidDualSyncStatus(data.syncStatus))
+        && (!('lastSyncError' in data) || (data.lastSyncError is string && data.lastSyncError.size() <= 300))
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 2
+        && data.updatedBy.size() <= 128
+        && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductStudioDraft(data, draftId) {
+      return data.keys().hasAll([
+          'draftId', 'bookId', 'status', 'sourceType', 'fileName', 'pageCount',
+          'fileSizeBytes', 'fileHashSha256', 'title', 'category', 'description',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'draftId', 'bookId', 'operationId', 'status', 'syncStatus', 'sourceType', 'sourceUrl',
+          'accessType', 'paymentTier', 'totalPages',
+          'previewPercentage', 'previewPageCount', 'previewPdfUrl', 'previewStoragePath', 'previewFileSizeBytes',
+          'freeDownloadConfirmedByAdmin',
+          'firebaseDeliveryEnabled', 'deliveryProvider', 'deliveryStatus',
+          'alternativeDeliveryUrl', 'alternativeUrlVerified',
+          'privateStoragePath', 'firebaseStoragePath', 'firebaseUploadStatus', 'firebaseUploadedAt',
+          'driveFileId', 'driveFolderId', 'driveWebViewLink', 'driveUploadStatus', 'driveUploadedAt', 'driveCoverFileId',
+          'sampleStoragePath', 'sampleThumbnailUrl',
+          'thumbnailSource', 'thumbnailStoragePath', 'customCoverStoragePath', 'pdfFirstPageThumbnailUrl',
+          'buyNowOverride', 'whatsappBookingOverride', 'whatsappBookingMessage',
+          'fileName', 'mimeType', 'pageCount', 'fileSizeBytes', 'fileHashSha256',
+          'title', 'subtitle', 'author', 'publisher', 'language',
+          'category', 'subcategory', 'tags', 'shortDescription', 'description',
+          'learningOutcomes', 'targetAudience', 'examRelevance',
+          'importantTopics', 'chapters', 'seoTitle', 'seoDescription', 'seoSlug',
+          'price', 'mrp', 'theme', 'errorMessage', 'lastSyncError', 'publishedBookId',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.draftId is string
+        && data.draftId == draftId
+        && data.draftId.size() >= 4
+        && data.draftId.size() <= 64
+        && data.draftId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.bookId is string
+        && data.bookId.size() >= 2
+        && data.bookId.size() <= 64
+        && data.bookId.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('operationId' in data) || (data.operationId is string && data.operationId.size() <= 80 && data.operationId.matches('^(|[a-zA-Z0-9_\\-]{4,80})$')))
+        && data.status is string
+        && data.status in ['uploaded', 'validating', 'extracting', 'analysing', 'generating_cover', 'draft_ready', 'failed', 'published']
+        && (!('syncStatus' in data) || isValidDualSyncStatus(data.syncStatus))
+        && data.sourceType is string
+        && data.sourceType in ['local_upload', 'google_drive', 'dropbox', 'onedrive', 'direct_https']
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 500 && data.sourceUrl.matches('^(|https://.*)$')))
+        && (!('accessType' in data) || isValidAccessType(data.accessType))
+        && (!('paymentTier' in data) || isValidPaymentTier(data.paymentTier))
+        && (!('totalPages' in data) || (data.totalPages is number && data.totalPages >= 1 && data.totalPages <= 20000))
+        && (!('previewPercentage' in data) || (data.previewPercentage is number && data.previewPercentage >= 0 && data.previewPercentage <= 10))
+        && (!('previewPageCount' in data) || (data.previewPageCount is number && data.previewPageCount >= 0 && data.previewPageCount <= 2000))
+        && (!('previewPdfUrl' in data) || isSafePublicAssetUrl(data.previewPdfUrl))
+        && (!('previewStoragePath' in data) || (data.previewStoragePath is string && data.previewStoragePath.size() <= 260 && data.previewStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('previewFileSizeBytes' in data) || (data.previewFileSizeBytes is number && data.previewFileSizeBytes >= 0 && data.previewFileSizeBytes <= 15728640))
+        && (!('freeDownloadConfirmedByAdmin' in data) || data.freeDownloadConfirmedByAdmin is bool)
+        && (!('firebaseDeliveryEnabled' in data) || data.firebaseDeliveryEnabled is bool)
+        && (!('deliveryProvider' in data) || isValidDeliveryProvider(data.deliveryProvider))
+        && (!('deliveryStatus' in data) || isValidDeliveryStatus(data.deliveryStatus))
+        && (!('alternativeDeliveryUrl' in data) || (data.alternativeDeliveryUrl is string && data.alternativeDeliveryUrl.size() <= 500 && data.alternativeDeliveryUrl.matches('^(|https://.*)$')))
+        && (!('alternativeUrlVerified' in data) || data.alternativeUrlVerified is bool)
+        && (!('privateStoragePath' in data) || (data.privateStoragePath is string && data.privateStoragePath.size() <= 260 && data.privateStoragePath.matches('^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('firebaseStoragePath' in data) || (data.firebaseStoragePath is string && data.firebaseStoragePath.size() <= 260 && data.firebaseStoragePath.matches('^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('firebaseUploadStatus' in data) || isValidProviderUploadStatus(data.firebaseUploadStatus))
+        && (!('firebaseUploadedAt' in data) || (data.firebaseUploadedAt is string && data.firebaseUploadedAt.size() <= 64))
+        && (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128 && data.driveFileId.matches('^(|[a-zA-Z0-9_\\-]{5,128})$')))
+        && (!('driveFolderId' in data) || (data.driveFolderId is string && data.driveFolderId.size() <= 128 && data.driveFolderId.matches('^(|[a-zA-Z0-9_\\-]{5,128})$')))
+        && (!('driveWebViewLink' in data) || (data.driveWebViewLink is string && data.driveWebViewLink.size() <= 500 && data.driveWebViewLink.matches('^(|https://(drive|docs)\\.google\\.com/.*)$')))
+        && (!('driveUploadStatus' in data) || isValidProviderUploadStatus(data.driveUploadStatus))
+        && (!('driveUploadedAt' in data) || (data.driveUploadedAt is string && data.driveUploadedAt.size() <= 64))
+        && (!('driveCoverFileId' in data) || (data.driveCoverFileId is string && data.driveCoverFileId.size() <= 128 && data.driveCoverFileId.matches('^(|[a-zA-Z0-9_\\-]{5,128})$')))
+        && (!('sampleStoragePath' in data) || (data.sampleStoragePath is string && data.sampleStoragePath.size() <= 260 && data.sampleStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('sampleThumbnailUrl' in data) || isSafePublicAssetUrl(data.sampleThumbnailUrl))
+        && (!('thumbnailSource' in data) || isValidThumbnailSource(data.thumbnailSource))
+        && (!('thumbnailStoragePath' in data) || (data.thumbnailStoragePath is string && data.thumbnailStoragePath.size() <= 260 && data.thumbnailStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('customCoverStoragePath' in data) || (data.customCoverStoragePath is string && data.customCoverStoragePath.size() <= 260 && data.customCoverStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+        && (!('pdfFirstPageThumbnailUrl' in data) || isSafePublicAssetUrl(data.pdfFirstPageThumbnailUrl))
+        && (!('buyNowOverride' in data) || isValidToggleOverride(data.buyNowOverride))
+        && (!('whatsappBookingOverride' in data) || isValidToggleOverride(data.whatsappBookingOverride))
+        && (!('whatsappBookingMessage' in data) || (data.whatsappBookingMessage is string && data.whatsappBookingMessage.size() <= 600))
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 140
+        && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 80 && data.mimeType in ['', 'application/pdf']))
+        && data.pageCount is number
+        && data.pageCount >= 1
+        && data.pageCount <= 20000
+        && data.fileSizeBytes is number
+        && data.fileSizeBytes >= 0
+        && data.fileSizeBytes <= 52428800
+        && data.fileHashSha256 is string
+        && data.fileHashSha256.size() <= 64
+        && data.fileHashSha256.matches('^(|[a-f0-9]{64})$')
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 140
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 180))
+        && (!('author' in data) || (data.author is string && data.author.size() <= 120))
+        && (!('publisher' in data) || (data.publisher is string && data.publisher.size() <= 120))
+        && (!('language' in data) || (data.language is string && data.language.size() <= 40))
+        && data.category is string
+        && data.category in ['Govt Exams', 'Banking & CSP', 'Online Services', 'Computer & Tech']
+        && (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 80))
+        && (!('tags' in data) || isValidStringArray(data.tags, 10, 40))
+        && (!('shortDescription' in data) || (data.shortDescription is string && data.shortDescription.size() <= 300))
+        && data.description is string
+        && data.description.size() >= 4
+        && data.description.size() <= 1200
+        && (!('learningOutcomes' in data) || isValidStringArray(data.learningOutcomes, 8, 160))
+        && (!('targetAudience' in data) || isValidStringArray(data.targetAudience, 8, 120))
+        && (!('examRelevance' in data) || isValidStringArray(data.examRelevance, 8, 80))
+        && (!('importantTopics' in data) || isValidStringArray(data.importantTopics, 15, 100))
+        && (!('chapters' in data) || isValidStringArray(data.chapters, 30, 120))
+        && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 160))
+        && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
+        && (!('seoSlug' in data) || (data.seoSlug is string && data.seoSlug.size() <= 100 && data.seoSlug.matches('^(|[a-z0-9\\-]+)$')))
+        && (!('price' in data) || (data.price is number && data.price >= 0 && data.price <= 100000))
+        && (!('mrp' in data) || (data.mrp is number && data.mrp >= 0 && data.mrp <= 100000))
+        && (!('theme' in data) || (data.theme is string && data.theme in ['cover-indigo', 'cover-emerald', 'cover-amber', 'cover-slate', 'cover-rose']))
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 300))
+        && (!('lastSyncError' in data) || (data.lastSyncError is string && data.lastSyncError.size() <= 300))
+        && (!('publishedBookId' in data) || (data.publishedBookId is string && data.publishedBookId.size() <= 64 && data.publishedBookId.matches('^(|[a-zA-Z0-9_\\-]+)$')))
+        && data.createdBy is string
+        && data.createdBy.size() >= 2
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentConfig(data) {
+      return data.keys().hasAll([
+          'upiId', 'merchantName', 'defaultPayuUrl', 'whatsappNumber', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'upiId', 'merchantName', 'defaultPayuUrl', 'whatsappNumber',
+          'buyNowEnabled', 'whatsappBookingEnabled', 'whatsappBusinessNumber', 'defaultWhatsappMessage',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.upiId is string
+        && data.upiId.size() <= 120
+        && data.upiId.matches('^(|[a-zA-Z0-9.\\-_]{2,80}@[a-zA-Z0-9.\\-_]{2,40})$')
+        && data.merchantName is string
+        && data.merchantName.size() >= 2
+        && data.merchantName.size() <= 120
+        && data.defaultPayuUrl is string
+        && data.defaultPayuUrl.size() <= 500
+        && data.defaultPayuUrl.matches('^(|https://.*)$')
+        && data.whatsappNumber is string
+        && data.whatsappNumber.size() >= 10
+        && data.whatsappNumber.size() <= 16
+        && data.whatsappNumber.matches('^[0-9]{10,16}$')
+        && (!('buyNowEnabled' in data) || data.buyNowEnabled is bool)
+        && (!('whatsappBookingEnabled' in data) || data.whatsappBookingEnabled is bool)
+        && (!('whatsappBusinessNumber' in data) || (data.whatsappBusinessNumber is string && data.whatsappBusinessNumber.size() <= 16 && data.whatsappBusinessNumber.matches('^(|[0-9]{10,16})$')))
+        && (!('defaultWhatsappMessage' in data) || (data.defaultWhatsappMessage is string && data.defaultWhatsappMessage.size() <= 600))
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 2
+        && data.updatedBy.size() <= 128
+        && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'title', 'price', 'pages'])
+        && item.keys().hasOnly(['id', 'title', 'price', 'pages'])
+        && item.id is string
+        && item.id.size() >= 2
+        && item.id.size() <= 64
+        && item.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && item.title is string
+        && item.title.size() >= 2
+        && item.title.size() <= 140
+        && item.price is number
+        && item.price >= 1
+        && item.price <= 100000
+        && item.pages is number
+        && item.pages >= 1
+        && item.pages <= 20000;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'paymentMethod', 'utrReference', 'items', 'totalAmount', 'status',
+          'pdfDeliveryLink', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'paymentMethod', 'paymentStatus', 'gatewayTxnId', 'idempotencyKey',
+          'paymentVerifiedAt', 'utrReference', 'items', 'subtotalAmount',
+          'discountCode', 'discountAmount', 'totalAmount', 'status',
+          'pdfDeliveryLink', 'downloadCount', 'maxDownloads',
+          'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.orderId is string
+        && data.orderId == orderId
+        && data.orderId.size() >= 9
+        && data.orderId.size() <= 20
+        && data.orderId.matches('^BP-[0-9]{6,10}$')
+        && data.userId is string
+        && data.userId.size() >= 2
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string
+        && data.customerName.size() >= 2
+        && data.customerName.size() <= 80
+        && data.customerPhone is string
+        && data.customerPhone.size() >= 10
+        && data.customerPhone.size() <= 16
+        && data.customerPhone.matches('^[0-9+\\-\\s]{10,16}$')
+        && data.customerEmail is string
+        && data.customerEmail.size() <= 160
+        && data.customerEmail.matches('^(|[^\\s@]+@[^\\s@]+\\.[^\\s@]+)$')
+        && data.paymentMethod is string
+        && data.paymentMethod in ['PayU', 'UPI', 'WhatsApp']
+        && (!('paymentStatus' in data) || (data.paymentStatus is string && data.paymentStatus in ['unpaid', 'submitted', 'verified', 'failed', 'refunded']))
+        && (!('gatewayTxnId' in data) || (data.gatewayTxnId is string && data.gatewayTxnId.size() <= 100))
+        && (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() <= 64 && data.idempotencyKey.matches('^(|[a-zA-Z0-9_\\-]{8,64})$')))
+        && (!('paymentVerifiedAt' in data) || data.paymentVerifiedAt is timestamp)
+        && data.utrReference is string
+        && data.utrReference.size() >= 2
+        && data.utrReference.size() <= 80
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 20
+        && isValidOrderItem(data.items[0])
+        && (data.items.size() < 2 || isValidOrderItem(data.items[1]))
+        && (data.items.size() < 3 || isValidOrderItem(data.items[2]))
+        && (data.items.size() < 4 || isValidOrderItem(data.items[3]))
+        && (data.items.size() < 5 || isValidOrderItem(data.items[4]))
+        && isValidOrderItem(data.items[data.items.size() - 1])
+        && (!('subtotalAmount' in data) || (data.subtotalAmount is number && data.subtotalAmount >= 1 && data.subtotalAmount <= 500000))
+        && (!('discountCode' in data) || (data.discountCode is string && data.discountCode.size() <= 32 && data.discountCode.matches('^(|[A-Z0-9_\\-]{2,32})$')))
+        && (!('discountAmount' in data) || (data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 500000))
+        && data.totalAmount is number
+        && data.totalAmount >= 1
+        && data.totalAmount <= 500000
+        && data.status is string
+        && data.status in ['pending_verification', 'verified_delivered', 'cancelled']
+        && data.pdfDeliveryLink is string
+        && data.pdfDeliveryLink.size() <= 500
+        && data.pdfDeliveryLink.matches('^(|https://.*)$')
+        && (!('downloadCount' in data) || (data.downloadCount is number && data.downloadCount >= 0 && data.downloadCount <= 1000))
+        && (!('maxDownloads' in data) || (data.maxDownloads is number && data.maxDownloads >= 1 && data.maxDownloads <= 100))
+        && data.adminNote is string
+        && data.adminNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['userId', 'email', 'subscribedAt'])
+        && data.keys().hasOnly(['userId', 'email', 'subscribedAt'])
+        && data.userId is string
+        && data.userId.size() >= 2
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.subscribedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'photoURL', 'role', 'wishlistIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'city', 'photoURL',
+          'role', 'wishlistIds', 'cartIds', 'recentlyViewedIds',
+          'preferredCategories', 'emailOrderUpdates',
+          'lastLoginAt', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() >= 2
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() <= 160
+        && data.email.matches('^(|[^\\s@]+@[^\\s@]+\\.[^\\s@]+)$')
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 16 && data.phone.matches('^(|[0-9+\\-\\s]{10,16})$')))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.role is string
+        && data.role in ['customer', 'admin']
+        && data.wishlistIds is list
+        && data.wishlistIds.size() <= 50
+        && (data.wishlistIds.size() == 0 || (data.wishlistIds[0] is string && data.wishlistIds[0].size() <= 64))
+        && (!('cartIds' in data) || (data.cartIds is list && data.cartIds.size() <= 20 && (data.cartIds.size() == 0 || (data.cartIds[0] is string && data.cartIds[0].size() <= 64))))
+        && (!('recentlyViewedIds' in data) || (data.recentlyViewedIds is list && data.recentlyViewedIds.size() <= 12 && (data.recentlyViewedIds.size() == 0 || (data.recentlyViewedIds[0] is string && data.recentlyViewedIds[0].size() <= 64))))
+        && (!('preferredCategories' in data) || (data.preferredCategories is list && data.preferredCategories.size() <= 6 && (data.preferredCategories.size() == 0 || (data.preferredCategories[0] is string && data.preferredCategories[0].size() <= 60))))
+        && (!('emailOrderUpdates' in data) || data.emailOrderUpdates is bool)
+        && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() >= 2
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidPriceAlert(data, alertId) {
+      return data.keys().hasAll([
+          'alertId', 'userId', 'userEmail', 'bookId', 'bookTitle',
+          'priceAtAlert', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'alertId', 'userId', 'userEmail', 'bookId', 'bookTitle',
+          'priceAtAlert', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.alertId is string
+        && data.alertId == alertId
+        && data.alertId.size() >= 4
+        && data.alertId.size() <= 128
+        && data.alertId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId is string
+        && data.userId.size() >= 2
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userEmail is string
+        && data.userEmail.size() <= 160
+        && data.userEmail.matches('^(|[^\\s@]+@[^\\s@]+\\.[^\\s@]+)$')
+        && data.bookId is string
+        && data.bookId.size() >= 2
+        && data.bookId.size() <= 64
+        && data.bookId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.bookTitle is string
+        && data.bookTitle.size() >= 2
+        && data.bookTitle.size() <= 140
+        && data.priceAtAlert is number
+        && data.priceAtAlert >= 1
+        && data.priceAtAlert <= 100000
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromoCode(data, code) {
+      return data.keys().hasAll([
+          'code', 'discountType', 'discountValue', 'minOrderAmount',
+          'maxDiscountAmount', 'description', 'isActive', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'discountType', 'discountValue', 'minOrderAmount',
+          'maxDiscountAmount', 'description', 'isActive', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.code is string
+        && data.code == code
+        && data.code.size() >= 2
+        && data.code.size() <= 32
+        && data.code.matches('^[A-Z0-9_\\-]+$')
+        && data.discountType is string
+        && data.discountType in ['percent', 'flat']
+        && data.discountValue is number
+        && data.discountValue >= 1
+        && (data.discountType != 'percent' || data.discountValue <= 90)
+        && data.discountValue <= 100000
+        && data.minOrderAmount is number
+        && data.minOrderAmount >= 0
+        && data.minOrderAmount <= 100000
+        && data.maxDiscountAmount is number
+        && data.maxDiscountAmount >= 0
+        && data.maxDiscountAmount <= 100000
+        && data.description is string
+        && data.description.size() <= 140
+        && data.isActive is bool
+        && data.createdBy is string
+        && data.createdBy.size() >= 2
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data, reviewId) {
+      return data.keys().hasAll([
+          'reviewId', 'bookId', 'userId', 'userName',
+          'rating', 'comment', 'isVisible', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reviewId', 'bookId', 'userId', 'userName',
+          'rating', 'comment', 'isVisible', 'createdAt', 'updatedAt'
+        ])
+        && data.reviewId is string
+        && data.reviewId == reviewId
+        && data.reviewId.size() >= 4
+        && data.reviewId.size() <= 128
+        && data.reviewId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.bookId is string
+        && data.bookId.size() >= 2
+        && data.bookId.size() <= 64
+        && data.bookId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId is string
+        && data.userId.size() >= 2
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userName is string
+        && data.userName.size() >= 1
+        && data.userName.size() <= 80
+        && data.rating is number
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.comment is string
+        && data.comment.size() >= 3
+        && data.comment.size() <= 600
+        && data.isVisible is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCspEnquiry(data, enquiryId) {
+      return data.keys().hasAll([
+          'enquiryId', 'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'serviceId', 'serviceTitle', 'notes', 'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enquiryId', 'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'serviceId', 'serviceTitle', 'notes', 'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.enquiryId is string
+        && data.enquiryId == enquiryId
+        && data.enquiryId.size() >= 6
+        && data.enquiryId.size() <= 64
+        && data.enquiryId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId is string
+        && data.userId.size() >= 2
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string
+        && data.customerName.size() >= 2
+        && data.customerName.size() <= 80
+        && data.customerPhone is string
+        && data.customerPhone.size() >= 10
+        && data.customerPhone.size() <= 16
+        && data.customerPhone.matches('^[0-9+\\-\\s]{10,16}$')
+        && data.customerEmail is string
+        && data.customerEmail.size() <= 160
+        && data.customerEmail.matches('^(|[^\\s@]+@[^\\s@]+\\.[^\\s@]+)$')
+        && data.serviceId is string
+        && data.serviceId.size() >= 2
+        && data.serviceId.size() <= 64
+        && data.serviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.serviceTitle is string
+        && data.serviceTitle.size() >= 2
+        && data.serviceTitle.size() <= 140
+        && data.notes is string
+        && data.notes.size() >= 3
+        && data.notes.size() <= 600
+        && data.status is string
+        && data.status in ['new', 'in_progress', 'resolved', 'closed']
+        && data.adminNote is string
+        && data.adminNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHomepageBanner(data, bannerId) {
+      return data.keys().hasAll([
+          'bannerId', 'title', 'subtitle', 'description', 'imagePath', 'imageUrl',
+          'ctaLabel', 'ctaDestination', 'isActive', 'sortOrder', 'desktopPosition',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bannerId', 'title', 'subtitle', 'description', 'imagePath', 'imageUrl',
+          'ctaLabel', 'ctaDestination', 'isActive', 'sortOrder', 'desktopPosition',
+          'startAt', 'endAt', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.bannerId is string
+        && data.bannerId == bannerId
+        && data.bannerId.size() >= 3
+        && data.bannerId.size() <= 64
+        && data.bannerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 90
+        && data.subtitle is string
+        && data.subtitle.size() <= 140
+        && data.description is string
+        && data.description.size() <= 240
+        && data.imagePath is string
+        && data.imagePath.size() <= 260
+        && data.imagePath.matches('^(|public_banners/[a-zA-Z0-9_.\\-/]{3,240})$')
+        && data.imageUrl is string
+        && data.imageUrl.size() <= 600
+        && data.imageUrl.matches('^(|https://.*)$')
+        && data.ctaLabel is string
+        && data.ctaLabel.size() >= 2
+        && data.ctaLabel.size() <= 40
+        && data.ctaDestination is string
+        && data.ctaDestination.size() >= 1
+        && data.ctaDestination.size() <= 300
+        && data.ctaDestination.matches('^(#[a-zA-Z0-9_\\-:]+|category:[a-zA-Z0-9\\s&_\\-]+|nav:[a-z0-9\\-]+|tier:(9|29|49)|https://.*)$')
+        && data.isActive is bool
+        && data.sortOrder is number
+        && data.sortOrder >= 0
+        && data.sortOrder <= 999
+        && data.desktopPosition is string
+        && data.desktopPosition in ['first', 'second', 'auto']
+        && (!('startAt' in data) || data.startAt == null || data.startAt is timestamp)
+        && (!('endAt' in data) || data.endAt == null || data.endAt is timestamp)
+        && (
+          !('startAt' in data) || !('endAt' in data)
+          || data.startAt == null || data.endAt == null
+          || data.endAt > data.startAt
+        )
+        && data.createdBy is string
+        && data.createdBy.size() >= 2
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isBannerWithinSchedule(data) {
+      return data.isActive == true
+        && (!('startAt' in data) || data.startAt == null || data.startAt <= request.time)
+        && (!('endAt' in data) || data.endAt == null || data.endAt >= request.time);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Digital PDF Public Catalog
+    match /books/{bookId} {
+      allow get: if isValidId(bookId) && (resource == null || existing().isPublished == true || isAdmin());
+      allow list: if isBootstrappedAdmin() || existing().isPublished == true;
+      allow create: if isValidId(bookId)
+        && isAdmin()
+        && isValidBook(incoming(), bookId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookId)
+        && resource != null
+        && isValidBook(incoming(), bookId)
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'price', 'mrp', 'rating', 'pages',
+              'theme', 'payuUrl', 'pdfUrl', 'hasDigitalFile',
+              'accessType', 'paymentTier', 'totalPages',
+              'previewPercentage', 'previewPageCount', 'previewPdfUrl', 'previewStoragePath', 'previewFileSizeBytes',
+              'freeDownloadConfirmedByAdmin',
+              'firebaseDeliveryEnabled', 'deliveryProvider', 'deliveryStatus',
+              'samplePdfUrl', 'sampleThumbnailUrl', 'sampleStoragePath',
+              'thumbnailSource', 'thumbnailStoragePath', 'customCoverStoragePath', 'pdfFirstPageThumbnailUrl',
+              'buyNowOverride', 'whatsappBookingOverride', 'whatsappBookingMessage',
+              'description',
+              'subtitle', 'author', 'publisher', 'language', 'subcategory',
+              'tags', 'shortDescription', 'learningOutcomes', 'targetAudience',
+              'examRelevance', 'importantTopics', 'chapters',
+              'seoTitle', 'seoDescription', 'seoSlug', 'fileHashSha256', 'fileSizeBytes',
+              'isPublished', 'updatedAt'
+            ])
+          )
+          || (
+            isVerifiedUser()
+            && existing().isPublished == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['download_count', 'updatedAt'])
+            && (
+              (!('download_count' in existing()) && incoming().download_count == 1)
+              || (
+                ('download_count' in existing())
+                && existing().download_count is number
+                && incoming().download_count == existing().download_count + 1
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(bookId) && resource != null && isAdmin();
+    }
+
+    // Private Admin-Only PDF Assets (Full Book URLs & Storage Paths)
+    match /book_assets/{bookId} {
+      allow get: if isValidId(bookId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(bookId)
+        && isAdmin()
+        && isValidBookAsset(incoming(), bookId)
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookId)
+        && resource != null
+        && isAdmin()
+        && isValidBookAsset(incoming(), bookId)
+        && incoming().bookId == existing().bookId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pdfUrl', 'storagePath', 'maxDownloads', 'fileHashSha256',
+          'firebaseDeliveryEnabled', 'deliveryProvider', 'deliveryStatus',
+          'alternativeDeliveryUrl', 'alternativeUrlVerified', 'alternativeUrlVerifiedAt',
+          'driveFileId', 'driveFolderId', 'driveWebViewLink', 'driveUploadStatus', 'driveUploadedAt',
+          'firebaseStoragePath', 'firebaseUploadStatus', 'firebaseUploadedAt',
+          'originalSha256', 'fileSize', 'mimeType', 'syncStatus', 'lastSyncError',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(bookId) && resource != null && isAdmin();
+    }
+
+    // Admin-Only AI Product Studio Drafts
+    match /product_studio_drafts/{draftId} {
+      allow get: if isValidId(draftId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(draftId)
+        && isAdmin()
+        && isValidProductStudioDraft(incoming(), draftId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(draftId)
+        && resource != null
+        && isAdmin()
+        && isValidProductStudioDraft(incoming(), draftId)
+        && incoming().draftId == existing().draftId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bookId', 'operationId', 'status', 'syncStatus', 'sourceType', 'sourceUrl',
+          'accessType', 'paymentTier', 'totalPages',
+          'previewPercentage', 'previewPageCount', 'previewPdfUrl', 'previewStoragePath', 'previewFileSizeBytes',
+          'freeDownloadConfirmedByAdmin',
+          'firebaseDeliveryEnabled', 'deliveryProvider', 'deliveryStatus',
+          'alternativeDeliveryUrl', 'alternativeUrlVerified',
+          'privateStoragePath', 'firebaseStoragePath', 'firebaseUploadStatus', 'firebaseUploadedAt',
+          'driveFileId', 'driveFolderId', 'driveWebViewLink', 'driveUploadStatus', 'driveUploadedAt', 'driveCoverFileId',
+          'sampleStoragePath', 'sampleThumbnailUrl',
+          'thumbnailSource', 'thumbnailStoragePath', 'customCoverStoragePath', 'pdfFirstPageThumbnailUrl',
+          'buyNowOverride', 'whatsappBookingOverride', 'whatsappBookingMessage',
+          'fileName', 'mimeType', 'pageCount', 'fileSizeBytes', 'fileHashSha256',
+          'title', 'subtitle', 'author', 'publisher', 'language',
+          'category', 'subcategory', 'tags', 'shortDescription', 'description',
+          'learningOutcomes', 'targetAudience', 'examRelevance',
+          'importantTopics', 'chapters', 'seoTitle', 'seoDescription', 'seoSlug',
+          'price', 'mrp', 'theme', 'errorMessage', 'lastSyncError', 'publishedBookId', 'updatedAt'
+        ]);
+      allow delete: if isValidId(draftId) && resource != null && isAdmin();
+    }
+
+    // Public Storefront Payment Settings (singleton document ID: payment)
+    match /store_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'payment' && (resource == null || existing().merchantName is string);
+      allow list: if false;
+      allow create: if isValidId(configId)
+        && configId == 'payment'
+        && isAdmin()
+        && isValidPaymentConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId)
+        && resource != null
+        && configId == 'payment'
+        && isAdmin()
+        && isValidPaymentConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'upiId', 'merchantName', 'defaultPayuUrl', 'whatsappNumber',
+          'buyNowEnabled', 'whatsappBookingEnabled', 'whatsappBusinessNumber', 'defaultWhatsappMessage',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Customer Orders (PII Isolated, Action-Based Updates, Terminal State Locked)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId)
+        && isVerifiedUser()
+        && (resource == null || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming(), orderId)
+        && incoming().keys().hasAll([
+          'orderId', 'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'paymentMethod', 'utrReference', 'items', 'subtotalAmount',
+          'discountCode', 'discountAmount', 'totalAmount', 'status',
+          'pdfDeliveryLink', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending_verification'
+        && (!('paymentStatus' in incoming()) || incoming().paymentStatus in ['unpaid', 'submitted'])
+        && (!('gatewayTxnId' in incoming()) || incoming().gatewayTxnId == '')
+        && !('paymentVerifiedAt' in incoming())
+        && (!('downloadCount' in incoming()) || incoming().downloadCount == 0)
+        && incoming().pdfDeliveryLink == ''
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && resource != null
+        && isVerifiedUser()
+        && isValidOrder(incoming(), orderId)
+        && incoming().orderId == existing().orderId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin verifies payment or updates fulfillment & delivery link
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'paymentStatus', 'gatewayTxnId', 'paymentVerifiedAt',
+              'pdfDeliveryLink', 'downloadCount', 'maxDownloads', 'adminNote', 'updatedAt'
+            ])
+          )
+          // Action 2: Customer cancels pending order before verification
+          || (
+            existing().userId == request.auth.uid
+            && existing().status == 'pending_verification'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && resource != null && isAdmin();
+    }
+
+    // Server-Written Payment Verification Ledger (Admin SDK Writes Only)
+    match /payment_transactions/{txId} {
+      allow get: if isValidId(txId)
+        && isVerifiedUser()
+        && (resource == null || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Server-Written Protected PDF Download Audit Logs (Admin SDK Writes Only)
+    match /download_logs/{logId} {
+      allow get: if isValidId(logId)
+        && isVerifiedUser()
+        && (resource == null || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Server-Written Free PDF Download Audit Logs (Admin SDK Writes Only)
+    match /free_download_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Server-Written Atomic Free PDF Rate-Limit Buckets (Admin SDK Only — Never Client Accessible)
+    match /free_download_rate_limits/{keyHash} {
+      allow read, write: if false;
+    }
+
+    // Server-Written Payment & Delivery Lifecycle Audit Trail (Admin SDK Writes Only)
+    match /payment_events/{eventId} {
+      allow get: if isValidId(eventId)
+        && isVerifiedUser()
+        && (resource == null || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Newsletter Subscribers (PII Strictly Isolated to Owner & Bootstrapped Admin)
+    match /subscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId)
+        && isVerifiedUser()
+        && (subscriberId == request.auth.uid || (resource != null && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(subscriberId)
+        && isVerifiedUser()
+        && subscriberId == request.auth.uid
+        && isValidSubscriber(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().subscribedAt == request.time;
+      allow update: if isValidId(subscriberId)
+        && resource != null
+        && isVerifiedUser()
+        && subscriberId == request.auth.uid
+        && isValidSubscriber(incoming())
+        && incoming().userId == existing().userId
+        && incoming().subscribedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'subscribedAt']);
+      allow delete: if isValidId(subscriberId)
+        && isVerifiedUser()
+        && resource != null
+        && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // User Profiles, Wishlist & Persistent Cart (PII Isolated, Anti-Escalation Guarded)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().role == 'customer'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && resource != null
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isBootstrappedAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'role', 'displayName', 'phone', 'city', 'photoURL', 'email',
+              'wishlistIds', 'cartIds', 'recentlyViewedIds',
+              'preferredCategories', 'emailOrderUpdates',
+              'lastLoginAt', 'updatedAt'
+            ])
+          )
+          || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phone', 'city', 'photoURL', 'email',
+              'wishlistIds', 'cartIds', 'recentlyViewedIds',
+              'preferredCategories', 'emailOrderUpdates',
+              'lastLoginAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && resource != null && isBootstrappedAdmin();
+    }
+
+    // Admin Access Control Documents (Managed Only by Bootstrapped Store Owner)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId)
+        && isBootstrappedAdmin()
+        && isValidAdminMember(incoming(), userId)
+        && incoming().grantedAt == request.time;
+      allow update: if isValidId(userId)
+        && resource != null
+        && isBootstrappedAdmin()
+        && isValidAdminMember(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().grantedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'grantedAt']);
+      allow delete: if isValidId(userId) && resource != null && isBootstrappedAdmin();
+    }
+
+    // Price Drop Alerts (PII Isolated to Owner & Admin)
+    match /price_alerts/{alertId} {
+      allow get: if isValidId(alertId)
+        && isVerifiedUser()
+        && (alertId.matches('^' + request.auth.uid + '_.*$') || (resource != null && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isValidId(alertId)
+        && isVerifiedUser()
+        && isValidPriceAlert(incoming(), alertId)
+        && incoming().userId == request.auth.uid
+        && alertId == (request.auth.uid + '_' + incoming().bookId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(alertId)
+        && resource != null
+        && isVerifiedUser()
+        && isValidPriceAlert(incoming(), alertId)
+        && incoming().alertId == existing().alertId
+        && incoming().userId == existing().userId
+        && incoming().bookId == existing().bookId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'priceAtAlert', 'bookTitle', 'isActive', 'userEmail', 'updatedAt'
+        ]);
+      allow delete: if isValidId(alertId)
+        && isVerifiedUser()
+        && resource != null
+        && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Promo Discount Codes (Exact-Code Get Validation for Shoppers, Full CRUD for Admin)
+    match /promo_codes/{code} {
+      allow get: if isValidId(code) && (resource == null || existing().isActive == true || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(code)
+        && isAdmin()
+        && isValidPromoCode(incoming(), code)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(code)
+        && resource != null
+        && isAdmin()
+        && isValidPromoCode(incoming(), code)
+        && incoming().code == existing().code
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'discountType', 'discountValue', 'minOrderAmount',
+          'maxDiscountAmount', 'description', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(code) && resource != null && isAdmin();
+    }
+
+    // Book Ratings & Reviews (Public Visible Read, Authenticated Author Write/Edit/Delete)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId)
+        && (
+          resource == null
+          || existing().isVisible == true
+          || (isVerifiedUser() && existing().userId == request.auth.uid)
+          || isAdmin()
+        );
+      allow list: if isBootstrappedAdmin() || existing().isVisible == true;
+      allow create: if isValidId(reviewId)
+        && isVerifiedUser()
+        && isValidReview(incoming(), reviewId)
+        && incoming().userId == request.auth.uid
+        && reviewId == (request.auth.uid + '_' + incoming().bookId)
+        && incoming().isVisible == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reviewId)
+        && resource != null
+        && isVerifiedUser()
+        && isValidReview(incoming(), reviewId)
+        && incoming().reviewId == existing().reviewId
+        && incoming().bookId == existing().bookId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().userId == request.auth.uid
+            && incoming().isVisible == existing().isVisible
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'userName', 'rating', 'comment', 'updatedAt'
+            ])
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'isVisible', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(reviewId)
+        && isVerifiedUser()
+        && resource != null
+        && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Customer CSP Service Enquiries (PII Isolated to Submitter & Admin)
+    match /csp_enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId)
+        && isVerifiedUser()
+        && (resource == null || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isValidId(enquiryId)
+        && isVerifiedUser()
+        && isValidCspEnquiry(incoming(), enquiryId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'new'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(enquiryId)
+        && resource != null
+        && isVerifiedUser()
+        && isValidCspEnquiry(incoming(), enquiryId)
+        && incoming().enquiryId == existing().enquiryId
+        && incoming().userId == existing().userId
+        && incoming().serviceId == existing().serviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isValidId(enquiryId) && resource != null && isAdmin();
+    }
+
+    // Homepage Promotional Banners (Public Active & Scheduled Read, Admin-Only CRUD)
+    match /homepage_banners/{bannerId} {
+      allow get: if isValidId(bannerId)
+        && (
+          isAdmin()
+          || (resource != null && isBannerWithinSchedule(existing()))
+        );
+      allow list: if isBootstrappedAdmin() || existing().isActive == true;
+      allow create: if isValidId(bannerId)
+        && isAdmin()
+        && isValidHomepageBanner(incoming(), bannerId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bannerId)
+        && resource != null
+        && isAdmin()
+        && isValidHomepageBanner(incoming(), bannerId)
+        && incoming().bannerId == existing().bannerId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'description', 'imagePath', 'imageUrl',
+          'ctaLabel', 'ctaDestination', 'isActive', 'sortOrder',
+          'desktopPosition', 'startAt', 'endAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(bannerId) && resource != null && isAdmin();
+    }
+
+    // Connection Validation Endpoint
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}
