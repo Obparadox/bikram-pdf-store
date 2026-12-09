@@ -45,6 +45,38 @@ const primaryBtn =
 const secondaryBtn =
   'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors';
 
+const IMAGE_SIZE_SUGGESTIONS = [20, 50, 100, 200];
+const PDF_SIZE_SUGGESTIONS = [100, 200, 500, 1024, 2048];
+
+function SizeSuggestions({ sizes, selected, onSelect, disabled }: {
+  sizes: number[];
+  selected: number;
+  onSelect: (size: number) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2" aria-label="Suggested maximum file sizes" role="group">
+      <span className={`${labelClass} mb-0`}>Suggested limits</span>
+      {sizes.map((size) => (
+        <button
+          key={size}
+          type="button"
+          aria-pressed={size === selected}
+          disabled={disabled}
+          onClick={() => onSelect(size)}
+          className={`rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
+            size === selected
+              ? 'border-indigo-600 bg-indigo-600 text-white'
+              : 'border-slate-300 text-slate-700 dark:border-slate-700 dark:text-slate-200'
+          }`}
+        >
+          {size < 1024 ? `${size} KB` : `${size / 1024} MB`}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -112,7 +144,19 @@ const ImageResizerTool: React.FC = () => {
     };
   }, [resultUrl]);
 
+  const clearResult = () => {
+    setResultBlob(null);
+    setResultUrl('');
+    setError('');
+  };
+
+  const updateMaximum = (value: number) => {
+    setMaxKb(value);
+    clearResult();
+  };
+
   const choosePreset = (id: string) => {
+    clearResult();
     const next = IMAGE_PRESETS.find((p) => p.id === id);
     setPresetId(id);
     if (next) {
@@ -123,18 +167,16 @@ const ImageResizerTool: React.FC = () => {
   };
 
   const handleResize = async () => {
-    setError('');
-    setResultBlob(null);
-    setResultUrl('');
+    clearResult();
     if (!file) {
       setError('Please choose a photo or signature image first.');
       return;
     }
-    if (!(width >= 20 && width <= 4000 && height >= 20 && height <= 4000)) {
+    if (![width, height].every((value) => Number.isInteger(value) && value >= 20 && value <= 4000)) {
       setError('Width and height must be between 20 and 4000 pixels.');
       return;
     }
-    if (!(maxKb >= 5 && maxKb <= 5000)) {
+    if (!Number.isInteger(maxKb) || maxKb < 5 || maxKb > 5000) {
       setError('Maximum size must be between 5 KB and 5000 KB.');
       return;
     }
@@ -178,6 +220,10 @@ const ImageResizerTool: React.FC = () => {
       }
 
       if (!best) {
+        const lowest = await canvasToBlob(canvas, 0.05);
+        if (lowest && lowest.size <= limit) best = lowest;
+      }
+      if (!best) {
         setError(
           `Could not reach ${maxKb} KB at ${width}×${height}. Try a larger KB limit or a smaller pixel size.`
         );
@@ -201,7 +247,7 @@ const ImageResizerTool: React.FC = () => {
         </p>
         <div>
           <label htmlFor="imgPreset" className={labelClass}>Type</label>
-          <select id="imgPreset" className={inputClass} value={presetId} onChange={(e) => choosePreset(e.target.value)}>
+          <select id="imgPreset" className={inputClass} value={presetId} disabled={busy} onChange={(e) => choosePreset(e.target.value)}>
             {IMAGE_PRESETS.map((p) => (
               <option key={p.id} value={p.id}>{p.label}</option>
             ))}
@@ -210,34 +256,41 @@ const ImageResizerTool: React.FC = () => {
         <div className="grid grid-cols-3 gap-3">
           <div>
             <label htmlFor="imgW" className={labelClass}>Width (px)</label>
-            <input id="imgW" type="number" className={inputClass} value={width} onChange={(e) => setWidth(Number(e.target.value))} />
+            <input id="imgW" type="number" className={inputClass} value={width} disabled={busy} onChange={(e) => {
+              setWidth(Number(e.target.value));
+              clearResult();
+            }} />
           </div>
           <div>
             <label htmlFor="imgH" className={labelClass}>Height (px)</label>
-            <input id="imgH" type="number" className={inputClass} value={height} onChange={(e) => setHeight(Number(e.target.value))} />
+            <input id="imgH" type="number" className={inputClass} value={height} disabled={busy} onChange={(e) => {
+              setHeight(Number(e.target.value));
+              clearResult();
+            }} />
           </div>
           <div>
             <label htmlFor="imgKb" className={labelClass}>Max size (KB)</label>
-            <input id="imgKb" type="number" className={inputClass} value={maxKb} onChange={(e) => setMaxKb(Number(e.target.value))} />
+            <input id="imgKb" type="number" className={inputClass} value={maxKb} disabled={busy} onChange={(e) => updateMaximum(Number(e.target.value))} />
           </div>
         </div>
+        <SizeSuggestions sizes={IMAGE_SIZE_SUGGESTIONS} selected={maxKb} onSelect={updateMaximum} disabled={busy} />
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          These are common starting values. Always match the size written in your own form instructions.
+          Check your form for its exact file-size limit and pixel dimensions.
         </p>
         <div>
           <label htmlFor="imgFile" className={labelClass}>Choose image</label>
           <input
             id="imgFile"
             type="file"
+            disabled={busy}
             accept="image/*"
             className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 dark:file:bg-slate-700 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-800 dark:file:text-indigo-200"
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null);
-              setResultBlob(null);
-              setResultUrl('');
-              setError('');
+              clearResult();
             }}
           />
+          {file && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Original size {formatBytes(file.size)}</p>}
         </div>
         <button type="button" className={primaryBtn} onClick={handleResize} disabled={busy}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <ImageDown className="w-4 h-4" aria-hidden="true" />}
@@ -270,18 +323,21 @@ const ImageResizerTool: React.FC = () => {
 
 /* ------------------------------- PDF tool ------------------------------- */
 
-type PdfMode = 'merge' | 'extract' | 'images';
+type PdfMode = 'merge' | 'extract' | 'images' | 'compress';
 
 const PdfTool: React.FC = () => {
   const [mode, setMode] = useState<PdfMode>('merge');
   const [files, setFiles] = useState<File[]>([]);
   const [pages, setPages] = useState('');
+  const [pdfMaxKb, setPdfMaxKb] = useState(500);
+  const [progress, setProgress] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const accept = mode === 'images' ? 'image/*' : 'application/pdf';
+  const singleFile = mode === 'extract' || mode === 'compress';
 
   const changeMode = (next: PdfMode) => {
     setMode(next);
@@ -294,7 +350,7 @@ const PdfTool: React.FC = () => {
   const addFiles = (list: FileList | null) => {
     if (!list) return;
     const picked = Array.from(list);
-    setFiles((prev) => (mode === 'extract' ? picked.slice(0, 1) : [...prev, ...picked]));
+    setFiles((prev) => (singleFile ? picked.slice(0, 1) : [...prev, ...picked]));
     setError('');
     setDone('');
     if (inputRef.current) inputRef.current.value = '';
@@ -321,8 +377,35 @@ const PdfTool: React.FC = () => {
       setError('Choose two or more PDFs to merge.');
       return;
     }
+    if (mode === 'compress' && (!Number.isInteger(pdfMaxKb) || pdfMaxKb < 5 || pdfMaxKb > 50000)) {
+      setError('Enter a maximum size between 5 KB and 50,000 KB.');
+      return;
+    }
     setBusy(true);
     try {
+      if (mode === 'compress') {
+        const { compressPdfToLimit } = await import('../../utils/pdfCompression');
+        const limit = pdfMaxKb * 1024;
+        const input = files[0];
+        const result = await compressPdfToLimit(input, limit, setProgress);
+        if (result.mode === 'original' && result.bytes.length > limit) {
+          setError(`Could not reach ${pdfMaxKb} KB. Try a larger limit or extract the pages you need.`);
+          return;
+        }
+        const name = result.mode === 'original' ? input.name : `${input.name.replace(/\.pdf$/i, '')}-compressed.pdf`;
+        downloadBlob(new Blob([result.bytes as BlobPart], { type: 'application/pdf' }), name);
+        const sizes = `${formatBytes(input.size)} → ${formatBytes(result.bytes.length)}`;
+        const detail = result.mode === 'flattened' ? ' Pages were converted to images.' : '';
+        if (result.bytes.length > limit) {
+          setError(`Downloaded ${sizes}. It still exceeds the ${pdfMaxKb} KB target.${detail}`);
+        } else if (result.mode === 'original') {
+          setDone(`Already within the limit at ${formatBytes(input.size)}. The original was downloaded.`);
+        } else {
+          setDone(`Compressed ${sizes}. Your download has started.${detail}`);
+        }
+        return;
+      }
+
       const { PDFDocument } = await import('pdf-lib');
       if (mode === 'merge') {
         const out = await PDFDocument.create();
@@ -363,6 +446,7 @@ const PdfTool: React.FC = () => {
       );
     } finally {
       setBusy(false);
+      setProgress('');
     }
   };
 
@@ -370,6 +454,7 @@ const PdfTool: React.FC = () => {
     { id: 'merge', label: 'Merge PDFs' },
     { id: 'extract', label: 'Extract pages' },
     { id: 'images', label: 'Images to PDF' },
+    { id: 'compress', label: 'Compress PDF' },
   ];
 
   return (
@@ -384,6 +469,7 @@ const PdfTool: React.FC = () => {
             type="button"
             role="tab"
             aria-selected={mode === m.id}
+            disabled={busy}
             onClick={() => changeMode(m.id)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
               mode === m.id
@@ -398,14 +484,15 @@ const PdfTool: React.FC = () => {
 
       <div>
         <label htmlFor="pdfFiles" className={labelClass}>
-          {mode === 'images' ? 'Choose images' : mode === 'extract' ? 'Choose one PDF' : 'Choose PDFs (in any order)'}
+          {mode === 'images' ? 'Choose images' : singleFile ? 'Choose one PDF' : 'Choose PDFs (in any order)'}
         </label>
         <input
           ref={inputRef}
           id="pdfFiles"
           type="file"
           accept={accept}
-          multiple={mode !== 'extract'}
+          multiple={!singleFile}
+          disabled={busy}
           className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 dark:file:bg-slate-700 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-800 dark:file:text-indigo-200"
           onChange={(e) => addFiles(e.target.files)}
         />
@@ -420,22 +507,43 @@ const PdfTool: React.FC = () => {
             >
               <span className="flex-1 truncate text-slate-800 dark:text-slate-200">{i + 1}. {f.name}</span>
               <span className="text-slate-500 dark:text-slate-400 shrink-0">{formatBytes(f.size)}</span>
-              {mode !== 'extract' && (
+              {!singleFile && (
                 <>
-                  <button type="button" aria-label={`Move ${f.name} up`} onClick={() => move(i, -1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                  <button type="button" disabled={busy} aria-label={`Move ${f.name} up`} onClick={() => move(i, -1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
                     <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
-                  <button type="button" aria-label={`Move ${f.name} down`} onClick={() => move(i, 1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                  <button type="button" disabled={busy} aria-label={`Move ${f.name} down`} onClick={() => move(i, 1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
                     <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </>
               )}
-              <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))} className="p-1 text-rose-600 hover:text-rose-800">
+              <button type="button" disabled={busy} aria-label={`Remove ${f.name}`} onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))} className="p-1 text-rose-600 hover:text-rose-800">
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
+      )}
+
+      {mode === 'compress' && (
+        <div className="space-y-2">
+          <label htmlFor="pdfMaxKb" className={labelClass}>Max size (KB)</label>
+          <input id="pdfMaxKb" type="number" min={5} max={50000} value={pdfMaxKb} disabled={busy}
+            className={`${inputClass} max-w-40`}
+            onChange={(e) => {
+              setPdfMaxKb(Number(e.target.value));
+              setError('');
+              setDone('');
+            }} />
+          <SizeSuggestions sizes={PDF_SIZE_SUGGESTIONS} selected={pdfMaxKb} onSelect={(size) => {
+            setPdfMaxKb(size);
+            setError('');
+            setDone('');
+          }} disabled={busy} />
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Check your form’s upload limit. Stronger compression can reduce clarity and turn searchable text into images.
+          </p>
+        </div>
       )}
 
       {mode === 'extract' && (
@@ -447,9 +555,10 @@ const PdfTool: React.FC = () => {
 
       <button type="button" className={primaryBtn} onClick={run} disabled={busy}>
         {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
-        <span>{busy ? 'Working...' : mode === 'merge' ? 'Merge and download' : mode === 'extract' ? 'Extract and download' : 'Create PDF'}</span>
+        <span>{busy ? 'Working...' : mode === 'merge' ? 'Merge and download' : mode === 'extract' ? 'Extract and download' : mode === 'compress' ? 'Compress and download' : 'Create PDF'}</span>
       </button>
       {error && <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">{error}</p>}
+      {progress && <p role="status" className="text-xs text-slate-600 dark:text-slate-400">{progress}</p>}
       {done && <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{done}</p>}
     </div>
   );
