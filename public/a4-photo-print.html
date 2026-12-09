@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A4 Photo Print</title>
+<style>
+:root{color-scheme:light;--bg:#eef1f3;--ink:#182b31;--muted:#435b61;--action:#07665b;--line:#d5dee0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:990px;margin:auto;padding:20px 14px}
+header{padding:22px 25px;background:#163638;color:#fff;border-radius:16px;margin-bottom:15px}
+h1,h2,p{margin:0}h1{font-size:clamp(1.6rem,4vw,2.3rem)}header p{color:#d5e8ea}h2{font-size:1.16rem}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:start}
+section{background:white;border:1px solid var(--line);border-radius:15px;padding:18px}
+form{display:grid;gap:12px;margin-top:12px}
+label{display:grid;gap:4px;font-weight:600;min-width:0}
+.check{display:flex;align-items:center;gap:8px}
+button,input,select{font:inherit;color:inherit;min-width:0;min-height:42px;border:1px solid #aebec1;border-radius:8px;background:white;padding:7px 9px}
+input,select{width:100%}input[type=file]{padding:6px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--action)}
+button{cursor:pointer;background:var(--action);color:white;border-color:var(--action);font-weight:650}
+button:disabled{cursor:default;opacity:.55}
+button.secondary{background:white;color:var(--ink);border-color:#aebec1}
+:focus-visible{outline:3px solid #398aaf;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+[hidden]{display:none!important}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.page-nav{align-items:center;justify-content:space-between}
+.note,#paper-status{color:var(--muted);font-size:.9rem;margin-top:9px}
+#paper-status[data-error="true"]{color:#972e21}
+canvas{display:block;width:auto;height:auto;max-width:100%;max-height:470px;margin:12px auto 0;background:white;border:1px solid var(--line);box-shadow:0 4px 15px #203d4519}
+#crop-preview{touch-action:none;cursor:grab;margin:0 auto}
+.zoom-settings{display:flex;gap:10px;align-items:end}
+.zoom-settings label{flex:1}
+#zoom{padding:0;accent-color:var(--action)}
+@media(max-width:660px){.columns{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>A4 Photo Print</h1><p>Print photo copies with black cut borders</p></header>
+<div class="columns">
+<section aria-labelledby="settings-title">
+<h2 id="settings-title">Photo and print size</h2>
+<form id="settings">
+<label>Choose photo<input id="file" type="file" accept="image/*"></label>
+<label>Number of copies<input id="copies" type="number" min="1" max="500" step="1" value="4" inputmode="numeric"></label>
+<label class="check"><input id="auto-crop" type="checkbox" checked> Auto-crop outer margins</label>
+<div class="grid">
+<label>Orientation<select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+<label>Copy size<select id="size"><option value="auto">Largest fit</option><option value="card">3.45″ × 2.10″</option><option value="square">3″ × 3″</option><option value="small">50 × 70 mm</option><option value="portrait">80 × 120 mm</option><option value="custom">Custom size</option></select></label>
+</div>
+<div class="grid" id="custom-sizes" hidden>
+<label>Width<input id="width" type="number" min=".01" step="any" value="80" inputmode="decimal"></label>
+<label>Height<input id="height" type="number" min=".01" step="any" value="120" inputmode="decimal"></label>
+<label>Units<select id="unit"><option value="mm">Millimetres</option><option value="inch">Inches</option></select></label>
+</div>
+<div class="grid">
+<label>Rotate photo<select id="rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+<label>Black border<select id="border"><option value=".35">Thin</option><option value=".6">Medium</option><option value="1">Thick</option></select></label>
+</div>
+<div id="zoom-editor" hidden>
+<canvas id="crop-preview" width="300" height="220" aria-label="Interactive photo crop preview"></canvas>
+<div class="zoom-settings">
+<label for="zoom"><span>Photo zoom <output id="zoom-level" for="zoom">100%</output></span><input id="zoom" type="range" min="100" max="400" step="1" value="100"></label>
+<button id="reset-zoom" class="secondary" type="button">Reset zoom</button>
+</div>
+<p class="note">Pinch to zoom on the photo. Drag to position the crop.</p>
+</div>
+</form>
+<p class="note">Largest fit puts all copies on one sheet. Preset and custom sizes keep each border at the selected dimensions and add sheets as needed.</p>
+</section>
+<section aria-labelledby="preview-title">
+<h2 id="preview-title">A4 sheet preview</h2>
+<canvas id="preview" width="630" height="891" aria-label="A4 sheet with photo copies"></canvas>
+<p id="paper-status" role="status">Choose a photo to begin.</p>
+<div id="preview-navigation" class="toolbar page-nav" hidden>
+<button id="previous-page" class="secondary" type="button" aria-label="Previous sheet">Previous</button>
+<span id="page-number" aria-live="polite"></span>
+<button id="next-page" class="secondary" type="button" aria-label="Next sheet">Next</button>
+</div>
+<div class="toolbar">
+<button id="download" disabled>Save A4 PDF</button>
+<button id="share" class="secondary" disabled>Share PDF to print</button>
+</div>
+<p class="note">In NokoPrint or your printer app, choose A4 and Actual size or 100%.</p>
+</section>
+</div>
+</main>
+<script>
+"use strict";
+const field = id => document.getElementById(id);
+const preview = field("preview");
+const context = preview.getContext("2d");
+const cropPreview = field("crop-preview");
+const cropContext = cropPreview.getContext("2d");
+const margin = 8;
+const gap = 6;
+const presets = {card:[87.63,53.34],square:[76.2,76.2],small:[50,70],portrait:[80,120]};
+let source;
+let sourceTrim;
+let photo;
+let photoJpeg;
+let pendingPhoto = 0;
+let loading = false;
+let fileError = "";
+let layout;
+let previewPage = 0;
+let zoom = 1;
+let centerX = .5;
+let centerY = .5;
+let gesture;
+let renderPending = false;
+const pointers = new Map();
+
+function fit(width,height,ratio) {
+  const fittedWidth = Math.min(width,height * ratio);
+  return [fittedWidth,fittedWidth / ratio];
+}
+
+function largestCopy(availableWidth,availableHeight,ratio,border,count) {
+  let best = [0,0];
+  const first = count === 4 ? 2 : 1;
+  const last = count === 4 ? 2 : count;
+  for (let columns = first; columns <= last; columns++) {
+    const rows = Math.ceil(count/columns);
+    const maxWidth = (availableWidth+gap)/columns-gap-2*border;
+    const maxHeight = (availableHeight+gap)/rows-gap-2*border;
+    if (maxWidth <= 0 || maxHeight <= 0) continue;
+    const dimensions = fit(maxWidth,maxHeight,ratio).map(value => value+border*2);
+    if (dimensions[0] > best[0]) best = dimensions;
+  }
+  return best;
+}
+
+function arrangePage(pageWidth,pageHeight,width,height,count,maxColumns,maxRows) {
+  let columns = 1;
+  let bestScore = Infinity;
+  for (let candidate = 1; candidate <= Math.min(maxColumns,count); candidate++) {
+    const rows = Math.ceil(count/candidate);
+    if (rows > maxRows) continue;
+    const empty = candidate*rows-count;
+    const score = empty*(count+1) + Math.abs(candidate-rows);
+    if (score < bestScore) {
+      bestScore = score;
+      columns = candidate;
+    }
+  }
+  const rows = Math.ceil(count/columns);
+  const firstY = (pageHeight-rows*height-(rows-1)*gap)/2;
+  return Array.from({length:count},(_,index) => {
+    const row = Math.floor(index/columns);
+    const inRow = Math.min(columns,count-row*columns);
+    const firstX = (pageWidth-inRow*width-(inRow-1)*gap)/2;
+    return {x:firstX+index%columns*(width+gap),y:firstY+row*(height+gap)};
+  });
+}
+
+function plan(pageWidth,pageHeight,ratio,size,border,count=4) {
+  if (!Number.isInteger(count) || count < 1 || count > 500) return {error:"Enter a whole number from 1 to 500 for copies."};
+  const availableWidth = pageWidth-2*margin;
+  const availableHeight = pageHeight-2*margin;
+  const [width,height] = size || largestCopy(availableWidth,availableHeight,ratio,border,count);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 2*border || height <= 2*border ||
+      width > availableWidth+.00001 || height > availableHeight+.00001) {
+    return {error:"Choose a copy size that fits this A4 orientation. The printable area is " +
+      availableWidth + " × " + availableHeight + " mm."};
+  }
+  const [imageWidth,imageHeight] = fit(width-2*border,height-2*border,ratio);
+  const maxColumns = Math.floor((availableWidth+gap+.00001)/(width+gap));
+  const maxRows = Math.floor((availableHeight+gap+.00001)/(height+gap));
+  const capacity = maxColumns*maxRows;
+  const sheets = Array.from({length:Math.ceil(count/capacity)},(_,index) =>
+    arrangePage(pageWidth,pageHeight,width,height,Math.min(capacity,count-index*capacity),maxColumns,maxRows));
+  return {pageWidth,pageHeight,width,height,border,imageWidth,imageHeight,count,sheets};
+}
+
+function currentSize() {
+  const size = field("size").value;
+  field("custom-sizes").hidden = size !== "custom";
+  if (size === "auto") return null;
+  if (size !== "custom") return presets[size];
+  const factor = field("unit").value === "inch" ? 25.4 : 1;
+  return [field("width").valueAsNumber * factor,field("height").valueAsNumber * factor];
+}
+
+function render() {
+  renderPending = false;
+  field("zoom-editor").hidden = !photo || loading || Boolean(fileError);
+  const crop = photo && photoCrop();
+  if (crop && !field("zoom-editor").hidden) {
+    const [width,height] = fit(320,240,photo.width/photo.height);
+    if (cropPreview.width !== Math.max(1,Math.round(width))) cropPreview.width = Math.max(1,Math.round(width));
+    if (cropPreview.height !== Math.max(1,Math.round(height))) cropPreview.height = Math.max(1,Math.round(height));
+    drawCrop(cropContext,crop,0,0,cropPreview.width,cropPreview.height);
+  }
+  const [pageWidth,pageHeight] = field("orientation").value === "landscape" ? [297,210] : [210,297];
+  layout = plan(pageWidth,pageHeight,photo ? photo.width/photo.height : 2/3,currentSize(),Number(field("border").value),field("copies").valueAsNumber);
+  if (preview.width !== pageWidth*3) preview.width = pageWidth*3;
+  if (preview.height !== pageHeight*3) preview.height = pageHeight*3;
+  context.setTransform(3,0,0,3,0,0);
+  context.fillStyle = "#fff";
+  context.fillRect(0,0,pageWidth,pageHeight);
+  const ready = Boolean(photo && !layout.error && !loading && !fileError);
+  field("download").disabled = field("share").disabled = !ready;
+  const sheetCount = layout.sheets?.length ?? 0;
+  previewPage = Math.max(0,Math.min(previewPage,sheetCount-1));
+  field("preview-navigation").hidden = !ready || sheetCount < 2;
+  field("previous-page").disabled = previewPage === 0;
+  field("next-page").disabled = previewPage >= sheetCount-1;
+  field("page-number").textContent = "Sheet " + (previewPage+1) + " of " + sheetCount;
+  const status = field("paper-status");
+  status.dataset.error = Boolean(layout.error || fileError);
+  if (fileError || layout.error || loading) {
+    status.textContent = fileError || layout.error || "Opening photo…";
+    return;
+  }
+  const {width,height,border,imageWidth,imageHeight,count,sheets} = layout;
+  for (const {x,y} of sheets[previewPage]) {
+    if (photo) {
+      drawCrop(context,crop,x+(width-imageWidth)/2,y+(height-imageHeight)/2,imageWidth,imageHeight);
+      context.lineWidth = border;
+      context.strokeStyle = "#000";
+      context.strokeRect(x+border/2,y+border/2,width-border,height-border);
+    } else {
+      context.fillStyle = "#edf2f3";
+      context.fillRect(x,y,width,height);
+    }
+  }
+  const trimmed = field("auto-crop").checked && sourceTrim;
+  status.textContent = photo
+    ? count + (count === 1 ? " copy" : " copies") + " · " + width.toFixed(1) + " × " + height.toFixed(1) + " mm each" +
+      (sheetCount > 1 ? " · "+sheetCount+" sheets" : "") + (trimmed ? " · Margins trimmed" : "")
+    : "Choose a photo to begin.";
+}
+
+function drawCrop(target,crop,x,y,width,height) {
+  target.drawImage(photo,crop.x,crop.y,crop.width,crop.height,x,y,width,height);
+}
+
+function photoCrop() {
+  return {
+    x:(centerX-.5/zoom)*photo.width,y:(centerY-.5/zoom)*photo.height,
+    width:photo.width/zoom,height:photo.height/zoom
+  };
+}
+
+function clampZoom(value) {
+  return Math.max(100,Math.min(400,Math.round(value*100)))/100;
+}
+
+function setZoom(value,x=centerX,y=centerY) {
+  zoom = clampZoom(value);
+  const half = .5/zoom;
+  centerX = Math.max(half,Math.min(1-half,x));
+  centerY = Math.max(half,Math.min(1-half,y));
+  const percentage = String(Math.round(zoom*100));
+  field("zoom").value = percentage;
+  field("zoom-level").value = percentage+"%";
+}
+
+function updateCrop() {
+  if (renderPending) return;
+  renderPending = true;
+  requestAnimationFrame(render);
+}
+
+function pointerPoint(event) {
+  const box = cropPreview.getBoundingClientRect();
+  return {x:(event.clientX-box.left)/box.width,y:(event.clientY-box.top)/box.height};
+}
+
+function pinchGeometry() {
+  const [first,second] = pointers.values();
+  return {
+    x:(first.point.x+second.point.x)/2,y:(first.point.y+second.point.y)/2,
+    distance:Math.max(1,Math.hypot(first.clientX-second.clientX,first.clientY-second.clientY))
+  };
+}
+
+cropPreview.addEventListener("pointerdown",event => {
+  if (!photo || loading || fileError || event.button !== 0) return;
+  if (pointers.size) {
+    const [first] = pointers.values();
+    if (pointers.size !== 1 || first.type !== "touch" || event.pointerType !== "touch") return;
+  }
+  pointers.set(event.pointerId,{point:pointerPoint(event),type:event.pointerType,clientX:event.clientX,clientY:event.clientY});
+  cropPreview.setPointerCapture(event.pointerId);
+  if (pointers.size === 2) {
+    const {x,y,distance} = pinchGeometry();
+    gesture = {distance,zoom,x:centerX+(x-.5)/zoom,y:centerY+(y-.5)/zoom};
+  }
+});
+
+cropPreview.addEventListener("pointermove",event => {
+  const pointer = pointers.get(event.pointerId);
+  if (!pointer || loading) return;
+  const point = pointerPoint(event);
+  const previous = pointer.point;
+  Object.assign(pointer,{point,clientX:event.clientX,clientY:event.clientY});
+  if (gesture) {
+    const center = pinchGeometry();
+    const next = clampZoom(gesture.zoom*center.distance/gesture.distance);
+    setZoom(next,gesture.x-(center.x-.5)/next,gesture.y-(center.y-.5)/next);
+  } else {
+    setZoom(zoom,centerX-(point.x-previous.x)/zoom,centerY-(point.y-previous.y)/zoom);
+  }
+  updateCrop();
+});
+
+for (const name of ["pointerup","pointercancel","lostpointercapture"]) {
+  cropPreview.addEventListener(name,event => {
+    if (pointers.delete(event.pointerId)) gesture = undefined;
+  });
+}
+
+function marginDepth(image,horizontal,reverse) {
+  const {data,width,height} = image;
+  const depth = horizontal ? height : width;
+  const length = horizontal ? width : height;
+  const samples = Array.from({length:60},(_,index) => Math.round((.14 + .72 * index/59)*(length-1)));
+  function pixel(line,across) {
+    const edge = reverse ? depth-1-line : line;
+    return (horizontal ? edge*width+across : across*width+edge)*4;
+  }
+  const boundary = samples.map(across => pixel(0,across));
+  const color = [0,1,2,3].map(channel => {
+    const values = boundary.map(index => data[index+channel]).sort((a,b) => a-b);
+    return values[Math.floor(values.length/2)];
+  });
+  const transparent = color[3] < 24;
+  const white = color.slice(0,3).every(value => value >= 237);
+  function difference(line) {
+    let changed = 0;
+    for (const across of samples) {
+      const index = pixel(line,across);
+      if (transparent ? data[index+3] > 48 :
+        Math.max(Math.abs(data[index]-color[0]),Math.abs(data[index+1]-color[1]),Math.abs(data[index+2]-color[2]),Math.abs(data[index+3]-color[3])) > 19) {
+        changed++;
+      }
+    }
+    return changed / samples.length;
+  }
+  if (difference(0) > .10) return 0;
+  const minimum = Math.max(3,Math.round(depth*.012));
+  const limit = Math.floor(depth*.24);
+  for (let line = 1; line <= limit; line++) {
+    if (difference(line) < .55) continue;
+    if (line < minimum) return 0;
+    if (difference(line+1) < .55 || difference(line+2) < .55) continue;
+    // A sharp transition separates the margin from the card. Preserve white
+    // padding around dark artwork such as a standalone QR code.
+    if (difference(Math.max(0,line-3)) > .20) return 0;
+    const inset = !transparent && white ? Math.round(Math.min(width,height)*.10) : 1;
+    return Math.max(0,line-inset);
+  }
+  return 0;
+}
+
+function detectTrim(image) {
+  const left = marginDepth(image,false,false);
+  const right = marginDepth(image,false,true);
+  const top = marginDepth(image,true,false);
+  const bottom = marginDepth(image,true,true);
+  if (!(left || right || top || bottom)) return null;
+  return {left,right,top,bottom};
+}
+
+function scanMargins(image) {
+  const sample = document.createElement("canvas");
+  const scale = Math.min(1,1200/Math.max(image.naturalWidth,image.naturalHeight));
+  sample.width = Math.max(1,Math.round(image.naturalWidth*scale));
+  sample.height = Math.max(1,Math.round(image.naturalHeight*scale));
+  if (Math.min(sample.width,sample.height) < 20) return null;
+  const pixels = sample.getContext("2d",{willReadFrequently:true});
+  pixels.drawImage(image,0,0,sample.width,sample.height);
+  const trim = detectTrim(pixels.getImageData(0,0,sample.width,sample.height));
+  if (!trim) return null;
+  const xScale = image.naturalWidth/sample.width;
+  const yScale = image.naturalHeight/sample.height;
+  return {
+    left:Math.floor(trim.left*xScale),
+    right:Math.floor(trim.right*xScale),
+    top:Math.floor(trim.top*yScale),
+    bottom:Math.floor(trim.bottom*yScale)
+  };
+}
+
+function orientPhoto() {
+  if (!source) return;
+  const angle = Number(field("rotation").value);
+  const trim = field("auto-crop").checked ? sourceTrim : null;
+  const left = trim?.left ?? 0;
+  const top = trim?.top ?? 0;
+  const sourceWidth = source.naturalWidth-left-(trim?.right ?? 0);
+  const sourceHeight = source.naturalHeight-top-(trim?.bottom ?? 0);
+  const scale = Math.min(1,2600/Math.max(sourceWidth,sourceHeight));
+  const width = Math.max(1,Math.round(sourceWidth*scale));
+  const height = Math.max(1,Math.round(sourceHeight*scale));
+  const swap = angle%180 !== 0;
+  photo = document.createElement("canvas");
+  photo.width = swap ? height : width;
+  photo.height = swap ? width : height;
+  const drawing = photo.getContext("2d");
+  drawing.fillStyle = "#fff";
+  drawing.fillRect(0,0,photo.width,photo.height);
+  drawing.translate(photo.width/2,photo.height/2);
+  drawing.rotate(angle*Math.PI/180);
+  drawing.drawImage(source,left,top,sourceWidth,sourceHeight,-width/2,-height/2,width,height);
+  photoJpeg = undefined;
+  pointers.clear();
+  gesture = undefined;
+  setZoom(1,.5,.5);
+}
+
+async function openPhoto(file) {
+  if (!file) return;
+  const request = ++pendingPhoto;
+  const url = URL.createObjectURL(file);
+  loading = true;
+  fileError = "";
+  render();
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (request !== pendingPhoto) return;
+    sourceTrim = scanMargins(image);
+    source = image;
+    orientPhoto();
+  } catch {
+    if (request === pendingPhoto) fileError = "Could not open this photo. Try a JPG, PNG, or WebP.";
+  } finally {
+    URL.revokeObjectURL(url);
+    if (request === pendingPhoto) {
+      loading = false;
+      render();
+    }
+  }
+}
+
+function encodeJpeg(canvas) {
+  return new Promise((resolve,reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob.arrayBuffer()) : reject(new Error("Cannot encode photo")),"image/jpeg",.99);
+  });
+}
+
+function getJpeg(canvas) {
+  if (canvas !== photo) return encodeJpeg(canvas);
+  if (!photoJpeg) {
+    photoJpeg = encodeJpeg(canvas).catch(error => {
+      if (canvas === photo) photoJpeg = undefined;
+      throw error;
+    });
+  }
+  return photoJpeg;
+}
+
+function buildPdf(spec,jpeg,imageWidthPixels,imageHeightPixels) {
+  const {pageWidth,pageHeight,width,height,border,imageWidth,imageHeight,count,sheets} = spec;
+  const pt = mm => (mm*72/25.4).toFixed(5);
+  const pageCommands = copies => copies.map(({x,y}) => {
+    const bottom = pageHeight-y-height;
+    const imageX = x+(width-imageWidth)/2;
+    const imageY = bottom+(height-imageHeight)/2;
+    return "q "+pt(imageWidth)+" 0 0 "+pt(imageHeight)+" "+pt(imageX)+" "+pt(imageY)+" cm /Photo Do Q\n"+
+      "0 G "+pt(border)+" w "+pt(x+border/2)+" "+pt(bottom+border/2)+" "+pt(width-border)+" "+pt(height-border)+" re S\n";
+  }).join("");
+  const encoder = new TextEncoder();
+  const parts = [];
+  const offsets = [0];
+  let position = 0;
+  function add(value) {
+    const bytes = typeof value === "string" ? encoder.encode(value) : value;
+    parts.push(bytes);
+    position += bytes.length;
+  }
+  function object(number,...contents) {
+    offsets[number] = position;
+    add(number+" 0 obj\n");
+    contents.forEach(add);
+    add("\nendobj\n");
+  }
+  add("%PDF-1.4\n");
+  object(1,"<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>");
+  const firstPage = 4;
+  const kids = sheets.map((_,index) => (firstPage+index*2)+" 0 R").join(" ");
+  object(2,"<< /Type /Pages /Count "+sheets.length+" /Kids ["+kids+"] >>");
+  object(3,"<< /Type /XObject /Subtype /Image /Width "+imageWidthPixels+" /Height "+imageHeightPixels+
+    " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n",jpeg,"\nendstream");
+  sheets.forEach((copies,index) => {
+    const page = firstPage+index*2;
+    const commands = pageCommands(copies);
+    object(page,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pt(pageWidth)+" "+pt(pageHeight)+"] /Resources << /XObject << /Photo 3 0 R >> >> /Contents "+(page+1)+" 0 R >>");
+    object(page+1,"<< /Length "+commands.length+" >>\nstream\n"+commands+"endstream");
+  });
+  const xref = position;
+  add("xref\n0 "+offsets.length+"\n0000000000 65535 f \n");
+  offsets.slice(1).forEach(offset => add(String(offset).padStart(10,"0")+" 00000 n \n"));
+  add("trailer\n<< /Root 1 0 R /Size "+offsets.length+" >>\nstartxref\n"+xref+"\n%%EOF\n");
+  return new File(parts,"a4-photo-"+count+(count === 1 ? "-copy" : "-copies")+".pdf",{type:"application/pdf"});
+}
+
+async function output(share) {
+  if (!photo || loading || layout.error || fileError) return;
+  const spec = layout;
+  try {
+    let image = photo;
+    if (zoom > 1) {
+      const crop = photoCrop();
+      image = document.createElement("canvas");
+      image.width = Math.max(1,Math.round(crop.width));
+      image.height = Math.max(1,Math.round(crop.height));
+      drawCrop(image.getContext("2d"),crop,0,0,image.width,image.height);
+    }
+    const file = buildPdf(spec,new Uint8Array(await getJpeg(image)),image.width,image.height);
+    if (share && navigator.canShare?.({files:[file]})) {
+      try {
+        await navigator.share({files:[file]});
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),30000);
+    if (share) field("paper-status").textContent = "PDF saved. Open it in NokoPrint to print.";
+  } catch {
+    field("paper-status").textContent = "Could not export the PDF. Choose the photo again and retry.";
+  }
+}
+
+field("settings").addEventListener("submit",event => event.preventDefault());
+field("file").addEventListener("change",event => {
+  openPhoto(event.target.files[0]);
+  event.target.value = "";
+});
+for (const id of ["orientation","size","width","height","border","copies"]) field(id).addEventListener("input",() => {
+  previewPage = 0;
+  render();
+});
+field("unit").addEventListener("change",event => {
+  const factor = event.target.value === "inch" ? 1/25.4 : 25.4;
+  for (const id of ["width","height"]) {
+    const input = field(id);
+    if (input.value !== "") input.value = Number((input.valueAsNumber*factor).toFixed(5));
+  }
+  render();
+});
+for (const id of ["rotation","auto-crop"]) field(id).addEventListener("change",() => {
+  orientPhoto();
+  render();
+});
+field("zoom").addEventListener("input",event => {
+  setZoom(Number(event.target.value)/100);
+  updateCrop();
+});
+field("reset-zoom").addEventListener("click",() => {
+  setZoom(1,.5,.5);
+  updateCrop();
+});
+field("previous-page").addEventListener("click",() => {
+  previewPage--;
+  render();
+});
+field("next-page").addEventListener("click",() => {
+  previewPage++;
+  render();
+});
+field("download").addEventListener("click",() => output(false));
+field("share").addEventListener("click",() => output(true));
+render();
+</script>
+</body>
+</html>

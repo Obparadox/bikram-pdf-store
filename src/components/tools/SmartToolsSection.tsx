@@ -9,6 +9,7 @@ import {
   ImageDown,
   ListChecks,
   Loader2,
+  Printer,
   Trash2,
   Wrench,
   XCircle,
@@ -667,14 +668,28 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
       aria-labelledby="smartToolsTitle"
       className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors scroll-mt-28"
     >
-      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-        <h2 id="smartToolsTitle" className="font-editorial text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2">
-          <Wrench className="w-5 h-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-          Smart Tools for Exam Forms
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Free tools that run on your device. Nothing you choose is uploaded.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 id="smartToolsTitle" className="font-editorial text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <Wrench className="w-5 h-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+            Smart Tools for Exam Forms
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Free tools that run on your device. Nothing you choose is uploaded.
+          </p>
+        </div>
+        {enabledTools.includes('image') && (
+          <a
+            href={`${import.meta.env.BASE_URL}a4-photo-print.html`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="A4 Photo Print (opens in a new tab)"
+            className={secondaryBtn}
+          >
+            <Printer className="w-4 h-4" aria-hidden="true" />
+            A4 Photo Print
+          </a>
+        )}
       </div>
 
       <div className="px-5 sm:px-6 pt-4">
