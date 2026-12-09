@@ -681,7 +681,7 @@ function buildPdf(jpeg) {
   add("xref\n0 6\n0000000000 65535 f \n");
   offsets.slice(1).forEach(offset => add(String(offset).padStart(10,"0") + " 00000 n \n"));
   add("trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n" + xref + "\n%%EOF\n");
-  return new File(parts,"passport-photos-4x6.pdf",{type:"application/pdf"});
+  return new Blob(parts,{type:"application/pdf"});
 }
 
 function getPdf() {
@@ -694,24 +694,33 @@ function getPdf() {
   return documentPromise;
 }
 
-function save(file,name = file.name) {
+function save(file) {
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = name;
+  link.download = file.name;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url),30000);
 }
 
+function exportFileName(extension,exportedAt) {
+  const pad = value => String(value).padStart(2,"0");
+  const date = [exportedAt.getFullYear(),pad(exportedAt.getMonth()+1),pad(exportedAt.getDate())].join("-");
+  const time = [exportedAt.getHours(),exportedAt.getMinutes(),exportedAt.getSeconds()].map(pad).join("-");
+  return `passport-photos-4x6-${date}_${time}.${extension}`;
+}
+
 async function exportSheet(kind) {
+  const exportedAt = new Date();
   try {
-    if (kind === "jpg") {
-      save(await printJpeg(),"passport-photos-4x6.jpg");
-      return;
-    }
-    const file = await getPdf();
+    const isJpeg = kind === "jpg";
+    const blob = isJpeg ? await printJpeg() : await getPdf();
+    const file = new File([blob],exportFileName(isJpeg ? "jpg" : "pdf",exportedAt),{
+      type:blob.type,
+      lastModified:exportedAt.getTime()
+    });
     if (kind === "share" && navigator.canShare?.({files:[file]})) {
       try {
         await navigator.share({files:[file]});
@@ -721,7 +730,7 @@ async function exportSheet(kind) {
       }
     }
     save(file);
-    if (kind === "share") announce("PDF saved. Open NokoPrint and select passport-photos-4x6.pdf.");
+    if (kind === "share") announce(`PDF saved. Open NokoPrint and select ${file.name}.`);
   } catch {
     announce("The sheet could not be exported. Try again.");
   }
