@@ -457,7 +457,15 @@ function getJpeg(canvas) {
   return photoJpeg;
 }
 
-function buildPdf(spec,jpeg,imageWidthPixels,imageHeightPixels) {
+function exportFileName(count,exportedAt) {
+  const pad = value => String(value).padStart(2,"0");
+  const date = [exportedAt.getFullYear(),pad(exportedAt.getMonth()+1),pad(exportedAt.getDate())].join("-");
+  const time = [exportedAt.getHours(),exportedAt.getMinutes(),exportedAt.getSeconds()].map(pad).join("-");
+  const label = count === 1 ? "copy" : "copies";
+  return `a4-photo-${count}-${label}-${date}_${time}.pdf`;
+}
+
+function buildPdf(spec,jpeg,imageWidthPixels,imageHeightPixels,exportedAt) {
   const {pageWidth,pageHeight,width,height,border,imageWidth,imageHeight,count,sheets} = spec;
   const pt = mm => (mm*72/25.4).toFixed(5);
   const pageCommands = copies => copies.map(({x,y}) => {
@@ -499,12 +507,13 @@ function buildPdf(spec,jpeg,imageWidthPixels,imageHeightPixels) {
   add("xref\n0 "+offsets.length+"\n0000000000 65535 f \n");
   offsets.slice(1).forEach(offset => add(String(offset).padStart(10,"0")+" 00000 n \n"));
   add("trailer\n<< /Root 1 0 R /Size "+offsets.length+" >>\nstartxref\n"+xref+"\n%%EOF\n");
-  return new File(parts,"a4-photo-"+count+(count === 1 ? "-copy" : "-copies")+".pdf",{type:"application/pdf"});
+  return new File(parts,exportFileName(count,exportedAt),{type:"application/pdf",lastModified:exportedAt.getTime()});
 }
 
 async function output(share) {
   if (!photo || loading || layout.error || fileError) return;
   const spec = layout;
+  const exportedAt = new Date();
   try {
     let image = photo;
     if (zoom > 1) {
@@ -514,7 +523,7 @@ async function output(share) {
       image.height = Math.max(1,Math.round(crop.height));
       drawCrop(image.getContext("2d"),crop,0,0,image.width,image.height);
     }
-    const file = buildPdf(spec,new Uint8Array(await getJpeg(image)),image.width,image.height);
+    const file = buildPdf(spec,new Uint8Array(await getJpeg(image)),image.width,image.height,exportedAt);
     if (share && navigator.canShare?.({files:[file]})) {
       try {
         await navigator.share({files:[file]});
