@@ -1,5 +1,7 @@
 # Bikram PDF — Digital Bookstore
 
+[Visit the live bookstore](https://obparadox.github.io/bikram-pdf-store)
+
 Lightweight, frontend-only React + Vite + Firebase digital bookstore for Govt Exams, Banking CSP, WB Board, and Online Services PDFs.
 
 ## Features
