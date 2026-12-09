@@ -136,6 +136,12 @@ export default defineConfig(() => {
     build: {
       outDir: 'dist',
       emptyOutDir: true,
+      rolldownOptions: {
+        input: [
+          path.resolve(import.meta.dirname, 'index.html'),
+          path.resolve(import.meta.dirname, 'pmjay-card-printer.html'),
+        ],
+      },
     },
     resolve: {
       alias: {
