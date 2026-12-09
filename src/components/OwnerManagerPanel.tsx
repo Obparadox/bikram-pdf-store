@@ -89,6 +89,8 @@ import {
   validateAlternativeDeliveryUrlSyntax,
 } from '../utils/storePurchaseControls';
 import { PdfPreviewModal } from './PdfPreviewModal';
+import { DriveBookForm } from './admin/DriveBookForm';
+import { drivePdfViewUrl } from '../utils/driveBookFiles';
 import { ADMIN_INPUT_CLASS } from './admin/AdminSharedUi';
 import { AdminOverviewSection, AdminSalesAnalyticsSection } from './admin/AdminOverviewAnalytics';
 import { AdminCatalogDirectory, AdminPdfFilesSection } from './admin/AdminCatalogFilesSection';
@@ -152,7 +154,7 @@ interface OwnerManagerPanelProps {
   isAppCheckEnabled?: boolean;
   initialTab?: ManagerTab;
   onSelectEditBook?: (book: BookItem) => void;
-  onSaveBook: (entry: BookItem, isEdit: boolean) => Promise<void>;
+  onSaveBook: (entry: BookItem, isEdit: boolean, asset?: BookAssetRecord) => Promise<void>;
   onToggleBookPublished?: (book: BookItem) => Promise<void>;
   onDeleteBook?: (bookId: string) => Promise<void>;
   onSaveBookAsset?: (asset: BookAssetRecord) => Promise<void>;
@@ -1617,6 +1619,21 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
           {/* 3. Books & Catalogue */}
           {activeTab === 'books' && (
             <div className="space-y-6">
+              {!resolvedEditingBook ||
+              (resolvedEditingBook.firebaseDeliveryEnabled === false &&
+                (drivePdfViewUrl(resolvedEditingBook.pdfUrl || '') ||
+                  drivePdfViewUrl(bookAssets[resolvedEditingBook.id]?.driveWebViewLink || ''))) ? (
+                <DriveBookForm
+                  key={resolvedEditingBook?.id || 'new-drive-book'}
+                  book={resolvedEditingBook}
+                  asset={resolvedEditingBook ? bookAssets[resolvedEditingBook.id] : undefined}
+                  onSaveBook={onSaveBook}
+                  onCancel={() => {
+                    setLocalEditingBook(null);
+                    onCancelEdit();
+                  }}
+                />
+              ) : (
               <form
                 id="ownerBookForm"
                 onSubmit={handleBookSubmit}
@@ -2521,6 +2538,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
                   </div>
                 </div>
               </form>
+              )}
 
               <AdminCatalogDirectory
                 books={books}
@@ -2552,6 +2570,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
           {activeTab === 'orders' && (
             <AdminOrdersSection
               orders={orders}
+              bookAssets={bookAssets}
               paymentEvents={paymentEvents}
               onUpdateOrder={onUpdateOrder}
               onNotify={onNotify}
@@ -2562,6 +2581,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
           {activeTab === 'verification' && (
             <AdminPaymentVerificationSection
               orders={orders}
+              bookAssets={bookAssets}
               paymentTransactions={paymentTransactions}
               paymentEvents={paymentEvents}
               onUpdateOrder={onUpdateOrder}

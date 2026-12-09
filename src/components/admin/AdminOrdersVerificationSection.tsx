@@ -1,3 +1,5 @@
+import { drivePdfViewUrl } from '../../utils/driveBookFiles';
+import type { BookAssetRecord } from '../../data/storeData';
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -37,6 +39,7 @@ import {
 } from './AdminSharedUi';
 
 interface AdminOrdersProps {
+  bookAssets: Record<string, BookAssetRecord>;
   orders: OrderRecord[];
   paymentEvents: PaymentEventRecord[];
   onUpdateOrder: (
@@ -53,6 +56,7 @@ interface AdminOrdersProps {
 }
 
 export const AdminOrdersSection: React.FC<AdminOrdersProps> = ({
+  bookAssets,
   orders,
   paymentEvents,
   onUpdateOrder,
@@ -330,7 +334,15 @@ export const AdminOrdersSection: React.FC<AdminOrdersProps> = ({
                 <div className="text-xs text-slate-700 space-y-1">
                   {order.items.map((item) => (
                     <div key={item.id} className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-slate-800">{item.title}</span>
+                      <span className="font-medium text-slate-800">
+                        {item.title}
+                        {drivePdfViewUrl(bookAssets[item.id]?.driveWebViewLink || '') && (
+                          <a href={drivePdfViewUrl(bookAssets[item.id].driveWebViewLink || '')}
+                            target="_blank" rel="noopener noreferrer" className="ml-2 underline text-indigo-700">
+                            Open in Drive
+                          </a>
+                        )}
+                      </span>
                       <span className="text-slate-600 tabular-nums font-mono">
                         {formatInr(item.price)}
                       </span>
@@ -348,6 +360,11 @@ export const AdminOrdersSection: React.FC<AdminOrdersProps> = ({
                     <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                       PDF Delivery URL Override (https://)
                     </label>
+                    {order.items.some((item) => drivePdfViewUrl(bookAssets[item.id]?.driveWebViewLink || '')) && (
+                      <p className="mb-1 text-sm text-slate-600">
+                        After verifying payment, share the file or order folder with {order.customerEmail || 'the buyer'} in Drive. Paste its link before marking delivered.
+                      </p>
+                    )}
                     <input
                       type="url"
                       maxLength={BLUEPRINT_LIMITS.order.pdfDeliveryLinkMax}
@@ -493,6 +510,7 @@ export const AdminOrdersSection: React.FC<AdminOrdersProps> = ({
 };
 
 interface AdminPaymentVerificationProps {
+  bookAssets: Record<string, BookAssetRecord>;
   orders: OrderRecord[];
   paymentTransactions: PaymentTransactionRecord[];
   paymentEvents: PaymentEventRecord[];
@@ -510,6 +528,7 @@ interface AdminPaymentVerificationProps {
 }
 
 export const AdminPaymentVerificationSection: React.FC<AdminPaymentVerificationProps> = ({
+  bookAssets,
   orders,
   paymentTransactions,
   paymentEvents,
@@ -530,7 +549,8 @@ export const AdminPaymentVerificationSection: React.FC<AdminPaymentVerificationP
       const isPending =
         o.status === 'pending_verification' &&
         o.paymentStatus !== 'failed' &&
-        o.paymentStatus !== 'refunded';
+        o.paymentStatus !== 'refunded' &&
+        o.paymentStatus !== 'verified';
       const isFailedOrRefunded =
         o.paymentStatus === 'failed' || o.paymentStatus === 'refunded';
       if (queueFilter === 'pending' && !isPending) return false;
@@ -564,6 +584,9 @@ export const AdminPaymentVerificationSection: React.FC<AdminPaymentVerificationP
     order: OrderRecord,
     action: 'approve' | 'reject'
   ) => {
+    const needsDriveSharing = order.items.some((item) =>
+      Boolean(drivePdfViewUrl(bookAssets[item.id]?.driveWebViewLink || ''))
+    );
     setBusyOrderId(order.orderId);
     const note =
       (noteByOrderId[order.orderId] || '').trim() ||
@@ -572,14 +595,16 @@ export const AdminPaymentVerificationSection: React.FC<AdminPaymentVerificationP
         : 'Payment reference did not match statement — marked failed.');
     try {
       await onUpdateOrder(order.orderId, {
-        status: action === 'approve' ? 'verified_delivered' : 'pending_verification',
+        status: action === 'approve' && !needsDriveSharing ? 'verified_delivered' : 'pending_verification',
         paymentStatus: action === 'approve' ? 'verified' : 'failed',
         pdfDeliveryLink: order.pdfDeliveryLink || '',
         adminNote: note.slice(0, BLUEPRINT_LIMITS.order.adminNoteMax),
       });
       onNotify(
         action === 'approve'
-          ? `${order.orderId} payment verified & unlocked for PDF download.`
+          ? needsDriveSharing
+            ? `${order.orderId} payment verified. Share the files in Drive and complete delivery in Orders.`
+            : `${order.orderId} payment verified & unlocked for PDF download.`
           : `${order.orderId} marked payment failed.`
       );
     } catch (err) {

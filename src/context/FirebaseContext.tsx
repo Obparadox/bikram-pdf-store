@@ -1,3 +1,4 @@
+import { drivePdfViewUrl, isInlineBookCover } from '../utils/driveBookFiles';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import {
@@ -14,6 +15,8 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { getDownloadURL, ref } from 'firebase/storage';
 import {
@@ -145,7 +148,7 @@ interface FirebaseContextValue {
   savePromoCode: (promo: PromoCodeRecord, isEdit: boolean) => Promise<void>;
   deletePromoCode: (code: string) => Promise<void>;
   seedDefaultPromoCodes: () => Promise<number>;
-  saveBook: (entry: BookItem, isEdit: boolean) => Promise<void>;
+  saveBook: (entry: BookItem, isEdit: boolean, asset?: BookAssetRecord) => Promise<void>;
   toggleBookPublished: (book: BookItem) => Promise<void>;
   saveBookAsset: (asset: BookAssetRecord) => Promise<void>;
   deleteBook: (bookId: string) => Promise<void>;
@@ -2027,7 +2030,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return count;
   };
 
-  const saveBook = async (entry: BookItem, isEdit: boolean) => {
+  const saveBook = async (entry: BookItem, isEdit: boolean, asset?: BookAssetRecord) => {
     if (!user || !user.emailVerified) {
       throw new Error('Please sign in with a verified admin account.');
     }
@@ -2036,9 +2039,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const cleanTitle = entry.title.trim().slice(0, BLUEPRINT_LIMITS.book.titleMax);
     const rawPayu = normalizeHttpsUrl(entry.payuUrl || '').slice(0, BLUEPRINT_LIMITS.book.payuUrlMax);
     const cleanPayu = BLUEPRINT_LIMITS.book.payuUrlPattern.test(rawPayu) ? rawPayu : '';
-    const rawPdfUrl = normalizeHttpsUrl(entry.pdfUrl || '').slice(0, BLUEPRINT_LIMITS.book.pdfUrlMax);
+    const rawPdfUrl = (drivePdfViewUrl(entry.pdfUrl || '') || normalizeHttpsUrl(entry.pdfUrl || '')).slice(0, BLUEPRINT_LIMITS.book.pdfUrlMax);
     const cleanPdfUrl = BLUEPRINT_LIMITS.book.pdfUrlPattern.test(rawPdfUrl) ? rawPdfUrl : '';
-    const rawSamplePdfUrl = normalizeHttpsUrl(entry.samplePdfUrl || '').slice(
+    const rawSamplePdfUrl = (drivePdfViewUrl(entry.samplePdfUrl || '') || normalizeHttpsUrl(entry.samplePdfUrl || '')).slice(
       0,
       BLUEPRINT_LIMITS.book.samplePdfUrlMax
     );
@@ -2049,9 +2052,10 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       0,
       BLUEPRINT_LIMITS.book.sampleThumbnailUrlMax
     );
-    const cleanSampleThumbUrl = BLUEPRINT_LIMITS.book.sampleThumbnailUrlPattern.test(rawSampleThumbUrl)
-      ? rawSampleThumbUrl
-      : '';
+    const inlineCover = entry.sampleThumbnailUrl || '';
+    const cleanSampleThumbUrl = isInlineBookCover(inlineCover)
+      ? inlineCover
+      : BLUEPRINT_LIMITS.book.sampleThumbnailUrlPattern.test(rawSampleThumbUrl) ? rawSampleThumbUrl : '';
     const rawSampleStoragePath = String(entry.sampleStoragePath || '').slice(
       0,
       BLUEPRINT_LIMITS.book.sampleStoragePathMax
@@ -2170,7 +2174,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       rawFirstPageUrl && BLUEPRINT_LIMITS.book.sampleThumbnailUrlPattern.test(rawFirstPageUrl)
         ? rawFirstPageUrl
         : undefined;
-    const rawPreviewPdfUrl = normalizeHttpsUrl(entry.previewPdfUrl || '').slice(
+    const rawPreviewPdfUrl = (drivePdfViewUrl(entry.previewPdfUrl || '') || normalizeHttpsUrl(entry.previewPdfUrl || '')).slice(
       0,
       BLUEPRINT_LIMITS.book.previewPdfUrlMax
     );
@@ -2225,7 +2229,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       totalPages: Math.min(20000, Math.max(1, Math.round(Number(entry.totalPages || numPages)))),
       ...(cleanPreviewPercentage !== undefined ? { previewPercentage: cleanPreviewPercentage } : {}),
       ...(cleanPreviewPageCount !== undefined ? { previewPageCount: cleanPreviewPageCount } : {}),
-      ...(cleanPreviewPdfUrl ? { previewPdfUrl: cleanPreviewPdfUrl } : {}),
+      ...(entry.previewPdfUrl !== undefined ? { previewPdfUrl: cleanPreviewPdfUrl || '' } : {}),
       ...(cleanPreviewStoragePath ? { previewStoragePath: cleanPreviewStoragePath } : {}),
       ...(cleanPreviewFileSize !== undefined ? { previewFileSizeBytes: cleanPreviewFileSize } : {}),
       ...(typeof entry.freeDownloadConfirmedByAdmin === 'boolean'
@@ -2264,8 +2268,14 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const bookPath = `books/${cleanId}`;
     try {
+      const batch = writeBatch(db);
+      const bookRef = doc(db, 'books', cleanId);
+      if (asset) {
+        if (asset.bookId !== cleanId) throw new Error('PDF asset belongs to a different book.');
+        await saveBookAsset(asset, batch);
+      }
       if (isEdit && firestoreBooks.some((b) => b.id === cleanId)) {
-        await updateDoc(doc(db, 'books', cleanId), {
+        batch.update(bookRef, {
           title: cleanTitle,
           category: entry.category,
           price: numPrice,
@@ -2285,7 +2295,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           updatedAt: serverTimestamp(),
         });
       } else {
-        await setDoc(doc(db, 'books', cleanId), {
+        batch.set(bookRef, {
           id: cleanId,
           title: cleanTitle,
           category: entry.category,
@@ -2309,12 +2319,13 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           updatedAt: serverTimestamp(),
         });
       }
+      await batch.commit();
     } catch (err) {
       handleFirestoreError(err, isEdit ? OperationType.UPDATE : OperationType.CREATE, bookPath);
     }
   };
 
-  const saveBookAsset = async (asset: BookAssetRecord) => {
+  const saveBookAsset = async (asset: BookAssetRecord, batch?: WriteBatch) => {
     if (!user || !user.emailVerified) {
       throw new Error('Please sign in with a verified admin account.');
     }
@@ -2372,7 +2383,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const assetPath = `book_assets/${cleanId}`;
     try {
-      await setDoc(doc(db, 'book_assets', cleanId), {
+      const assetRef = doc(db, 'book_assets', cleanId);
+      const data = {
         bookId: cleanId,
         pdfUrl: cleanPdfUrl,
         storagePath: cleanStoragePath || cleanFirebasePath,
@@ -2408,7 +2420,12 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           : {}),
         updatedBy: user.uid,
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (batch) {
+        batch.set(assetRef, data);
+        return;
+      }
+      await setDoc(assetRef, data);
 
       if (firestoreBooks.some((b) => b.id === cleanId)) {
         const hasVerifiedSource = Boolean(
@@ -2416,7 +2433,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             cleanFirebasePath ||
             (cleanAltUrl && asset.alternativeUrlVerified) ||
             (asset.deliveryProvider === 'manual_authorized' && asset.firebaseDeliveryEnabled === false) ||
-            cleanPdfUrl
+            cleanDriveWebViewLink || cleanPdfUrl
         );
         await updateDoc(doc(db, 'books', cleanId), {
           hasDigitalFile: hasVerifiedSource,
@@ -2439,6 +2456,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     let migratedCount = 0;
     let skippedCount = 0;
     for (const book of firestoreBooks) {
+      if (book.accessType === 'free' && drivePdfViewUrl(book.pdfUrl || '')) continue;
       const legacyUrl = normalizeHttpsUrl(book.pdfUrl || '').slice(
         0,
         BLUEPRINT_LIMITS.bookAsset.pdfUrlMax
@@ -2624,9 +2642,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           books.find((b) => b.id === targetBookId)?.pdfUrl ||
           '')
       : '';
-    let cleanUrl = normalizeHttpsUrl(
-      (matchingOrder.pdfDeliveryLink || '').trim() || fallbackAssetUrl
-    );
+    const orderUrl = (matchingOrder.pdfDeliveryLink || '').trim() || fallbackAssetUrl;
+    let cleanUrl = drivePdfViewUrl(orderUrl) || normalizeHttpsUrl(orderUrl);
 
     if (!cleanUrl && targetAsset?.storagePath) {
       try {
@@ -2663,13 +2680,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const asset = bookAssets[book.id];
-    let downloadUrl = normalizeHttpsUrl(
-      book.pdfUrl ||
-        asset?.pdfUrl ||
-        asset?.alternativeDeliveryUrl ||
-        book.samplePdfUrl ||
-        ''
-    );
+    const sourceUrl = book.pdfUrl || asset?.pdfUrl || asset?.alternativeDeliveryUrl || book.samplePdfUrl || '';
+    let downloadUrl = drivePdfViewUrl(sourceUrl) || normalizeHttpsUrl(sourceUrl);
 
     if (!downloadUrl) {
       const storagePath = (asset?.storagePath || book.sampleStoragePath || '').trim();
@@ -2879,7 +2891,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       maxDownloads?: number;
     }
   ) => {
-    let cleanLink = normalizeHttpsUrl(payload.pdfDeliveryLink).slice(
+    let cleanLink = (drivePdfViewUrl(payload.pdfDeliveryLink) || normalizeHttpsUrl(payload.pdfDeliveryLink)).slice(
       0,
       BLUEPRINT_LIMITS.order.pdfDeliveryLinkMax
     );
@@ -2894,12 +2906,25 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ? 'refunded'
         : 'submitted');
 
+    const targetOrder = orders.find((order) => order.orderId === orderId);
+    const requiresDriveSharing = targetOrder?.items.some((item) =>
+      Boolean(drivePdfViewUrl(bookAssets[item.id]?.driveWebViewLink || ''))
+    );
+    if (requiresDriveSharing) {
+      if (payload.status === 'verified_delivered' && resolvedPaymentStatus === 'verified') {
+        if (!cleanLink) {
+          throw new Error('Share the files with the buyer in Drive, then enter the delivery link before marking this order delivered.');
+        }
+      } else {
+        cleanLink = '';
+      }
+    }
+
     if (
       !cleanLink &&
       payload.status === 'verified_delivered' &&
       resolvedPaymentStatus === 'verified'
     ) {
-      const targetOrder = orders.find((o) => o.orderId === orderId);
       if (targetOrder) {
         for (const item of targetOrder.items) {
           const candidateUrl = normalizeHttpsUrl(
