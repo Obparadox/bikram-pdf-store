@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passport Photo Print</title>
+<style>
+:root{color-scheme:light;--ink:#16283e;--muted:#4f6173;--navy:#12385b;--line:#dbe4ec;--accent:#096e63;--paper:#fff;--back:#eff4f7}
+*{box-sizing:border-box}body{margin:0;background:var(--back);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:22px 15px 36px}header{background:var(--navy);color:white;padding:22px;border-radius:18px;margin-bottom:16px}
+h1,h2,p{margin:0}h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.12}header p{margin-top:8px;color:#e4f0f8}.columns{display:grid;gap:16px;grid-template-columns:1.16fr 1fr;align-items:start}
+section{background:var(--paper);border:1px solid var(--line);padding:18px;border-radius:17px}h2{font-size:1.22rem;margin-bottom:12px}
+.actions,.fields{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fields{justify-content:space-between;margin-top:12px}
+button,.upload,select{font:inherit;color:inherit;border:1px solid #bccbd8;background:white;border-radius:9px;padding:8px 12px;min-height:42px}
+button,.upload{cursor:pointer;font-weight:650}.primary{background:var(--accent);border-color:var(--accent);color:white}.upload{position:relative}.upload input{position:absolute;opacity:0;inset:0;width:100%;cursor:pointer}.upload:focus-within,button:focus-visible{outline:3px solid #51a8ed;outline-offset:2px}
+button:disabled{opacity:.47;cursor:default}button[aria-pressed="true"]{background:#d9eee9;border-color:#079180}
+.photo-wrap{margin:13px 0;background:#e7eef4;border-radius:11px;display:grid;place-items:center;padding:12px}canvas{display:block}
+.photo-stage{position:relative;width:min(100%,246px)}
+#portrait{width:100%;height:auto;border:1px solid #a3b7c8;touch-action:none;background:#dbe7f1;cursor:grab}
+.guide{position:absolute;inset:0;pointer-events:none}
+.guide::before,.guide::after{content:"";position:absolute;filter:drop-shadow(0 1px 1px #000)}
+.guide::before{inset:10% 21% 19%;border:1px dashed #fff;border-radius:47% 47% 44% 44%}
+.guide::after{top:43%;left:23%;right:23%;border-top:1px dashed #fff}
+#sheet{width:min(100%,320px);height:auto;margin:12px auto;background:white;box-shadow:0 2px 12px #26374c25;border:1px solid #d2dde6}
+label.control{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:8px;margin:8px 0}input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{vertical-align:middle;width:40px;height:34px;border:1px solid #bdcbd7;border-radius:7px;background:white}
+label.check{display:flex;align-items:center;gap:6px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.note,#status{font-size:.89rem;color:var(--muted);margin:8px 0}.downloads{margin-top:12px}
+.queue{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:7px}
+.queue li{display:grid;grid-template-columns:34px minmax(58px,1fr) auto auto;align-items:center;gap:7px;background:var(--back);padding:6px;border-radius:9px}
+.queue canvas{width:32px;height:auto;border-radius:4px}
+.queue select,.queue button{padding:6px 8px;min-height:38px;font-size:.89rem}
+@media(max-width:710px){.columns{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>Passport Photo Print</h1><p>1.1″ × 1.2″ photos on 4″ × 6″ paper</p></header>
+<div class="columns">
+<section aria-labelledby="edit-title">
+<h2 id="edit-title">Edit photo</h2>
+<div class="actions">
+<label class="upload primary">Take photo<input id="camera" type="file" accept="image/*" capture="environment" aria-label="Take photo"></label>
+<label class="upload">Choose photo<input id="upload" type="file" accept="image/*" aria-label="Choose photo"></label>
+</div>
+<div class="photo-wrap"><div class="photo-stage">
+<canvas id="portrait" width="330" height="360" aria-label="Cropped portrait preview"></canvas>
+<span id="guide-overlay" class="guide" aria-hidden="true" hidden></span>
+</div></div>
+<div class="actions">
+<button id="auto" disabled>Remove background</button>
+<select id="background-preset" aria-label="Background preset">
+<option value="#477fa8">Shop blue</option>
+<option value="#b7d9f3">Light blue</option>
+<option value="#ffffff">White</option>
+<option value="custom">Custom</option>
+</select>
+<input id="blue" type="color" value="#477fa8" aria-label="Background colour">
+</div>
+<p id="status" role="status">Choose a photo to begin.</p>
+<div class="actions" aria-label="Editing tools">
+<button id="pan" data-mode="pan" aria-pressed="true" disabled>Move crop</button>
+<button data-mode="erase" aria-pressed="false" disabled>Paint background</button>
+<button data-mode="restore" aria-pressed="false" disabled>Restore photo</button>
+<button id="undo" disabled>Undo</button>
+<button id="reset" disabled>Reset background</button>
+</div>
+<label class="control">Brush size<input id="brush" type="range" min="4" max="90" value="34" aria-label="Brush size"></label>
+<label class="control">Edge smoothing<input id="feather" type="range" min="0" max="6" value="2" aria-label="Cutout edge smoothing"></label>
+<label class="control">Zoom<input id="zoom" type="range" min="1" max="4" step=".01" value="1.35" aria-label="Zoom"></label>
+<p class="note">In Move crop mode, drag with one finger or pinch with two fingers to zoom.</p>
+<label class="control">Brightness<input id="brightness" type="range" min="65" max="155" value="100" aria-label="Brightness"></label>
+<label class="control">Contrast<input id="contrast" type="range" min="70" max="135" value="100" aria-label="Contrast"></label>
+<label class="control">Sharpness<input id="sharpness" type="range" min="0" max="100" value="0" aria-label="Sharpness"></label>
+<div class="actions">
+<button id="enhance" class="primary" disabled>Auto enhance</button>
+<button id="light" disabled>Auto lighting</button>
+<button id="reset-enhance" disabled>Reset adjustments</button>
+<label class="check"><input id="guide" type="checkbox"> Framing guide</label>
+</div>
+</section>
+<section aria-labelledby="print-title">
+<h2 id="print-title">Print sheet</h2>
+<div class="fields">
+<label><span id="copies-label">Copies</span> <select id="copies"></select></label>
+<label class="check"><input id="border" type="checkbox" checked> Thin black border</label>
+</div>
+<div class="fields">
+<button id="add" disabled>Add photo to mixed sheet</button>
+<span id="sheet-count" class="note" aria-live="polite">0 / 12 photos</span>
+</div>
+<p id="queue-help" class="note" hidden></p>
+<ul id="queue" class="queue" aria-label="Photos on the mixed sheet"></ul>
+<canvas id="sheet" width="1200" height="1800" aria-label="Four by six inch print preview"></canvas>
+<div class="actions downloads">
+<button id="share" class="primary" disabled>Share PDF to print</button>
+<button id="pdf" disabled>Save PDF</button>
+<button id="jpg" disabled>Save JPG</button>
+</div>
+<p class="note">In your print app, select 4″ × 6″ and Actual size or 100%. Use the PDF for exact photo dimensions.</p>
+</section>
+</div>
+</main>
+<script>
+"use strict";
+const element = id => document.getElementById(id);
+const portrait = element("portrait");
+const sheet = element("sheet");
+const portraitContext = portrait.getContext("2d");
+const sheetContext = sheet.getContext("2d");
+const controls = Object.fromEntries(["auto","blue","status","undo","reset","brush","feather","zoom","brightness","contrast","sharpness","copies","border","share","pdf","jpg","light","enhance","reset-enhance","guide","add"].map(id => [id, element(id)]));
+const modes = [...document.querySelectorAll("[data-mode]")];
+const photo = document.createElement("canvas");
+const mask = document.createElement("canvas");
+const layer = document.createElement("canvas");
+layer.width = portrait.width;
+layer.height = portrait.height;
+const photoContext = photo.getContext("2d");
+const maskContext = mask.getContext("2d",{willReadFrequently:true});
+const layerContext = layer.getContext("2d",{willReadFrequently:true});
+const paperWidth = 1200;
+const photoWidth = 330;
+const photoHeight = 360;
+const previewMask = document.createElement("canvas");
+previewMask.width = photoWidth;
+previewMask.height = photoHeight;
+const previewMaskContext = previewMask.getContext("2d",{willReadFrequently:true});
+const featherRows = new Float32Array(photoWidth * photoHeight);
+const horizontalGap = 52;
+const verticalGap = 48;
+const firstRow = 48;
+const maximumCopies = 12;
+const history = [];
+const queue = [];
+let nextPhotoNumber = 1;
+let hasPhoto = false;
+let maskEdited = false;
+let importing = false;
+let segmenting = false;
+let mode = "pan";
+let offsetX = 0;
+let offsetY = 0;
+const photoPointers = new Map();
+let pinch = null;
+let framePending = false;
+let modelPromise;
+let documentPromise;
+
+for (let count = 1; count <= maximumCopies; count++) controls.copies.add(new Option(count, count));
+controls.copies.value = 3;
+
+function announce(message) {
+  controls.status.textContent = message;
+}
+
+function updateButtons() {
+  [...modes,controls.auto,controls.reset,controls.light,controls.enhance,controls["reset-enhance"]].forEach(button => {
+    button.disabled = !hasPhoto || segmenting || importing;
+  });
+  [controls.share,controls.pdf,controls.jpg].forEach(button => {
+    button.disabled = (!hasPhoto && queue.length === 0) || importing || segmenting;
+  });
+  const remaining = maximumCopies - queuedCopies();
+  controls.add.disabled = !hasPhoto || importing || segmenting || Number(controls.copies.value) > remaining;
+  const help = element("queue-help");
+  if (queue.length) {
+    if (remaining === 0) help.textContent = "This sheet is full. Reduce copies or remove a photo to make room.";
+    else if (Number(controls.copies.value) > remaining) help.textContent = "Select " + remaining + " copies or fewer to add another photo.";
+    else help.textContent = "Choose and edit your next photo, then add it to this sheet.";
+  }
+  controls.undo.disabled = history.length === 0 || segmenting || importing;
+}
+
+function queuedCopies() {
+  return queue.reduce((total,entry) => total + entry.copies,0);
+}
+
+function updateSheetCount() {
+  const count = queue.length ? queuedCopies() : hasPhoto ? Number(controls.copies.value) : 0;
+  const label = count + " / " + maximumCopies + " photos";
+  const counter = element("sheet-count");
+  if (counter.textContent !== label) counter.textContent = label;
+}
+
+function updateQueue() {
+  const list = element("queue");
+  list.replaceChildren();
+  element("queue-help").hidden = queue.length === 0;
+  element("copies-label").textContent = queue.length ? "Copies to add" : "Copies";
+  for (const entry of queue) {
+    const row = document.createElement("li");
+    const thumbnail = document.createElement("canvas");
+    thumbnail.width = 32;
+    thumbnail.height = 35;
+    thumbnail.getContext("2d").drawImage(entry.image,0,0,thumbnail.width,thumbnail.height);
+    const name = document.createElement("span");
+    name.textContent = "Photo " + entry.number;
+    const count = document.createElement("select");
+    count.setAttribute("aria-label","Copies of " + name.textContent);
+    const maximum = maximumCopies - queuedCopies() + entry.copies;
+    for (let i = 1; i <= maximum; i++) count.add(new Option(i,i));
+    count.value = entry.copies;
+    count.addEventListener("change",() => {
+      entry.copies = Number(count.value);
+      updateQueue();
+      list.querySelector('[aria-label="' + count.getAttribute("aria-label") + '"]')?.focus();
+    });
+    const remove = document.createElement("button");
+    remove.textContent = "Remove";
+    remove.setAttribute("aria-label","Remove " + name.textContent);
+    remove.addEventListener("click",() => {
+      queue.splice(queue.indexOf(entry),1);
+      if (!queue.length) nextPhotoNumber = 1;
+      updateQueue();
+      if (!controls.add.disabled) controls.add.focus();
+    });
+    row.append(thumbnail,name,count,remove);
+    list.append(row);
+  }
+  updateButtons();
+  invalidate();
+}
+
+function addToSheet() {
+  const copies = Number(controls.copies.value);
+  if (!hasPhoto || queuedCopies() + copies > maximumCopies) return;
+  render();
+  const snapshot = document.createElement("canvas");
+  snapshot.width = photoWidth;
+  snapshot.height = photoHeight;
+  snapshot.getContext("2d").drawImage(portrait,0,0);
+  queue.push({image:snapshot,copies,number:nextPhotoNumber++});
+  updateQueue();
+  announce("Photo added to the mixed sheet.");
+}
+
+function selectMode(nextMode) {
+  photoPointers.clear();
+  pinch = null;
+  mode = nextMode;
+  modes.forEach(button => button.setAttribute("aria-pressed", button.dataset.mode === mode));
+  portrait.style.cursor = mode === "pan" ? "grab" : "crosshair";
+}
+
+function fillMask() {
+  maskEdited = false;
+  maskContext.globalCompositeOperation = "source-over";
+  maskContext.fillStyle = "#fff";
+  maskContext.fillRect(0,0,mask.width,mask.height);
+}
+
+function rememberMask() {
+  if (history.length >= 6) history.shift();
+  history.push({pixels:maskContext.getImageData(0,0,mask.width,mask.height),edited:maskEdited});
+  updateButtons();
+}
+
+function framing() {
+  const scale = Math.max(photoWidth / photo.width, photoHeight / photo.height) * Number(controls.zoom.value);
+  const width = photo.width * scale;
+  const height = photo.height * scale;
+  const x = Math.max(photoWidth - width,Math.min(0,(photoWidth-width)/2+offsetX));
+  const y = Math.max(photoHeight - height,Math.min(0,(photoHeight-height)/2+offsetY));
+  return {x,y,width,height,scale};
+}
+
+function luminance(pixels,index) {
+  return .2126 * pixels[index] + .7152 * pixels[index+1] + .0722 * pixels[index+2];
+}
+
+function sharpenPixels(image,amount) {
+  const {width,height,data} = image;
+  const levels = new Float32Array(width * height);
+  for (let i = 0; i < levels.length; i++) levels[i] = luminance(data,i * 4);
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const pixel = y * width + x;
+      const adjacent = (levels[pixel-1] + levels[pixel+1] + levels[pixel-width] + levels[pixel+width]) / 4;
+      const detail = levels[pixel] - adjacent;
+      // Ignore small variations and cap the adjustment at strong edges.
+      const correction = Math.sign(detail) * Math.min(24,Math.max(0,Math.abs(detail)-3)) * amount;
+      const index = pixel * 4;
+      data[index] += correction;
+      data[index+1] += correction;
+      data[index+2] += correction;
+    }
+  }
+}
+
+function featherAlpha(image,radius,scratch) {
+  const {width,height,data} = image;
+  const span = radius * 2 + 1;
+
+  // Average the alpha channel at print resolution, extending the crop edges.
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    let sum = 0;
+    for (let x = -radius; x <= radius; x++) sum += data[(row+Math.max(0,Math.min(width-1,x)))*4+3];
+    for (let x = 0; x < width; x++) {
+      scratch[row+x] = sum / span;
+      sum += data[(row+Math.min(width-1,x+radius+1))*4+3] - data[(row+Math.max(0,x-radius))*4+3];
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    let sum = 0;
+    for (let y = -radius; y <= radius; y++) sum += scratch[Math.max(0,Math.min(height-1,y))*width+x];
+    for (let y = 0; y < height; y++) {
+      // Tuck the faintest fringe inward to reduce bleed from the old background.
+      data[(y*width+x)*4+3] = Math.max(0,(sum / span - 12) * 255 / 243);
+      sum += scratch[Math.min(height-1,y+radius+1)*width+x] - scratch[Math.max(0,y-radius)*width+x];
+    }
+  }
+}
+
+function render() {
+  framePending = false;
+  if (hasPhoto) {
+    const {x,y,width,height} = framing();
+    layerContext.clearRect(0,0,photoWidth,photoHeight);
+    layerContext.filter = "brightness(" + controls.brightness.value + "%) contrast(" + controls.contrast.value + "%)";
+    layerContext.drawImage(photo,x,y,width,height);
+    layerContext.filter = "none";
+    const sharpness = Number(controls.sharpness.value);
+    if (sharpness > 0) {
+      const image = layerContext.getImageData(0,0,photoWidth,photoHeight);
+      sharpenPixels(image,sharpness / 100);
+      layerContext.putImageData(image,0,0);
+    }
+    // Apply the mask after sharpening so the replacement background stays flat.
+    layerContext.globalCompositeOperation = "destination-in";
+    const radius = Number(controls.feather.value);
+    if (maskEdited && radius > 0) {
+      previewMaskContext.clearRect(0,0,photoWidth,photoHeight);
+      previewMaskContext.drawImage(mask,x,y,width,height);
+      const pixels = previewMaskContext.getImageData(0,0,photoWidth,photoHeight);
+      featherAlpha(pixels,radius,featherRows);
+      previewMaskContext.putImageData(pixels,0,0);
+      layerContext.drawImage(previewMask,0,0);
+    } else {
+      layerContext.drawImage(mask,x,y,width,height);
+    }
+    layerContext.globalCompositeOperation = "source-over";
+    portraitContext.fillStyle = controls.blue.value;
+    portraitContext.fillRect(0,0,photoWidth,photoHeight);
+    portraitContext.drawImage(layer,0,0);
+  }
+  sheetContext.fillStyle = "#fff";
+  sheetContext.fillRect(0,0,sheet.width,sheet.height);
+  const images = queue.length
+    ? queue.flatMap(entry => Array(entry.copies).fill(entry.image))
+    : Array(Number(controls.copies.value)).fill(hasPhoto ? portrait : null);
+  const columns = Math.min(3,images.length);
+  const left = Math.round((paperWidth - (columns * photoWidth + (columns - 1) * horizontalGap)) / 2);
+  for (const [index,image] of images.entries()) {
+    const x = left + index % 3 * (photoWidth + horizontalGap);
+    const y = firstRow + Math.floor(index / 3) * (photoHeight + verticalGap);
+    if (image) {
+      sheetContext.drawImage(image,x,y);
+      if (controls.border.checked) {
+        sheetContext.lineWidth = 2;
+        sheetContext.strokeStyle = "#121212";
+        sheetContext.strokeRect(x+1,y+1,photoWidth-2,photoHeight-2);
+      }
+    } else {
+      sheetContext.fillStyle = "#eaf0f5";
+      sheetContext.fillRect(x,y,photoWidth,photoHeight);
+    }
+  }
+  updateSheetCount();
+}
+
+function invalidate() {
+  documentPromise = undefined;
+  if (!framePending) {
+    framePending = true;
+    requestAnimationFrame(render);
+  }
+}
+
+async function importPhoto(file) {
+  if (!file || segmenting || importing) return;
+  const url = URL.createObjectURL(file);
+  importing = true;
+  updateButtons();
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(1,1200 / Math.max(image.naturalWidth,image.naturalHeight));
+    photo.width = Math.max(1,Math.round(image.naturalWidth * scale));
+    photo.height = Math.max(1,Math.round(image.naturalHeight * scale));
+    photoContext.drawImage(image,0,0,photo.width,photo.height);
+    mask.width = photo.width;
+    mask.height = photo.height;
+    fillMask();
+    history.length = 0;
+    offsetX = offsetY = 0;
+    controls.zoom.value = 1.35;
+    controls.feather.value = 2;
+    resetTone();
+    hasPhoto = true;
+    selectMode("pan");
+    invalidate();
+    announce("Drag to frame the face. Tap Remove background to apply your selected colour.");
+  } catch {
+    announce("This image could not be opened. Try a JPG or PNG.");
+  } finally {
+    importing = false;
+    URL.revokeObjectURL(url);
+    updateButtons();
+  }
+}
+
+function loadModel() {
+  if (modelPromise) return modelPromise;
+  const base = "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/";
+  modelPromise = new Promise((resolve,reject) => {
+    const script = document.createElement("script");
+    script.crossOrigin = "anonymous";
+    const timeout = setTimeout(() => {
+      script.remove();
+      reject(new Error("Model download timed out"));
+    },12000);
+    script.onload = () => {
+      clearTimeout(timeout);
+      if (!window.SelfieSegmentation) {
+        reject(new Error("Model did not load"));
+        return;
+      }
+      try {
+        const model = new window.SelfieSegmentation({locateFile: file => base + file});
+        model.setOptions({modelSelection:0,selfieMode:false});
+        resolve(model);
+      } catch (error) {
+        reject(error);
+      }
+    };
+    script.onerror = () => {
+      clearTimeout(timeout);
+      script.remove();
+      reject(new Error("Model could not be downloaded"));
+    };
+    script.src = base + "selfie_segmentation.js";
+    document.head.append(script);
+  }).catch(error => {
+    modelPromise = undefined;
+    throw error;
+  });
+  return modelPromise;
+}
+
+function segment(model) {
+  return new Promise((resolve,reject) => {
+    const timeout = setTimeout(() => {
+      modelPromise = undefined;
+      reject(new Error("Segmentation timed out"));
+    },20000);
+    model.onResults(result => {
+      clearTimeout(timeout);
+      resolve(result.segmentationMask);
+    });
+    Promise.resolve().then(() => model.send({image:photo})).catch(error => {
+      clearTimeout(timeout);
+      modelPromise = undefined;
+      reject(error);
+    });
+  });
+}
+
+async function autoBackground() {
+  segmenting = true;
+  updateButtons();
+  announce("Preparing automatic background removal…");
+  try {
+    const model = await loadModel();
+    const result = await segment(model);
+    const map = document.createElement("canvas");
+    map.width = mask.width;
+    map.height = mask.height;
+    const mapContext = map.getContext("2d");
+    mapContext.drawImage(result,0,0,map.width,map.height);
+    const pixels = mapContext.getImageData(0,0,map.width,map.height);
+    let lowestAlpha = 255;
+    for (let i = 3; i < pixels.data.length; i += 4) lowestAlpha = Math.min(lowestAlpha,pixels.data[i]);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const probability = lowestAlpha < 250 ? pixels.data[i+3] : pixels.data[i];
+      pixels.data[i+3] = Math.max(0,Math.min(255,(probability - 94) * 255 / 96));
+    }
+    rememberMask();
+    maskContext.putImageData(pixels,0,0);
+    maskEdited = true;
+    invalidate();
+    announce("New background applied. Adjust Edge smoothing or use the brush to tidy the cutout.");
+  } catch {
+    announce("Automatic removal could not load. Check your connection or use Paint background and Restore photo.");
+  } finally {
+    segmenting = false;
+    updateButtons();
+  }
+}
+
+function resetTone() {
+  controls.brightness.value = controls.contrast.value = 100;
+  controls.sharpness.value = 0;
+}
+
+function measureTone() {
+  const frame = framing();
+  const sample = document.createElement("canvas");
+  sample.width = sample.height = 32;
+  const context = sample.getContext("2d",{willReadFrequently:true});
+  const left = (photoWidth * .36 - frame.x) / frame.scale;
+  const top = (photoHeight * .32 - frame.y) / frame.scale;
+  context.drawImage(photo,left,top,photoWidth * .28 / frame.scale,photoHeight * .28 / frame.scale,0,0,32,32);
+  const pixels = context.getImageData(0,0,32,32).data;
+  const levels = [];
+  for (let i = 0; i < pixels.length; i += 4) {
+    levels.push(luminance(pixels,i));
+  }
+  levels.sort((a,b) => a-b);
+  const typical = levels[Math.floor(levels.length * .68)];
+  const highlight = levels[Math.floor(levels.length * .97)];
+  const gain = Math.max(1,Math.min(1.35,137 / Math.max(1,typical),244 / Math.max(1,highlight)));
+  const spread = levels[Math.floor(levels.length * .85)] - levels[Math.floor(levels.length * .15)];
+  return {gain,spread,highlight};
+}
+
+function autoLighting() {
+  const {gain} = measureTone();
+  controls.brightness.value = Math.round(100 * gain);
+  invalidate();
+  announce(gain > 1.01 ? "Lighting adjusted. Fine-tune with Brightness if needed." : "Lighting looks balanced for the current crop.");
+}
+
+function autoEnhance() {
+  const {gain,spread,highlight} = measureTone();
+  controls.brightness.value = Math.round(100 * gain);
+  controls.contrast.value = spread < 55 && highlight * gain < 225 ? 106 : 100;
+  controls.sharpness.value = 30;
+  invalidate();
+  announce("Auto enhance applied. Fine-tune Brightness, Contrast, or Sharpness below the crop.");
+}
+
+function pointerPoint(event) {
+  const bounds = portrait.getBoundingClientRect();
+  return {x:(event.clientX-bounds.left) * photoWidth / bounds.width,y:(event.clientY-bounds.top) * photoHeight / bounds.height};
+}
+
+function pinchGeometry() {
+  const [first,second] = photoPointers.values();
+  return {
+    x:(first.point.x+second.point.x)/2,
+    y:(first.point.y+second.point.y)/2,
+    distance:Math.max(1,Math.hypot(second.point.x-first.point.x,second.point.y-first.point.y))
+  };
+}
+
+function startPinch() {
+  const center = pinchGeometry();
+  const frame = framing();
+  pinch = {
+    distance:center.distance,
+    zoom:Number(controls.zoom.value),
+    anchorX:(center.x-frame.x)/frame.scale,
+    anchorY:(center.y-frame.y)/frame.scale
+  };
+}
+
+function movePinch() {
+  const center = pinchGeometry();
+  const zoom = controls.zoom;
+  const next = pinch.zoom * center.distance / pinch.distance;
+  zoom.value = Math.min(Number(zoom.max),Math.max(Number(zoom.min),next)).toFixed(2);
+  const frame = framing();
+  // Keep the same point in the source photo under the moving pinch center.
+  offsetX = center.x - pinch.anchorX * frame.scale - (photoWidth-frame.width)/2;
+  offsetY = center.y - pinch.anchorY * frame.scale - (photoHeight-frame.height)/2;
+}
+
+function paint(from,to) {
+  maskEdited = true;
+  const {x,y,scale} = framing();
+  const radius = Number(controls.brush.value) / (2 * scale);
+  maskContext.save();
+  maskContext.globalCompositeOperation = mode === "erase" ? "destination-out" : "source-over";
+  maskContext.strokeStyle = maskContext.fillStyle = "#fff";
+  maskContext.lineWidth = radius * 2;
+  maskContext.lineCap = "round";
+  const startX = (from.x-x)/scale;
+  const startY = (from.y-y)/scale;
+  const endX = (to.x-x)/scale;
+  const endY = (to.y-y)/scale;
+  maskContext.beginPath();
+  if (from === to) {
+    maskContext.arc(startX,startY,radius,0,Math.PI*2);
+    maskContext.fill();
+  } else {
+    maskContext.moveTo(startX,startY);
+    maskContext.lineTo(endX,endY);
+    maskContext.stroke();
+  }
+  maskContext.restore();
+}
+
+portrait.addEventListener("pointerdown",event => {
+  if (!hasPhoto || importing || segmenting || event.button !== 0) return;
+  if (photoPointers.size) {
+    const [first] = photoPointers.values();
+    if (photoPointers.size !== 1 || mode !== "pan" || first.type !== "touch" || event.pointerType !== "touch") return;
+  }
+  const point = pointerPoint(event);
+  photoPointers.set(event.pointerId,{point,type:event.pointerType});
+  portrait.setPointerCapture(event.pointerId);
+  if (photoPointers.size === 2) startPinch();
+  else if (mode !== "pan") {
+    rememberMask();
+    paint(point,point);
+    invalidate();
+  }
+});
+portrait.addEventListener("pointermove",event => {
+  const pointer = photoPointers.get(event.pointerId);
+  if (!pointer || importing || segmenting) return;
+  const point = pointerPoint(event);
+  const previous = pointer.point;
+  pointer.point = point;
+  if (pinch) {
+    movePinch();
+  } else if (mode === "pan") {
+    const frame = framing();
+    offsetX = frame.x - (photoWidth-frame.width)/2 + point.x-previous.x;
+    offsetY = frame.y - (photoHeight-frame.height)/2 + point.y-previous.y;
+  } else {
+    paint(previous,point);
+  }
+  invalidate();
+});
+for (const name of ["pointerup","pointercancel","lostpointercapture"]) {
+  portrait.addEventListener(name,event => {
+    if (photoPointers.delete(event.pointerId)) pinch = null;
+  });
+}
+
+function jpegBlob() {
+  render();
+  return new Promise((resolve,reject) => {
+    sheet.toBlob(blob => blob ? resolve(blob) : reject(new Error("JPG export failed")),"image/jpeg",.96);
+  });
+}
+
+async function printJpeg() {
+  const bytes = new Uint8Array(await (await jpegBlob()).arrayBuffer());
+  // Store 300 DPI in the JFIF density record when the browser emits it.
+  if (bytes[2] === 255 && bytes[3] === 224 && String.fromCharCode(...bytes.subarray(6,11)) === "JFIF\0") {
+    bytes.set([1,1,44,1,44],13);
+  }
+  return new Blob([bytes],{type:"image/jpeg"});
+}
+
+function buildPdf(jpeg) {
+  const encoder = new TextEncoder();
+  const parts = [];
+  const offsets = [0];
+  let length = 0;
+  const add = value => {
+    const bytes = typeof value === "string" ? encoder.encode(value) : value;
+    parts.push(bytes);
+    length += bytes.length;
+  };
+  const object = (number,...sections) => {
+    offsets[number] = length;
+    add(number + " 0 obj\n");
+    sections.forEach(add);
+    add("\nendobj\n");
+  };
+  const drawImage = "q 288 0 0 432 0 0 cm /PhotoSheet Do Q\n";
+  add("%PDF-1.4\n");
+  object(1,"<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>");
+  object(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  object(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 288 432] /Resources << /XObject << /PhotoSheet 4 0 R >> >> /Contents 5 0 R >>");
+  object(4,"<< /Type /XObject /Subtype /Image /Width 1200 /Height 1800 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpeg.length + " >>\nstream\n",jpeg,"\nendstream");
+  object(5,"<< /Length " + drawImage.length + " >>\nstream\n" + drawImage + "endstream");
+  const xref = length;
+  add("xref\n0 6\n0000000000 65535 f \n");
+  offsets.slice(1).forEach(offset => add(String(offset).padStart(10,"0") + " 00000 n \n"));
+  add("trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n" + xref + "\n%%EOF\n");
+  return new File(parts,"passport-photos-4x6.pdf",{type:"application/pdf"});
+}
+
+function getPdf() {
+  if (!documentPromise) {
+    documentPromise = jpegBlob().then(blob => blob.arrayBuffer()).then(bytes => buildPdf(new Uint8Array(bytes))).catch(error => {
+      documentPromise = undefined;
+      throw error;
+    });
+  }
+  return documentPromise;
+}
+
+function save(file,name = file.name) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+}
+
+async function exportSheet(kind) {
+  try {
+    if (kind === "jpg") {
+      save(await printJpeg(),"passport-photos-4x6.jpg");
+      return;
+    }
+    const file = await getPdf();
+    if (kind === "share" && navigator.canShare?.({files:[file]})) {
+      try {
+        await navigator.share({files:[file]});
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
+    }
+    save(file);
+    if (kind === "share") announce("PDF saved. Open NokoPrint and select passport-photos-4x6.pdf.");
+  } catch {
+    announce("The sheet could not be exported. Try again.");
+  }
+}
+
+for (const id of ["camera","upload"]) {
+  element(id).addEventListener("change",event => {
+    importPhoto(event.target.files[0]);
+    event.target.value = "";
+  });
+}
+for (const id of ["blue","zoom","brightness","contrast","sharpness","feather","copies","border"]) controls[id].addEventListener("input",invalidate);
+controls.copies.addEventListener("input",updateButtons);
+const preset = element("background-preset");
+preset.addEventListener("change",() => {
+  if (preset.value === "custom") {
+    controls.blue.focus();
+    return;
+  }
+  controls.blue.value = preset.value;
+  invalidate();
+});
+controls.blue.addEventListener("input",() => { preset.value = "custom"; });
+controls.guide.addEventListener("change",() => { element("guide-overlay").hidden = !controls.guide.checked; });
+controls.light.addEventListener("click",autoLighting);
+controls.enhance.addEventListener("click",autoEnhance);
+controls["reset-enhance"].addEventListener("click",() => {
+  resetTone();
+  invalidate();
+  announce("Brightness, Contrast, and Sharpness reset.");
+});
+controls.add.addEventListener("click",addToSheet);
+modes.forEach(button => button.addEventListener("click",() => selectMode(button.dataset.mode)));
+controls.auto.addEventListener("click",autoBackground);
+controls.undo.addEventListener("click",() => {
+  if (!history.length) return;
+  const {pixels,edited} = history.pop();
+  maskContext.putImageData(pixels,0,0);
+  maskEdited = edited;
+  updateButtons();
+  invalidate();
+});
+controls.reset.addEventListener("click",() => {
+  rememberMask();
+  fillMask();
+  invalidate();
+  announce("Original background restored.");
+});
+for (const kind of ["share","pdf","jpg"]) controls[kind].addEventListener("click",() => exportSheet(kind));
+render();
+</script>
+</html>

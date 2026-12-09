@@ -679,16 +679,24 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
           </p>
         </div>
         {enabledTools.includes('image') && (
-          <a
-            href={`${import.meta.env.BASE_URL}a4-photo-print.html`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="A4 Photo Print (opens in a new tab)"
-            className={secondaryBtn}
-          >
-            <Printer className="w-4 h-4" aria-hidden="true" />
-            A4 Photo Print
-          </a>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { file: 'a4-photo-print.html', label: 'A4 Photo Print' },
+              { file: 'passport-photo-print.html', label: 'Passport Photo Print' },
+            ].map(({ file, label }) => (
+              <a
+                key={file}
+                href={`${import.meta.env.BASE_URL}${file}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${label} (opens in a new tab)`}
+                className={secondaryBtn}
+              >
+                <Printer className="w-4 h-4" aria-hidden="true" />
+                {label}
+              </a>
+            ))}
+          </div>
         )}
       </div>
 
