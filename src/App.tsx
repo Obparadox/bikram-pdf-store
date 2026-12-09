@@ -71,6 +71,7 @@ import { PriceTierCollections } from './components/homepage/PriceTierCollections
 import { FreeStudyMaterialsSection } from './components/homepage/FreeStudyMaterialsSection';
 import { BrowseByCategorySection } from './components/homepage/BrowseByCategorySection';
 import { SmartToolsSection } from './components/tools/SmartToolsSection';
+import { getEnabledSmartTools } from './utils/siteFeatures';
 import type { ManagerTab } from './components/OwnerManagerPanel';
 import { BookModal } from './components/BookModal';
 import { PdfPreviewModal } from './components/PdfPreviewModal';
@@ -163,6 +164,8 @@ export default function App() {
     moderateReview,
     deleteReview,
     submitCspEnquiry,
+    siteFeatures,
+    saveSiteFeatures,
     updateCspEnquiry,
     deleteCspEnquiry,
     refreshAdminOverview,
@@ -557,6 +560,8 @@ export default function App() {
     if (activeNavCategoryId !== 'for-you' && activeNavCategoryId !== 'all-books') count += 1;
     return count;
   }, [pricePreset, minRating, onlyWithSample, activeNavCategoryId]);
+
+  const enabledSmartTools = getEnabledSmartTools(siteFeatures);
 
   const scrollToElement = (elementId: string) => {
     window.setTimeout(() => {
@@ -1110,6 +1115,8 @@ export default function App() {
   return (
     <div id="top" className="text-slate-900 dark:text-slate-100 min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-slate-950 transition-colors">
       <Navbar
+        showCspLink={siteFeatures.cspServices}
+        showSmartToolsLink={enabledSmartTools.length > 0}
         categories={categories}
         categoryCounts={categoryCounts}
         activeCategory={activeCategory}
@@ -1203,10 +1210,12 @@ export default function App() {
         )}
 
         {/* Dual Side-by-Side Desktop / Single Swipeable Mobile Promotional Banner Carousel */}
-        <PromoBannerCarousel
-          banners={activeHomepageBanners}
-          onActivateDestination={handleActivateBannerDestination}
-        />
+        {siteFeatures.promoBanners && (
+          <PromoBannerCarousel
+            banners={activeHomepageBanners}
+            onActivateDestination={handleActivateBannerDestination}
+          />
+        )}
 
         {/* Owner Management Panel (Visible only to authenticated Admin, lazy-loaded) */}
         {isAdmin && isManagerOpen && (
@@ -1253,6 +1262,8 @@ export default function App() {
               onMigrateLegacyAssets={migrateLegacyBookAssets}
               onSeedCatalog={seedDefaultBooks}
               onSavePaymentSettings={savePaymentSettings}
+              siteFeatures={siteFeatures}
+              onSaveSiteFeatures={saveSiteFeatures}
               onSavePromoCode={savePromoCode}
               onDeletePromoCode={deletePromoCode}
               onSeedPromoCodes={seedDefaultPromoCodes}
@@ -1359,46 +1370,50 @@ export default function App() {
         )}
 
         {/* Three Price-Based Collections (Strictly Paid Real Price Matching: ₹9, ₹29, ₹49) */}
-        <PriceTierCollections
-          collections={priceTierCollections}
-          paymentSettings={paymentSettings}
-          wishlistIds={wishlistIds}
-          reviewStatsByBookId={reviewStatsByBookId}
-          downloadingFreeBookId={downloadingFreeBookId}
-          onToggleWish={handleToggleWish}
-          onPreviewBook={handleOpenBookPreview}
-          onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
-          onDownloadFreePdf={(b) => {
-            void handleDownloadFreePdf(b);
-          }}
-          onBuyNow={handleBuySingleBook}
-          onViewAllTier={handleSelectPriceTierFilter}
-          onBrowseAllBooks={() => {
-            resetCatalogFilters();
-            scrollToElement('catalogSection');
-          }}
-        />
+        {siteFeatures.priceTiers && (
+          <PriceTierCollections
+            collections={priceTierCollections}
+            paymentSettings={paymentSettings}
+            wishlistIds={wishlistIds}
+            reviewStatsByBookId={reviewStatsByBookId}
+            downloadingFreeBookId={downloadingFreeBookId}
+            onToggleWish={handleToggleWish}
+            onPreviewBook={handleOpenBookPreview}
+            onOpenPdfPreview={(b) => setPdfPreviewModalBook(b)}
+            onDownloadFreePdf={(b) => {
+              void handleDownloadFreePdf(b);
+            }}
+            onBuyNow={handleBuySingleBook}
+            onViewAllTier={handleSelectPriceTierFilter}
+            onBrowseAllBooks={() => {
+              resetCatalogFilters();
+              scrollToElement('catalogSection');
+            }}
+          />
+        )}
 
         {/* Free Study Materials Section & Dedicated Free PDFs Collection */}
-        <FreeStudyMaterialsSection
-          freeBooks={freeBooks}
-          isCollectionView={activeNavCategoryId === 'free-pdfs'}
-          downloadingBookId={downloadingFreeBookId}
-          onDownloadFreePdf={(b) => {
-            void handleDownloadFreePdf(b);
-          }}
-          onOpenDetails={(b) => handleOpenBookPreview(b.id)}
-          onViewAllFreePdfs={() => {
-            setActiveNavCategoryId('free-pdfs');
-            setActiveCategory('All');
-            setPricePreset('all');
-            scrollToElement('freeStudyMaterialsSection');
-          }}
-          onExitCollectionView={() => {
-            setActiveNavCategoryId('all-books');
-            scrollToElement('catalogSection');
-          }}
-        />
+        {siteFeatures.freeStudyMaterials && (
+          <FreeStudyMaterialsSection
+            freeBooks={freeBooks}
+            isCollectionView={activeNavCategoryId === 'free-pdfs'}
+            downloadingBookId={downloadingFreeBookId}
+            onDownloadFreePdf={(b) => {
+              void handleDownloadFreePdf(b);
+            }}
+            onOpenDetails={(b) => handleOpenBookPreview(b.id)}
+            onViewAllFreePdfs={() => {
+              setActiveNavCategoryId('free-pdfs');
+              setActiveCategory('All');
+              setPricePreset('all');
+              scrollToElement('freeStudyMaterialsSection');
+            }}
+            onExitCollectionView={() => {
+              setActiveNavCategoryId('all-books');
+              scrollToElement('catalogSection');
+            }}
+          />
+        )}
 
         {/* Curated Homepage Shelves */}
         {popularBooks.length > 0 && (
@@ -1528,10 +1543,12 @@ export default function App() {
         )}
 
         {/* Browse by Category Grid (anchored as #popularCategories for existing header navigation) */}
-        <BrowseByCategorySection
-          cards={browseCategoryCards}
-          onSelectCategoryCard={handleSelectCategoryCard}
-        />
+        {siteFeatures.browseCategories && (
+          <BrowseByCategorySection
+            cards={browseCategoryCards}
+            onSelectCategoryCard={handleSelectCategoryCard}
+          />
+        )}
 
         {/* Cross-Device Recently Viewed Shelf (when available) */}
         {recentlyViewedBooks.length > 0 && (
@@ -1951,141 +1968,145 @@ export default function App() {
         </section>
 
         {/* Digital, Printing & Banking CSP Services Section */}
-        <section
-          id="servicesSection"
-          className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors"
-        >
-          <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">
-                Digital, PVC Printing &amp; Banking CSP Services
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Shop No 0054, Purkait Bhavan, Gumki &middot; Call or WhatsApp {STORE_INFO.phoneDisplay}
-              </p>
+        {siteFeatures.cspServices && (
+          <section
+            id="servicesSection"
+            className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors"
+          >
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">
+                  Digital, PVC Printing &amp; Banking CSP Services
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Shop No 0054, Purkait Bhavan, Gumki &middot; Call or WhatsApp {STORE_INFO.phoneDisplay}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{STORE_INFO.certification}</span>
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{STORE_INFO.certification}</span>
-            </span>
-          </div>
 
-          <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {STORE_SERVICES.map((svc) => {
-              const waText = encodeURIComponent(
-                `Hello Bikram, I would like to enquire about: ${svc.title}`
-              );
-              const waNum = formatWhatsappNumber(paymentSettings.whatsappNumber);
-              return (
-                <article
-                  key={svc.id}
-                  className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all bg-slate-50/40 dark:bg-slate-800/50"
-                >
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="font-semibold text-indigo-800 dark:text-indigo-300">{svc.provider}</span>
-                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
-                        &middot;
-                      </span>
-                      <span className="font-medium text-emerald-700 dark:text-emerald-400">{svc.categoryNote}</span>
+            <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {STORE_SERVICES.map((svc) => {
+                const waText = encodeURIComponent(
+                  `Hello Bikram, I would like to enquire about: ${svc.title}`
+                );
+                const waNum = formatWhatsappNumber(paymentSettings.whatsappNumber);
+                return (
+                  <article
+                    key={svc.id}
+                    className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all bg-slate-50/40 dark:bg-slate-800/50"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="font-semibold text-indigo-800 dark:text-indigo-300">{svc.provider}</span>
+                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+                          &middot;
+                        </span>
+                        <span className="font-medium text-emerald-700 dark:text-emerald-400">{svc.categoryNote}</span>
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">{svc.title}</h3>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{svc.description}</p>
                     </div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">{svc.title}</h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{svc.description}</p>
-                  </div>
 
-                  <div className="space-y-2 pt-1">
-                    <div className="grid grid-cols-2 gap-2">
-                      <a
-                        href={STORE_INFO.phoneHref}
-                        className="min-h-[40px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                    <div className="space-y-2 pt-1">
+                      <div className="grid grid-cols-2 gap-2">
+                        <a
+                          href={STORE_INFO.phoneHref}
+                          className="min-h-[40px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Call Shop</span>
+                        </a>
+                        <a
+                          href={`https://wa.me/${waNum}?text=${waText}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[40px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition-colors"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>WhatsApp</span>
+                        </a>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEnquiryModal(svc.id)}
+                        className="w-full min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold bg-[#1e1b4b] dark:bg-indigo-600 hover:bg-[#312e81] dark:hover:bg-indigo-500 text-white transition-colors"
                       >
-                        <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Call Shop</span>
-                      </a>
-                      <a
-                        href={`https://wa.me/${waNum}?text=${waText}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-[40px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition-colors"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>WhatsApp</span>
-                      </a>
+                        <Headset className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Enquire Online</span>
+                      </button>
                     </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="px-5 sm:px-6 pb-5">
+              {enabledSmartTools.length > 0 && (
+              <a
+                href="#smartToolsSection"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/40 px-4 py-3 text-xs hover:bg-indigo-100/70 dark:hover:bg-indigo-950/70 transition-colors"
+              >
+                <span className="font-semibold text-indigo-900 dark:text-indigo-200">
+                  Free Smart Tools: photo &amp; signature resizer, PDF merge, age calculator and document checklist
+                </span>
+                <span className="font-bold text-indigo-700 dark:text-indigo-300">Open tools &rarr;</span>
+              </a>
+              )}
+            </div>
+
+            {user && !isAdmin && cspEnquiries.length > 0 && (
+              <div className="px-5 sm:px-6 pb-5 pt-1">
+                <div className="border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      Your Recent CSP Service Requests ({cspEnquiries.length})
+                    </span>
                     <button
                       type="button"
-                      onClick={() => handleOpenEnquiryModal(svc.id)}
-                      className="w-full min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold bg-[#1e1b4b] dark:bg-indigo-600 hover:bg-[#312e81] dark:hover:bg-indigo-500 text-white transition-colors"
+                      onClick={() => {
+                        setOrdersModalInitialTab('alerts');
+                        setIsOrdersOpen(true);
+                      }}
+                      className="font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
                     >
-                      <Headset className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Enquire Online</span>
+                      View all in Customer Hub
                     </button>
                   </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="px-5 sm:px-6 pb-5">
-            <a
-              href="#smartToolsSection"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/40 px-4 py-3 text-xs hover:bg-indigo-100/70 dark:hover:bg-indigo-950/70 transition-colors"
-            >
-              <span className="font-semibold text-indigo-900 dark:text-indigo-200">
-                Free Smart Tools: photo &amp; signature resizer, PDF merge, age calculator and document checklist
-              </span>
-              <span className="font-bold text-indigo-700 dark:text-indigo-300">Open tools &rarr;</span>
-            </a>
-          </div>
-
-          {user && !isAdmin && cspEnquiries.length > 0 && (
-            <div className="px-5 sm:px-6 pb-5 pt-1">
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-slate-900 dark:text-white">
-                    Your Recent CSP Service Requests ({cspEnquiries.length})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOrdersModalInitialTab('alerts');
-                      setIsOrdersOpen(true);
-                    }}
-                    className="font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
-                  >
-                    View all in Customer Hub
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  {cspEnquiries.slice(0, 4).map((enq) => (
-                    <div
-                      key={enq.enquiryId}
-                      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2.5 text-xs space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
-                          {enq.serviceTitle}
-                        </span>
-                        <span className="font-semibold text-indigo-700 dark:text-indigo-300 uppercase text-[10px] shrink-0">
-                          {enq.status.replace('_', ' ')}
-                        </span>
-                      </div>
-                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">{enq.enquiryId}</div>
-                      {enq.adminNote && (
-                        <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
-                          Desk Update: {enq.adminNote}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {cspEnquiries.slice(0, 4).map((enq) => (
+                      <div
+                        key={enq.enquiryId}
+                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2.5 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            {enq.serviceTitle}
+                          </span>
+                          <span className="font-semibold text-indigo-700 dark:text-indigo-300 uppercase text-[10px] shrink-0">
+                            {enq.status.replace('_', ' ')}
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  ))}
+                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">{enq.enquiryId}</div>
+                        {enq.adminNote && (
+                          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+                            Desk Update: {enq.adminNote}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </section>
+            )}
+          </section>
+        )}
 
         {/* Smart Tools Section */}
-        <SmartToolsSection />
+        <SmartToolsSection enabledTools={enabledSmartTools} />
       </main>
 
       {/* Editorial Navy Footer with Newsletter Release Alerts */}

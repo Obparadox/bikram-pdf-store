@@ -643,8 +643,23 @@ const ChecklistTool: React.FC = () => {
 
 /* ------------------------------- Section -------------------------------- */
 
-export const SmartToolsSection: React.FC = () => {
-  const [tab, setTab] = useState<ToolTab>('image');
+interface SmartToolsSectionProps {
+  /** Tools the admin has switched on. Empty list hides the whole section. */
+  enabledTools?: ToolTab[];
+}
+
+export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
+  enabledTools = ['image', 'pdf', 'age', 'checklist'],
+}) => {
+  const visibleTabs = TABS.filter((t) => enabledTools.includes(t.id));
+  const [selectedTab, setSelectedTab] = useState<ToolTab>('image');
+  // If the selected tool was just switched off, fall back to the first tool that is still on.
+  const tab: ToolTab = visibleTabs.some((t) => t.id === selectedTab)
+    ? selectedTab
+    : (visibleTabs[0]?.id ?? 'image');
+  const setTab = setSelectedTab;
+
+  if (visibleTabs.length === 0) return null;
 
   return (
     <section
@@ -664,7 +679,7 @@ export const SmartToolsSection: React.FC = () => {
 
       <div className="px-5 sm:px-6 pt-4">
         <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Smart tools">
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.id}
               type="button"

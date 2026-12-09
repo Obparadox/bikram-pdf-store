@@ -6,7 +6,8 @@
    - Public visitors may only query published books (`isPublished == true`).
    - Private full-book PDF URLs and Firebase Storage object paths (`private_pdfs/{bookId}/{file}`) reside in `/book_assets/{bookId}` which is **strictly unreadable and unwritable** by customers or anonymous visitors.
 2. **Payment Config Integrity (`/store_config/payment`)**:
-   - Only the singleton document ID `payment` may exist under `/store_config`. Non-admins cannot mutate UPI IDs, PayU fallback URLs, or WhatsApp delivery numbers.
+   - Only the singleton document IDs `payment` and `features` may exist under `/store_config`. Non-admins cannot mutate UPI IDs, PayU fallback URLs, or WhatsApp delivery numbers.
+   - `/store_config/features` holds boolean on/off switches for homepage sections and Smart Tools. It is publicly readable, writable only by admins, accepts only the known boolean keys, and cannot be deleted.
 3. **Order Ownership, Server Payment Verification & State Machine (`/orders/{orderId}`, `/payment_transactions/{txId}`, `/download_logs/{logId}`)**:
    - Every client-submitted order must be created by a verified user with `userId == request.auth.uid`, `status == 'pending_verification'`, `pdfDeliveryLink == ''`, `adminNote == ''`, and cannot forge `paymentStatus: 'verified'`, `gatewayTxnId`, or `paymentVerifiedAt`.
    - `orderId` must match the document ID and follow `^BP-[0-9]{6}$`. Items list is bounded (`1 <= items.size() <= 20`).

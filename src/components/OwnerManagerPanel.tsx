@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Star,
   Tag,
   Upload,
@@ -105,6 +106,8 @@ import {
 } from './admin/AdminAudienceSection';
 import { AdminBannerManagerSection } from './admin/AdminBannerManagerSection';
 import { AdminPaymentControlsSection } from './admin/AdminPaymentControlsSection';
+import { AdminSiteSectionsSection } from './admin/AdminSiteSectionsSection';
+import type { SiteFeatureSettings } from '../utils/siteFeatures';
 
 export type AdminSectionId =
   | 'overview'
@@ -121,6 +124,7 @@ export type AdminSectionId =
   | 'subscribers'
   | 'enquiries'
   | 'payment-controls'
+  | 'site-sections'
   | 'settings';
 
 export type ManagerTab = AdminSectionId | 'payments';
@@ -155,6 +159,8 @@ interface OwnerManagerPanelProps {
   onMigrateLegacyAssets?: () => Promise<{ migratedCount: number; skippedCount: number }>;
   onSeedCatalog: () => Promise<number>;
   onSavePaymentSettings: (settings: PaymentSettings) => Promise<void>;
+  siteFeatures: SiteFeatureSettings;
+  onSaveSiteFeatures: (features: SiteFeatureSettings) => Promise<void>;
   onSavePromoCode: (promo: PromoCodeRecord, isEdit: boolean) => Promise<void>;
   onDeletePromoCode: (code: string) => Promise<void>;
   onSeedPromoCodes: () => Promise<number>;
@@ -246,6 +252,8 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
   onMigrateLegacyAssets,
   onSeedCatalog,
   onSavePaymentSettings,
+  siteFeatures,
+  onSaveSiteFeatures,
   onSavePromoCode,
   onDeletePromoCode,
   onSeedPromoCodes,
@@ -1283,6 +1291,15 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
         description:
           'Toggle global Buy Now & WhatsApp Booking switches, customize the pre-filled WhatsApp template, and configure product-level overrides.',
         icon: <CreditCard className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      },
+      {
+        id: 'site-sections',
+        group: 'Configuration',
+        label: 'Site Sections',
+        title: 'Site Sections On / Off',
+        description:
+          'Switch homepage sections and Smart Tools (such as the Document Checklist) on or off without changing any code.',
+        icon: <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />,
       },
       {
         id: 'settings',
@@ -2625,6 +2642,15 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
               onSavePaymentSettings={onSavePaymentSettings}
               onSaveBook={onSaveBook}
               onNotify={(msg) => onNotify(msg)}
+            />
+          )}
+
+          {/* 12C. Site Sections On / Off */}
+          {activeTab === 'site-sections' && (
+            <AdminSiteSectionsSection
+              siteFeatures={siteFeatures}
+              onSaveSiteFeatures={onSaveSiteFeatures}
+              onNotify={onNotify}
             />
           )}
 

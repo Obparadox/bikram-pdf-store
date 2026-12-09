@@ -19,6 +19,8 @@ import {
 import { User } from 'firebase/auth';
 
 interface NavbarProps {
+  showCspLink?: boolean;
+  showSmartToolsLink?: boolean;
   categories: string[];
   categoryCounts: Record<string, number>;
   activeCategory: string;
@@ -47,6 +49,8 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
+  showCspLink = true,
+  showSmartToolsLink = true,
   categories,
   categoryCounts,
   activeCategory,
@@ -107,14 +111,22 @@ export const Navbar: React.FC<NavbarProps> = ({
               Popular Subjects
             </a>
             <span>·</span>
-            <a href="#servicesSection" className="hover:text-white transition-colors">
-              CSP Services
-            </a>
-            <span>·</span>
-            <a href="#smartToolsSection" className="hover:text-white transition-colors">
-              Smart Tools
-            </a>
-            <span>·</span>
+            {showCspLink && (
+              <>
+                <a href="#servicesSection" className="hover:text-white transition-colors">
+                  CSP Services
+                </a>
+                <span>·</span>
+              </>
+            )}
+            {showSmartToolsLink && (
+              <>
+                <a href="#smartToolsSection" className="hover:text-white transition-colors">
+                  Smart Tools
+                </a>
+                <span>·</span>
+              </>
+            )}
             <button
               type="button"
               onClick={onOpenDownloads || onOpenOrders}
@@ -164,18 +176,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               Subjects
             </a>
-            <a
-              href="#servicesSection"
-              className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
-            >
-              CSP Services
-            </a>
-            <a
-              href="#smartToolsSection"
-              className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
-            >
-              Smart Tools
-            </a>
+            {showCspLink && (
+              <a
+                href="#servicesSection"
+                className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
+              >
+                CSP Services
+              </a>
+            )}
+            {showSmartToolsLink && (
+              <a
+                href="#smartToolsSection"
+                className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
+              >
+                Smart Tools
+              </a>
+            )}
           </nav>
 
           {/* Search Bar (Desktop & Tablet) */}

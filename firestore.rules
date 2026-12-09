@@ -397,6 +397,29 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidFeatureConfig(data) {
+      return data.keys().hasAll(['updatedBy', 'updatedAt'])
+        && data.keys().hasOnly([
+          'promoBanners', 'priceTiers', 'freeStudyMaterials', 'browseCategories', 'cspServices', 'smartTools', 'smartToolImage', 'smartToolPdf', 'smartToolAge', 'smartToolChecklist',
+          'updatedBy', 'updatedAt'
+        ])
+        && (!('promoBanners' in data) || data.promoBanners is bool)
+        && (!('priceTiers' in data) || data.priceTiers is bool)
+        && (!('freeStudyMaterials' in data) || data.freeStudyMaterials is bool)
+        && (!('browseCategories' in data) || data.browseCategories is bool)
+        && (!('cspServices' in data) || data.cspServices is bool)
+        && (!('smartTools' in data) || data.smartTools is bool)
+        && (!('smartToolImage' in data) || data.smartToolImage is bool)
+        && (!('smartToolPdf' in data) || data.smartToolPdf is bool)
+        && (!('smartToolAge' in data) || data.smartToolAge is bool)
+        && (!('smartToolChecklist' in data) || data.smartToolChecklist is bool)
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 2
+        && data.updatedBy.size() <= 128
+        && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedAt is timestamp;
+    }
+
     function isValidPaymentConfig(data) {
       return data.keys().hasAll([
           'upiId', 'merchantName', 'defaultPayuUrl', 'whatsappNumber', 'updatedBy', 'updatedAt'
@@ -936,7 +959,11 @@ service cloud.firestore {
 
     // Public Storefront Payment Settings (singleton document ID: payment)
     match /store_config/{configId} {
-      allow get: if isValidId(configId) && configId == 'payment' && (resource == null || existing().merchantName is string);
+      allow get: if isValidId(configId)
+        && (
+          (configId == 'payment' && (resource == null || existing().merchantName is string))
+          || (configId == 'features' && (resource == null || existing().updatedBy is string))
+        );
       allow list: if false;
       allow create: if isValidId(configId)
         && configId == 'payment'
@@ -954,6 +981,24 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'upiId', 'merchantName', 'defaultPayuUrl', 'whatsappNumber',
           'buyNowEnabled', 'whatsappBookingEnabled', 'whatsappBusinessNumber', 'defaultWhatsappMessage',
+          'updatedBy', 'updatedAt'
+        ]);
+      // Admin on/off switches for homepage sections and Smart Tools (singleton document ID: features)
+      allow create: if isValidId(configId)
+        && configId == 'features'
+        && isAdmin()
+        && isValidFeatureConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId)
+        && resource != null
+        && configId == 'features'
+        && isAdmin()
+        && isValidFeatureConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'promoBanners', 'priceTiers', 'freeStudyMaterials', 'browseCategories', 'cspServices', 'smartTools', 'smartToolImage', 'smartToolPdf', 'smartToolAge', 'smartToolChecklist',
           'updatedBy', 'updatedAt'
         ]);
       allow delete: if false;

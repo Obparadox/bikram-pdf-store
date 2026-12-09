@@ -62,6 +62,12 @@ import {
   sanitizeBookForPublicCache,
 } from '../data/storeData';
 import {
+  DEFAULT_SITE_FEATURES,
+  SITE_FEATURE_KEYS,
+  SiteFeatureSettings,
+  normalizeSiteFeatures,
+} from '../utils/siteFeatures';
+import {
   DEFAULT_WHATSAPP_BOOKING_TEMPLATE,
   resolveBookAccessType,
   resolveEffectivePaymentOptions,
@@ -89,6 +95,7 @@ interface FirebaseContextValue {
   bookAssets: Record<string, BookAssetRecord>;
   adminMembers: AdminMemberRecord[];
   paymentSettings: PaymentSettings;
+  siteFeatures: SiteFeatureSettings;
   orders: OrderRecord[];
   paymentEvents: PaymentEventRecord[];
   paymentTransactions: PaymentTransactionRecord[];
@@ -153,6 +160,7 @@ interface FirebaseContextValue {
     book: BookItem
   ) => Promise<{ downloadUrl: string; fileName: string; remainingInWindow?: number }>;
   savePaymentSettings: (settings: PaymentSettings) => Promise<void>;
+  saveSiteFeatures: (features: SiteFeatureSettings) => Promise<void>;
   createOrder: (
     order: OrderRecord & { checkoutMode?: 'hosted_payu' | 'standard' }
   ) => Promise<OrderRecord>;
@@ -270,6 +278,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   });
   const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
+  const [siteFeatures, setSiteFeatures] = useState<SiteFeatureSettings>(DEFAULT_SITE_FEATURES);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [paymentEvents, setPaymentEvents] = useState<PaymentEventRecord[]>([]);
   const [paymentTransactions, setPaymentTransactions] = useState<PaymentTransactionRecord[]>([]);
@@ -883,6 +892,22 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       (err) => reportListenerError(err, OperationType.GET, configPath)
     );
 
+    return () => unsubscribe();
+  }, []);
+
+  // Listen to admin on/off switches for homepage sections and Smart Tools.
+  // If this cannot be read (offline, or rules not published yet), every section stays visible.
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      doc(db, 'store_config', 'features'),
+      (snap) => {
+        setSiteFeatures(snap.exists() ? normalizeSiteFeatures(snap.data()) : DEFAULT_SITE_FEATURES);
+      },
+      (err) => {
+        console.warn('Site section switches could not be loaded; showing all sections.', err);
+        setSiteFeatures(DEFAULT_SITE_FEATURES);
+      }
+    );
     return () => unsubscribe();
   }, []);
 
@@ -2551,6 +2576,26 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  const saveSiteFeatures = async (features: SiteFeatureSettings) => {
+    if (!user || !user.emailVerified) {
+      throw new Error('Please sign in with an admin account.');
+    }
+    const clean: Record<string, boolean> = {};
+    for (const key of SITE_FEATURE_KEYS) {
+      clean[key] = features[key] !== false;
+    }
+    const configPath = 'store_config/features';
+    try {
+      await setDoc(doc(db, 'store_config', 'features'), {
+        ...clean,
+        updatedBy: user.uid,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, configPath);
+    }
+  };
+
   const requestProtectedDownloadUrl = async (
     orderId: string,
     bookId?: string
@@ -3361,6 +3406,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         bookAssets,
         adminMembers,
         paymentSettings,
+        siteFeatures,
         orders,
         paymentEvents,
         paymentTransactions,
@@ -3410,6 +3456,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         requestProtectedDownloadUrl,
         requestFreeBookDownload,
         savePaymentSettings,
+        saveSiteFeatures,
         createOrder,
         updateOrderFulfillment,
         cancelOwnOrder,
