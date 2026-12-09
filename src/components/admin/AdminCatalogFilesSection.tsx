@@ -1,5 +1,5 @@
 import { drivePdfViewUrl } from '../../utils/driveBookFiles';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Database,
   Download,
@@ -8,20 +8,17 @@ import {
   EyeOff,
   FileCheck2,
   FileWarning,
+  Link2,
   Lock,
   Sparkles,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import {
   BLUEPRINT_LIMITS,
   BookAssetRecord,
   BookItem,
   DownloadLogRecord,
-  convertCloudShareUrl,
-  normalizeHttpsUrl,
 } from '../../data/storeData';
-import { inspectLocalPdfFile, uploadPrivateBookPdf } from '../../firebase';
 import { buildSafeCsv, paginateItems } from '../../utils/adminAnalytics';
 import { downloadTextFile } from '../../utils/exportFixedEmbedHtml';
 import {
@@ -373,6 +370,7 @@ interface AdminPdfFilesProps {
   books: BookItem[];
   bookAssets: Record<string, BookAssetRecord>;
   downloadLogs: DownloadLogRecord[];
+  onSaveBook: (book: BookItem, isEdit: boolean, asset?: BookAssetRecord) => Promise<void>;
   onSaveBookAsset?: (asset: BookAssetRecord) => Promise<void>;
   onMigrateLegacyAssets?: () => Promise<{ migratedCount: number; skippedCount: number }>;
   onEditBook: (book: BookItem) => void;
@@ -383,6 +381,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
   books,
   bookAssets,
   downloadLogs,
+  onSaveBook,
   onSaveBookAsset,
   onMigrateLegacyAssets,
   onEditBook,
@@ -397,109 +396,72 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
   const [capDrafts, setCapDrafts] = useState<Record<string, string>>({});
   const [activeAttachBookId, setActiveAttachBookId] = useState<string | null>(null);
   const [attachPdfUrlDraft, setAttachPdfUrlDraft] = useState('');
-  const [attachStoragePathDraft, setAttachStoragePathDraft] = useState('');
-  const [attachMaxDownloadsDraft, setAttachMaxDownloadsDraft] = useState('5');
-  const [uploadingBookId, setUploadingBookId] = useState<string | null>(null);
+  const [sharingConfirmed, setSharingConfirmed] = useState(false);
   const [savingAssetBookId, setSavingAssetBookId] = useState<string | null>(null);
-  const [localPdfInfo, setLocalPdfInfo] = useState<{
-    fileName: string;
-    fileSizeKb: number;
-    pageCount: number;
-  } | null>(null);
   const [attachError, setAttachError] = useState<string | null>(null);
-  const inlineFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const openInlineAttachDrawer = (book: BookItem) => {
-    if (activeAttachBookId === book.id) {
-      setActiveAttachBookId(null);
-      setLocalPdfInfo(null);
-      setAttachError(null);
-      return;
-    }
     const existing = bookAssets[book.id];
-    setActiveAttachBookId(book.id);
-    setAttachPdfUrlDraft(existing?.pdfUrl || book.pdfUrl || '');
-    setAttachStoragePathDraft(existing?.firebaseStoragePath || existing?.storagePath || '');
-    setAttachMaxDownloadsDraft(
-      String(existing?.maxDownloads ?? BLUEPRINT_LIMITS.bookAsset.defaultMaxDownloads)
-    );
-    setLocalPdfInfo(null);
+    const currentLink = book.accessType === 'free'
+      ? book.pdfUrl
+      : existing?.driveWebViewLink || existing?.pdfUrl || book.pdfUrl;
+    setActiveAttachBookId(activeAttachBookId === book.id ? null : book.id);
+    setAttachPdfUrlDraft(drivePdfViewUrl(currentLink || ''));
+    setSharingConfirmed(false);
     setAttachError(null);
-  };
-
-  const handleInlineFileUpload = async (book: BookItem, file: File | null) => {
-    if (!file || uploadingBookId) return;
-    setUploadingBookId(book.id);
-    setAttachError(null);
-    try {
-      const info = await inspectLocalPdfFile(file);
-      setLocalPdfInfo({
-        fileName: info.fileName,
-        fileSizeKb: info.fileSizeKb,
-        pageCount: info.pageCount,
-      });
-      const res = await uploadPrivateBookPdf(book.id, file);
-      setAttachStoragePathDraft(res.storagePath);
-      if (onSaveBookAsset) {
-        const prev = bookAssets[book.id];
-        await onSaveBookAsset({
-          ...(prev || {}),
-          bookId: book.id,
-          pdfUrl: normalizeHttpsUrl(attachPdfUrlDraft),
-          storagePath: res.storagePath,
-          maxDownloads: Math.min(
-            BLUEPRINT_LIMITS.bookAsset.maxDownloadsCap,
-            Math.max(1, Math.round(Number(attachMaxDownloadsDraft) || 5))
-          ),
-        });
-        onNotify(`Uploaded & linked private PDF (${info.pageCount} pp) for "${book.title}".`);
-      } else {
-        onNotify(`Uploaded private PDF (${res.storagePath}).`);
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Storage upload failed.';
-      setAttachError(msg);
-      onNotify(msg);
-    } finally {
-      setUploadingBookId(null);
-    }
   };
 
   const handleSaveInlineAsset = async (book: BookItem) => {
-    if (!onSaveBookAsset) {
-      onEditBook(book);
+    if (savingAssetBookId) return;
+    const driveUrl = drivePdfViewUrl(attachPdfUrlDraft);
+    if (!driveUrl) {
+      setAttachError('Paste a Google Drive link to the PDF file.');
       return;
     }
-    const normalizedUrl = normalizeHttpsUrl(attachPdfUrlDraft);
-    const cleanStoragePath = attachStoragePathDraft.trim();
-    if (!normalizedUrl && !cleanStoragePath) {
-      setAttachError(
-        'Please paste a valid HTTPS / Google Drive / Dropbox PDF link or upload a PDF file first.'
-      );
+    const isFree = book.accessType === 'free';
+    if (!isFree) {
+      const fullPdfPath = new URL(driveUrl).pathname;
+      const sharesFullPdfAsSample = [book.previewPdfUrl, book.samplePdfUrl].some((url) => {
+        const sampleUrl = drivePdfViewUrl(url || '');
+        return sampleUrl && new URL(sampleUrl).pathname === fullPdfPath;
+      });
+      if (sharesFullPdfAsSample) {
+        setAttachError('Use a different Drive file for the public sample and the full paid PDF.');
+        return;
+      }
+    }
+    if (!sharingConfirmed) {
+      setAttachError('Confirm the PDF sharing setting shown above.');
       return;
     }
+
     setSavingAssetBookId(book.id);
     setAttachError(null);
     try {
-      const prev = bookAssets[book.id];
-      const maxDownloads = Math.min(
-        BLUEPRINT_LIMITS.bookAsset.maxDownloadsCap,
-        Math.max(1, Math.round(Number(attachMaxDownloadsDraft) || 5))
-      );
-      await onSaveBookAsset({
-        ...(prev || {}),
+      const deliveryProvider = isFree ? 'verified_https' : 'manual_authorized';
+      const paidAsset: BookAssetRecord | undefined = isFree ? undefined : {
         bookId: book.id,
-        pdfUrl: normalizedUrl,
-        storagePath: cleanStoragePath,
-        maxDownloads,
-      });
-      setAttachPdfUrlDraft(normalizedUrl);
-      onNotify(`Saved private PDF asset for "${book.title}".`);
+        pdfUrl: '',
+        storagePath: '',
+        driveWebViewLink: driveUrl,
+        maxDownloads: bookAssets[book.id]?.maxDownloads ?? BLUEPRINT_LIMITS.bookAsset.defaultMaxDownloads,
+        firebaseDeliveryEnabled: false,
+        deliveryProvider,
+        deliveryStatus: 'verified',
+      };
+      await onSaveBook({
+        ...book,
+        pdfUrl: isFree ? driveUrl : '',
+        hasDigitalFile: true,
+        firebaseDeliveryEnabled: false,
+        deliveryProvider,
+        deliveryStatus: 'verified',
+      }, true, paidAsset);
       setActiveAttachBookId(null);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not save private PDF asset.';
-      setAttachError(msg);
-      onNotify(msg);
+    } catch (error) {
+      setAttachError(error instanceof Error && error.message.includes('permission')
+        ? 'Firestore denied the save. Check that you are signed in as a store admin.'
+        : 'Could not save the PDF link. Please try again.');
     } finally {
       setSavingAssetBookId(null);
     }
@@ -521,10 +483,11 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
     return books.filter((b) => {
       const asset = bookAssets[b.id];
       const hasPrivateAsset = Boolean(asset?.storagePath || asset?.pdfUrl || asset?.driveWebViewLink);
-      const hasLegacyUrl = Boolean(b.pdfUrl?.trim()) && !(b.accessType === 'free' && drivePdfViewUrl(b.pdfUrl || ''));
+      const hasFreeDrivePdf = b.accessType === 'free' && Boolean(drivePdfViewUrl(b.pdfUrl || ''));
+      const hasLegacyUrl = Boolean(b.pdfUrl?.trim()) && !hasFreeDrivePdf;
       if (assetFilter === 'secured' && !hasPrivateAsset) return false;
       if (assetFilter === 'legacy' && (!hasLegacyUrl || hasPrivateAsset)) return false;
-      if (assetFilter === 'missing' && (hasPrivateAsset || hasLegacyUrl)) return false;
+      if (assetFilter === 'missing' && (hasPrivateAsset || hasLegacyUrl || hasFreeDrivePdf)) return false;
       if (!q) return true;
       return (
         b.title.toLowerCase().includes(q) ||
@@ -567,6 +530,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
     setUpdatingCapBookId(book.id);
     try {
       await onSaveBookAsset({
+        ...asset,
         bookId: book.id,
         pdfUrl: asset?.pdfUrl || book.pdfUrl || '',
         storagePath: asset?.storagePath || '',
@@ -591,10 +555,10 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
               setPage(1);
               setLogPage(1);
             }}
-            placeholder="Search PDFs, Storage paths, Order IDs, or Book IDs..."
+            placeholder="Search PDFs, order IDs, or book IDs..."
           />
           <select
-            aria-label="Filter by PDF storage posture"
+            aria-label="Filter by PDF source"
             value={assetFilter}
             onChange={(e) => {
               setAssetFilter(e.target.value as 'all' | 'secured' | 'legacy' | 'missing');
@@ -603,9 +567,9 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
             className="min-h-[38px] px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-800"
           >
             <option value="all">All Books ({books.length})</option>
-            <option value="secured">Secured in book_assets</option>
+            <option value="secured">Private PDF</option>
             <option value="legacy">Legacy public pdfUrl ({legacyPendingCount})</option>
-            <option value="missing">Missing Private PDF</option>
+            <option value="missing">Missing PDF</option>
           </select>
         </div>
 
@@ -665,7 +629,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
           <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
             <tr>
               <th className="py-2.5 px-4 font-semibold">Book Edition</th>
-              <th className="py-2.5 px-3 font-semibold">Private Paid File</th>
+              <th className="py-2.5 px-3 font-semibold">Full PDF</th>
               <th className="py-2.5 px-3 font-semibold">Public Sample</th>
               <th className="py-2.5 px-3 font-semibold text-right">Downloads</th>
               <th className="py-2.5 px-3 font-semibold">Cap / Order</th>
@@ -680,7 +644,8 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                 String(asset?.maxDownloads ?? BLUEPRINT_LIMITS.bookAsset.defaultMaxDownloads);
               const hasPrivateStorage = Boolean(asset?.storagePath);
               const hasPrivateUrl = Boolean(asset?.pdfUrl);
-              const driveUrl = drivePdfViewUrl(asset?.driveWebViewLink || (book.accessType === 'free' ? book.pdfUrl || '' : ''));
+              const isFree = book.accessType === 'free';
+              const driveUrl = drivePdfViewUrl((isFree ? book.pdfUrl : asset?.driveWebViewLink) || '');
               const hasSample = Boolean(book.samplePdfUrl || book.sampleThumbnailUrl);
 
               const isAttachOpen = activeAttachBookId === book.id;
@@ -746,7 +711,9 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                       {book.download_count ?? 0}
                     </td>
                     <td className="py-2.5 px-3">
-                      {onSaveBookAsset ? (
+                      {driveUrl ? (
+                        <span className="text-slate-500">Managed in Drive</span>
+                      ) : onSaveBookAsset ? (
                         <div className="inline-flex items-center gap-1.5">
                           <input
                             type="number"
@@ -777,10 +744,11 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                         <button
                           type="button"
                           onClick={() => openInlineAttachDrawer(book)}
+                          disabled={Boolean(savingAssetBookId)}
                           className="min-h-[30px] px-2.5 py-1 rounded-md border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 font-semibold inline-flex items-center gap-1"
                         >
-                          <Upload className="w-3 h-3" aria-hidden="true" />
-                          <span>{isAttachOpen ? 'Close' : 'Upload / Attach PDF'}</span>
+                          <Link2 className="w-3 h-3" aria-hidden="true" />
+                          <span>{isAttachOpen ? 'Close' : 'Attach Drive PDF'}</span>
                         </button>
                         <button
                           type="button"
@@ -796,100 +764,41 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                     <tr className="bg-indigo-50/40">
                       <td colSpan={6} className="p-4">
                         <div className="rounded-xl border border-indigo-200 bg-white p-3.5 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <div className="text-xs font-bold text-slate-900">
-                                Attach Private Paid PDF for &ldquo;{book.title}&rdquo; ({book.id})
-                              </div>
-                              <p className="text-[11px] text-slate-500">
-                                Option A: Select a local PDF file to upload to Firebase Storage. Option
-                                B: Paste a Google Drive, Dropbox, or Direct HTTPS PDF link.
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <input
-                                ref={inlineFileInputRef}
-                                type="file"
-                                accept=".pdf,application/pdf"
-                                disabled={Boolean(uploadingBookId)}
-                                className="hidden"
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0] || null;
-                                  void handleInlineFileUpload(book, f);
-                                  e.target.value = '';
-                                }}
-                              />
-                              <button
-                                type="button"
-                                disabled={Boolean(uploadingBookId)}
-                                onClick={() => inlineFileInputRef.current?.click()}
-                                className="min-h-[32px] px-3 py-1 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
-                              >
-                                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>
-                                  {uploadingBookId === book.id
-                                    ? 'Inspecting & Uploading...'
-                                    : 'Option A: Choose Local PDF File'}
-                                </span>
-                              </button>
-                            </div>
+                          <div>
+                            <h4 className="text-xs font-bold text-slate-900">Attach PDF for {book.title}</h4>
+                            <p className="text-xs text-slate-600">
+                              Upload the PDF in <a href="https://drive.google.com/" target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-700 underline">Google Drive</a>, then paste its file link below.
+                            </p>
                           </div>
-
-                          {localPdfInfo && (
-                            <div className="text-[11px] text-indigo-800 bg-indigo-50 border border-indigo-100 rounded-lg px-2.5 py-1.5 font-medium">
-                              Detected Local PDF: <span className="font-mono">{localPdfInfo.fileName}</span>{' '}
-                              &middot; {localPdfInfo.pageCount} pages &middot; {localPdfInfo.fileSizeKb} KB
-                            </div>
-                          )}
-
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                            <div className="md:col-span-2 space-y-1">
-                              <div className="flex items-center justify-between">
-                                <label className="text-[11px] font-semibold text-slate-700">
-                                  Option B: Google Drive / Dropbox / Direct HTTPS PDF Link
-                                </label>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const res = convertCloudShareUrl(attachPdfUrlDraft);
-                                    if (res.directUrl) {
-                                      setAttachPdfUrlDraft(res.directUrl);
-                                      onNotify(
-                                        res.wasConverted
-                                          ? 'Converted cloud share link to direct download URL.'
-                                          : 'Link is already a direct HTTPS URL.'
-                                      );
-                                    }
-                                  }}
-                                  className="text-[11px] font-semibold text-indigo-700 hover:underline"
-                                >
-                                  Convert Drive / Dropbox Link
-                                </button>
-                              </div>
-                              <input
-                                type="text"
-                                value={attachPdfUrlDraft}
-                                onChange={(e) => setAttachPdfUrlDraft(e.target.value)}
-                                placeholder="https://drive.google.com/file/d/.../view or https://..."
-                                className="w-full min-h-[34px] px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900"
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-semibold text-slate-700 block">
-                                Private Storage Path (Optional)
-                              </label>
-                              <input
-                                type="text"
-                                value={attachStoragePathDraft}
-                                onChange={(e) => setAttachStoragePathDraft(e.target.value)}
-                                placeholder="private_pdfs/book-id/file.pdf"
-                                className="w-full min-h-[34px] px-3 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white text-slate-900"
-                              />
-                            </div>
-                          </div>
+                          <label className="grid gap-1 text-xs font-semibold text-slate-700">
+                            Google Drive PDF link
+                            <input
+                              type="url"
+                              value={attachPdfUrlDraft}
+                              disabled={Boolean(savingAssetBookId)}
+                              onChange={(event) => {
+                                setAttachPdfUrlDraft(event.target.value);
+                                setSharingConfirmed(false);
+                                setAttachError(null);
+                              }}
+                              placeholder="https://drive.google.com/file/d/…/view"
+                              className="w-full min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900"
+                            />
+                          </label>
+                          <label className="flex items-start gap-2 text-xs text-slate-700">
+                            <input
+                              type="checkbox"
+                              checked={sharingConfirmed}
+                              disabled={Boolean(savingAssetBookId)}
+                              onChange={(event) => setSharingConfirmed(event.target.checked)}
+                            />
+                            <span>{isFree
+                              ? 'I set this PDF to Anyone with the link, as Viewer.'
+                              : 'I kept this PDF Restricted. I’ll share it with each buyer in Drive after verifying payment.'}</span>
+                          </label>
 
                           {attachError && (
-                            <div className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
+                            <div role="alert" className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
                               {attachError}
                             </div>
                           )}
@@ -898,6 +807,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                             <button
                               type="button"
                               onClick={() => setActiveAttachBookId(null)}
+                              disabled={Boolean(savingAssetBookId)}
                               className="min-h-[32px] px-3 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold"
                             >
                               Cancel
@@ -910,7 +820,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                             >
                               {savingAssetBookId === book.id
                                 ? 'Saving...'
-                                : 'Save Private PDF Asset'}
+                                : 'Save Drive Link'}
                             </button>
                           </div>
                         </div>

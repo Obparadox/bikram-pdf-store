@@ -1201,7 +1201,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
         group: 'Catalogue & Orders',
         label: 'PDF File Management',
         title: 'Private PDF Assets & Download Logs',
-        description: 'Inspect private Storage bucket bindings, per-order download caps, and customer signed-URL logs.',
+        description: 'Attach Google Drive PDFs, inspect file sources, and review download logs.',
         icon: <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />,
       },
       {
@@ -2559,6 +2559,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
               books={books}
               bookAssets={bookAssets}
               downloadLogs={downloadLogs}
+              onSaveBook={onSaveBook}
               onSaveBookAsset={onSaveBookAsset}
               onMigrateLegacyAssets={onMigrateLegacyAssets}
               onEditBook={handleSelectBookForEdit}
