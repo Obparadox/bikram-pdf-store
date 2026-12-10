@@ -55,6 +55,7 @@ function directDownloadUrl(id) {
 
 /** Run this ONCE by hand, then add the 5-minute trigger (see SETUP.md). */
 function addNewPdfs() {
+  checkSetup_(); // stop early, before any file is touched or shared
   var folder = DriveApp.getFolderById(FOLDER_ID);
   var doneFolder = getOrCreateSubfolder_(folder, 'Added');
   var files = folder.getFilesByType(MimeType.PDF);
@@ -68,6 +69,16 @@ function addNewPdfs() {
       console.error('FAILED for "' + file.getName() + '": ' + err);
     }
   }
+}
+
+/** Fails fast with a clear message if the key is missing or broken. */
+function checkSetup_() {
+  if (FOLDER_ID === 'PASTE_DRIVE_FOLDER_ID') throw new Error('Set FOLDER_ID at the top of the script.');
+  var raw = PropertiesService.getScriptProperties().getProperty('SERVICE_ACCOUNT_JSON');
+  if (!raw) throw new Error('Missing script property SERVICE_ACCOUNT_JSON (see SETUP.md).');
+  var key;
+  try { key = JSON.parse(raw); } catch (e) { throw new Error('SERVICE_ACCOUNT_JSON is not valid JSON. Paste the whole file.'); }
+  if (!key.client_email || !key.private_key) throw new Error('SERVICE_ACCOUNT_JSON must contain client_email and private_key.');
 }
 
 function addOne_(file, index) {
