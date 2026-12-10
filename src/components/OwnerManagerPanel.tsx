@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
+  ListPlus,
   SlidersHorizontal,
   Star,
   Tag,
@@ -109,12 +110,14 @@ import {
 import { AdminBannerManagerSection } from './admin/AdminBannerManagerSection';
 import { AdminPaymentControlsSection } from './admin/AdminPaymentControlsSection';
 import { AdminSiteSectionsSection } from './admin/AdminSiteSectionsSection';
+import { AdminQuickAddBooksSection } from './admin/AdminQuickAddBooksSection';
 import type { SiteFeatureSettings } from '../utils/siteFeatures';
 
 export type AdminSectionId =
   | 'overview'
   | 'analytics'
   | 'banners'
+  | 'quick-add'
   | 'books'
   | 'files'
   | 'orders'
@@ -1187,6 +1190,15 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
         badgeTone: 'indigo',
       },
       {
+        id: 'quick-add',
+        group: 'Catalogue & Orders',
+        label: 'Quick Add Books',
+        title: 'Quick Add Books (Drive link)',
+        description:
+          'Add one or many PDF books in seconds by pasting a title, a Google Drive link, a price and the page count. No file upload needed.',
+        icon: <ListPlus className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      },
+      {
         id: 'books',
         group: 'Catalogue & Orders',
         label: 'Books & Catalogue',
@@ -1617,6 +1629,15 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
           )}
 
           {/* 3. Books & Catalogue */}
+          {activeTab === 'quick-add' && (
+            <AdminQuickAddBooksSection
+              books={books}
+              onSaveBook={onSaveBook}
+              onSaveBookAsset={onSaveBookAsset}
+              onNotify={onNotify}
+            />
+          )}
+
           {activeTab === 'books' && (
             <div className="space-y-6">
               {!resolvedEditingBook ||

@@ -268,17 +268,26 @@ export function validateAlternativeDeliveryUrlSyntax(rawUrl: string): {
     };
   }
 
+  // Narrow exception: a Google Drive DIRECT-DOWNLOAD link for one file
+  // (https://drive.google.com/uc?export=download&id=FILE_ID), as produced by Quick Add Books.
+  const isDriveDirectDownload =
+    host === 'drive.google.com' &&
+    parsed.pathname === '/uc' &&
+    parsed.searchParams.get('export') === 'download' &&
+    /^[a-zA-Z0-9_-]{10,}$/.test(parsed.searchParams.get('id') || '');
+
   // SECURITY RULE: Never treat a Google Drive webViewLink or Docs viewer URL as a secure customer download URL.
   if (
-    host === 'drive.google.com' ||
-    host === 'docs.google.com' ||
-    host.endsWith('.drive.google.com')
+    !isDriveDirectDownload &&
+    (host === 'drive.google.com' ||
+      host === 'docs.google.com' ||
+      host.endsWith('.drive.google.com'))
   ) {
     return {
       valid: false,
       normalizedUrl: '',
       error:
-        'Google Drive webViewLink / viewer links cannot be used as customer download URLs. Use Firebase PDF Delivery or a backend-verified HTTPS delivery source.',
+        'Google Drive viewer links cannot be used as customer download URLs. Paste the Drive share link in Quick Add Books, or use a direct-download link (drive.google.com/uc?export=download&id=...).',
     };
   }
 

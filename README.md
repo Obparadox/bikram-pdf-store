@@ -8,6 +8,7 @@ Lightweight, frontend-only React + Vite + Firebase digital bookstore for Govt Ex
 
 - **Storefront & Discovery**: Category navigation, multi-token search, price-tier collections, promotional banners, ratings/reviews, wishlist, and personalized recommendations.
 - **PDF Sample Previews & Covers**: Automatic first-page PDF cover thumbnail generation and standalone 10% PDF sample preview builder (`pdf-lib` + `pdfjs-dist`).
+- **Quick Add Books (free, no Storage)**: Admin → Catalogue & Orders → Quick Add Books. Paste `Title | Google Drive link | price | pages` lines and add many books at once; Drive share links are converted to direct-download links.
 - **Free & Paid Digital Delivery**: Google Drive delivery for new books, UPI QR & UTR checkout, PayU payment links, WhatsApp booking, and promo codes.
 - **Admin Console**: Catalog & file manager, order verification, promo codes, customer enquiries, and global/per-product payment controls.
 - **PWA Support**: Offline-ready service worker and installable web app manifest.
