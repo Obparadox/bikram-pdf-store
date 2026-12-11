@@ -26,6 +26,10 @@ import {
   parseIsoDate,
   parsePageRanges,
   toIsoDate,
+  describeLimits,
+  padJpegToMinSize,
+  presetGroups,
+  setJpegDpi,
 } from '../../utils/smartTools';
 
 type ToolTab = 'image' | 'pdf' | 'age' | 'checklist';
@@ -132,6 +136,7 @@ const ImageResizerTool: React.FC = () => {
   const [width, setWidth] = useState(preset.width);
   const [height, setHeight] = useState(preset.height);
   const [maxKb, setMaxKb] = useState(preset.maxKb);
+  const [minKb, setMinKb] = useState(preset.minKb ?? 0);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -163,6 +168,7 @@ const ImageResizerTool: React.FC = () => {
       setWidth(next.width);
       setHeight(next.height);
       setMaxKb(next.maxKb);
+      setMinKb(next.minKb ?? 0);
     }
   };
 
@@ -178,6 +184,10 @@ const ImageResizerTool: React.FC = () => {
     }
     if (!Number.isInteger(maxKb) || maxKb < 5 || maxKb > 5000) {
       setError('Maximum size must be between 5 KB and 5000 KB.');
+      return;
+    }
+    if (!Number.isInteger(minKb) || minKb < 0 || minKb >= maxKb) {
+      setError('Minimum size must be 0 or more, and smaller than the maximum.');
       return;
     }
 
@@ -229,8 +239,17 @@ const ImageResizerTool: React.FC = () => {
         );
         return;
       }
-      setResultBlob(best);
-      setResultUrl(URL.createObjectURL(best));
+      // Forms that check DPI or a minimum size: write the DPI and pad small files with invisible comment bytes.
+      let bytes: Uint8Array = new Uint8Array(await best.arrayBuffer());
+      if (preset.dpi && presetId !== 'custom') bytes = setJpegDpi(bytes, preset.dpi);
+      if (minKb > 0) bytes = padJpegToMinSize(bytes, minKb * 1024 + 256);
+      if (bytes.length > limit) {
+        setError(`The file is ${formatBytes(bytes.length)}, above ${maxKb} KB. Try a larger KB limit.`);
+        return;
+      }
+      const finalBlob = new Blob([bytes as BlobPart], { type: 'image/jpeg' });
+      setResultBlob(finalBlob);
+      setResultUrl(URL.createObjectURL(finalBlob));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
     } finally {
@@ -239,6 +258,7 @@ const ImageResizerTool: React.FC = () => {
   };
 
   return (
+    <>
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div className="space-y-3">
         <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -248,12 +268,23 @@ const ImageResizerTool: React.FC = () => {
         <div>
           <label htmlFor="imgPreset" className={labelClass}>Type</label>
           <select id="imgPreset" className={inputClass} value={presetId} disabled={busy} onChange={(e) => choosePreset(e.target.value)}>
-            {IMAGE_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>{p.label}</option>
+            {presetGroups().map((g) => (
+              <optgroup key={g.group} label={g.group}>
+                {g.items.map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        {presetId !== 'custom' && (
+          <div className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/30 p-3 text-xs text-slate-700 dark:text-slate-300">
+            <p className="font-semibold text-emerald-800 dark:text-emerald-300">Official limits for this document</p>
+            <p className="mt-1">{describeLimits(preset)}, JPG</p>
+            {preset.note && <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">{preset.note}</p>}
+          </div>
+        )}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label htmlFor="imgW" className={labelClass}>Width (px)</label>
             <input id="imgW" type="number" className={inputClass} value={width} disabled={busy} onChange={(e) => {
@@ -265,6 +296,13 @@ const ImageResizerTool: React.FC = () => {
             <label htmlFor="imgH" className={labelClass}>Height (px)</label>
             <input id="imgH" type="number" className={inputClass} value={height} disabled={busy} onChange={(e) => {
               setHeight(Number(e.target.value));
+              clearResult();
+            }} />
+          </div>
+          <div>
+            <label htmlFor="imgMinKb" className={labelClass}>Min size (KB)</label>
+            <input id="imgMinKb" type="number" className={inputClass} value={minKb} disabled={busy} onChange={(e) => {
+              setMinKb(Number(e.target.value));
               clearResult();
             }} />
           </div>
@@ -308,6 +346,12 @@ const ImageResizerTool: React.FC = () => {
             <p className="text-xs text-slate-700 dark:text-slate-300">
               {width}×{height} px · <strong>{formatBytes(resultBlob.size)}</strong> · JPG
             </p>
+            <ul className="text-[11px] space-y-0.5 text-slate-700 dark:text-slate-300" aria-label="Limit checks">
+              <li>{resultBlob.size <= maxKb * 1024 ? '✅' : '❌'} At most {maxKb} KB</li>
+              {minKb > 0 && <li>{resultBlob.size >= minKb * 1024 ? '✅' : '❌'} At least {minKb} KB</li>}
+              <li>✅ Exactly {width}×{height} px</li>
+              {preset.dpi && presetId !== 'custom' && <li>✅ {preset.dpi} DPI written in the file</li>}
+            </ul>
             <button type="button" className={primaryBtn} onClick={() => downloadBlob(resultBlob, `resized-${presetId}.jpg`)}>
               <Download className="w-4 h-4" aria-hidden="true" />
               <span>Download JPG</span>
@@ -318,8 +362,59 @@ const ImageResizerTool: React.FC = () => {
         )}
       </div>
     </div>
+    <OfficialLimitsGuide
+      onUse={(id) => {
+        choosePreset(id);
+        document.getElementById('imgPreset')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }}
+    />
+    </>
   );
 };
+
+/** Quick table of all official limits. "Use" loads the preset into the tool above. */
+const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse }) => (
+  <div className="mt-6 border-t border-slate-200 dark:border-slate-800 pt-4">
+    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Official document limits (quick guide)</h4>
+    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+      Collected from exam notices and trusted summaries. Notices change every year, so confirm on your own form before you upload.
+    </p>
+    <div className="mt-3 space-y-4">
+      {presetGroups().filter((g) => g.group !== 'General').map((g) => (
+        <div key={g.group}>
+          <p className="text-xs font-semibold text-indigo-800 dark:text-indigo-300">{g.group}</p>
+          <div className="mt-1 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <caption className="sr-only">{g.group} document limits</caption>
+              <thead>
+                <tr className="text-slate-500 dark:text-slate-400">
+                  <th className="py-1 pr-3 font-semibold">Document</th>
+                  <th className="py-1 pr-3 font-semibold">Pixels</th>
+                  <th className="py-1 pr-3 font-semibold">File size</th>
+                  <th className="py-1 font-semibold"><span className="sr-only">Action</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.items.map((p) => (
+                  <tr key={p.id} className="border-t border-slate-100 dark:border-slate-800 text-slate-800 dark:text-slate-200">
+                    <td className="py-1.5 pr-3">{p.label}</td>
+                    <td className="py-1.5 pr-3 whitespace-nowrap">{p.width}×{p.height}{p.cm ? ` (${p.cm})` : ''}</td>
+                    <td className="py-1.5 pr-3 whitespace-nowrap">{p.minKb ? `${p.minKb}-${p.maxKb} KB` : `up to ${p.maxKb} KB`}</td>
+                    <td className="py-1.5 text-right">
+                      <button type="button" className="text-indigo-700 dark:text-indigo-300 font-semibold underline" onClick={() => onUse(p.id)}>
+                        Use
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
 
 /* ------------------------------- PDF tool ------------------------------- */
 

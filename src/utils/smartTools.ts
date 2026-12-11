@@ -179,17 +179,119 @@ export function formatBytes(bytes: number): string {
 export interface ImagePreset {
   id: string;
   label: string;
+  /** Heading used to group presets in the picker */
+  group: string;
   width: number;
   height: number;
   maxKb: number;
+  /** Lower limit asked by the form (the file is padded with harmless JPEG comment bytes to reach it) */
+  minKb?: number;
+  dpi?: number;
+  /** Printed size as written in the notice, for example "3.5 x 4.5 cm" */
+  cm?: string;
+  /** Plain-words warning or source note shown under the limits */
+  note?: string;
 }
 
-/** Common starting values only. Always match your own exam form instructions. */
+const BANK_NOTE =
+  'IBPS and SBI notices ask for JPG/JPEG, with these sizes as the preferred values. Check the notice of your exam year.';
+const BSF_NOTE =
+  'BSF RO/RM (2025 notice) asks for a maximum of 50 KB for each upload. It does not fix a pixel size, so the size shown is a safe default.';
+const SSC_NOTE =
+  'SSC CGL 2026 captures the photo live, so this photo size is for SSC exams that ask for an upload. Sources quote different signature sizes (4x2 or 6x2 cm); the 10-20 KB limit is the same everywhere. Check your form.';
+const PAN_NOTE =
+  'NSDL/UTI portals ask for 300 DPI. Websites quote different KB limits for the PAN signature, so the safest (smaller) limit is used. Check the portal.';
+
+/**
+ * Starting values collected from exam notices and coaching-site summaries.
+ * Notices change every year: always match your own form's instructions.
+ */
 export const IMAGE_PRESETS: ImagePreset[] = [
-  { id: 'photo', label: 'Passport photo', width: 200, height: 230, maxKb: 50 },
-  { id: 'signature', label: 'Signature', width: 140, height: 60, maxKb: 20 },
-  { id: 'custom', label: 'Custom size', width: 300, height: 300, maxKb: 100 },
+  { id: 'photo', label: 'Passport photo', group: 'General', width: 200, height: 230, maxKb: 50 },
+  { id: 'signature', label: 'Signature', group: 'General', width: 140, height: 60, maxKb: 20 },
+  { id: 'custom', label: 'Custom size', group: 'General', width: 300, height: 300, maxKb: 100 },
+  { id: 'bank-photo', label: 'Photo (IBPS / SBI / RRB)', group: 'Banking: IBPS, SBI, RRB', width: 200, height: 230, minKb: 20, maxKb: 50, dpi: 200, cm: '3.5 x 4.5 cm', note: BANK_NOTE },
+  { id: 'bank-signature', label: 'Signature (IBPS / SBI / RRB)', group: 'Banking: IBPS, SBI, RRB', width: 140, height: 60, minKb: 10, maxKb: 20, dpi: 200, note: BANK_NOTE },
+  { id: 'bank-thumb', label: 'Left thumb impression', group: 'Banking: IBPS, SBI, RRB', width: 240, height: 240, minKb: 20, maxKb: 50, dpi: 200, cm: '3 x 3 cm', note: BANK_NOTE },
+  { id: 'bank-declaration', label: 'Handwritten declaration', group: 'Banking: IBPS, SBI, RRB', width: 800, height: 400, minKb: 50, maxKb: 100, dpi: 200, cm: '10 x 5 cm', note: BANK_NOTE },
+  { id: 'bsf-photo', label: 'Photo (BSF RO/RM)', group: 'BSF RO/RM', width: 200, height: 230, maxKb: 50, note: BSF_NOTE },
+  { id: 'bsf-signature', label: 'Signature (BSF RO/RM)', group: 'BSF RO/RM', width: 140, height: 60, maxKb: 50, note: BSF_NOTE },
+  { id: 'bsf-thumb', label: 'Thumb impression (BSF RO/RM)', group: 'BSF RO/RM', width: 240, height: 240, maxKb: 50, note: BSF_NOTE },
+  { id: 'ssc-photo', label: 'Photo (SSC upload exams)', group: 'SSC', width: 200, height: 230, minKb: 20, maxKb: 50, dpi: 200, cm: '3.5 x 4.5 cm', note: SSC_NOTE },
+  { id: 'ssc-signature', label: 'Signature (SSC)', group: 'SSC', width: 354, height: 118, minKb: 10, maxKb: 20, dpi: 150, cm: '6 x 2 cm', note: SSC_NOTE },
+  { id: 'pan-photo', label: 'Photo (PAN NSDL/UTI)', group: 'PAN card', width: 213, height: 213, maxKb: 30, dpi: 300, cm: '2.5 x 3.5 cm on paper form', note: PAN_NOTE },
+  { id: 'pan-signature', label: 'Signature (PAN NSDL/UTI)', group: 'PAN card', width: 400, height: 200, maxKb: 30, dpi: 300, note: PAN_NOTE },
 ];
+
+export function presetGroups(presets: ImagePreset[] = IMAGE_PRESETS): { group: string; items: ImagePreset[] }[] {
+  const groups: { group: string; items: ImagePreset[] }[] = [];
+  presets.forEach((preset) => {
+    const found = groups.find((g) => g.group === preset.group);
+    if (found) found.items.push(preset);
+    else groups.push({ group: preset.group, items: [preset] });
+  });
+  return groups;
+}
+
+export function describeLimits(p: Pick<ImagePreset, 'width' | 'height' | 'minKb' | 'maxKb' | 'dpi' | 'cm'>): string {
+  const kb = p.minKb ? `${p.minKb}-${p.maxKb} KB` : `up to ${p.maxKb} KB`;
+  const dpi = p.dpi ? `, ${p.dpi} DPI` : '';
+  const cm = p.cm ? ` (${p.cm})` : '';
+  return `${p.width} x ${p.height} px${cm}, ${kb}${dpi}`;
+}
+
+/** Writes the DPI into the JPEG header (JFIF). Forms such as PAN check it. Returns a new array. */
+export function setJpegDpi(bytes: Uint8Array, dpi: number): Uint8Array {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return bytes;
+  const d = Math.max(1, Math.min(65535, Math.round(dpi)));
+  const hasJfif =
+    bytes[2] === 0xff && bytes[3] === 0xe0 && bytes[6] === 0x4a && bytes[7] === 0x46 && bytes[8] === 0x49 && bytes[9] === 0x46;
+  if (hasJfif) {
+    const out = bytes.slice();
+    out[13] = 1; // units: dots per inch
+    out[14] = d >> 8; out[15] = d & 255;
+    out[16] = d >> 8; out[17] = d & 255;
+    return out;
+  }
+  const app0 = [0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, d >> 8, d & 255, d >> 8, d & 255, 0, 0];
+  const out = new Uint8Array(bytes.length + app0.length);
+  out.set(bytes.subarray(0, 2), 0);
+  out.set(app0, 2);
+  out.set(bytes.subarray(2), 2 + app0.length);
+  return out;
+}
+
+/**
+ * Some forms reject files that are too SMALL. This adds valid JPEG comment segments (invisible,
+ * the picture does not change) until the file reaches minBytes. Returns a new array.
+ */
+export function padJpegToMinSize(bytes: Uint8Array, minBytes: number): Uint8Array {
+  if (bytes.length >= minBytes || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return bytes;
+  let insertAt = 2;
+  if (bytes[2] === 0xff && bytes[3] === 0xe0) insertAt = 4 + ((bytes[4] << 8) | bytes[5]);
+  const MAX_COMMENT = 65533;
+  let need = minBytes - bytes.length;
+  const segments: number[] = [];
+  while (need > 0) {
+    const payload = Math.min(MAX_COMMENT, Math.max(0, need - 4));
+    segments.push(payload);
+    need -= payload + 4;
+  }
+  const total = segments.reduce((sum, n) => sum + n + 4, 0);
+  const out = new Uint8Array(bytes.length + total);
+  out.set(bytes.subarray(0, insertAt), 0);
+  let pos = insertAt;
+  segments.forEach((payload) => {
+    out[pos++] = 0xff;
+    out[pos++] = 0xfe;
+    const len = payload + 2;
+    out[pos++] = len >> 8;
+    out[pos++] = len & 255;
+    pos += payload; // zero bytes are valid comment text
+  });
+  out.set(bytes.subarray(insertAt), pos);
+  return out;
+}
 
 export interface ChecklistGroup {
   id: string;
