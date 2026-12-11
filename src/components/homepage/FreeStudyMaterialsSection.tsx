@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { OpenFreePdfLink } from '../OpenFreePdfLink';
 import {
   ArrowRight,
   BookOpen,
@@ -266,6 +267,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
                             )}
                             {isDownloading ? 'Preparing...' : 'Download Free PDF'}
                           </button>
+                          <OpenFreePdfLink book={book} className="px-2.5 py-2 text-xs rounded-lg" label="Open" />
                           <button
                             type="button"
                             onClick={() => onOpenDetails(book)}

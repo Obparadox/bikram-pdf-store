@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookItem, DEFAULT_PAYMENT_SETTINGS, PaymentSettings } from '../data/storeData';
 import { BookCover } from './BookCover';
+import { OpenFreePdfLink } from './OpenFreePdfLink';
 import { resolveEffectivePaymentOptions } from '../utils/storePurchaseControls';
 import {
   Heart,
@@ -238,6 +239,7 @@ export const BookCard: React.FC<BookCardProps> = ({
 
           {effectiveOptions.isFreePdf ? (
             effectiveOptions.canDownloadFreePdf && onDownloadFreePdf ? (
+              <div className="space-y-1.5">
               <button
                 type="button"
                 disabled={isDownloadingFree}
@@ -254,6 +256,8 @@ export const BookCard: React.FC<BookCardProps> = ({
                 )}
                 <span>{isDownloadingFree ? 'Preparing PDF...' : 'Download Free PDF'}</span>
               </button>
+              <OpenFreePdfLink book={book} className="w-full min-h-[34px] px-3 text-xs" label="Open PDF (read online)" />
+              </div>
             ) : (
               <div className="min-h-[38px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 text-center">
                 <Ban className="w-3.5 h-3.5 text-slate-400 shrink-0" />

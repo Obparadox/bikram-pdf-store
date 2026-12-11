@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { OpenFreePdfLink } from './OpenFreePdfLink';
 import { User } from 'firebase/auth';
 import { BookItem, DEFAULT_PAYMENT_SETTINGS, PaymentSettings, ReviewRecord } from '../data/storeData';
 import { BookCover } from './BookCover';
@@ -363,6 +364,7 @@ export const BookModal: React.FC<BookModalProps> = ({
               <div className="flex flex-col sm:flex-row gap-2.5">
                 {effectiveOptions.isFreePdf ? (
                   effectiveOptions.canDownloadFreePdf && onDownloadFreePdf ? (
+                    <>
                     <button
                       type="button"
                       disabled={downloadingFreeBookId === book.id}
@@ -380,6 +382,8 @@ export const BookModal: React.FC<BookModalProps> = ({
                           : 'Download Free PDF (Complete Edition)'}
                       </span>
                     </button>
+                    <OpenFreePdfLink book={book} className="py-3 px-5 text-sm" label="Open PDF (read online)" />
+                    </>
                   ) : (
                     <div className="flex-1 py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold flex items-center justify-center gap-2">
                       <Ban className="w-4 h-4 text-slate-400 shrink-0" />

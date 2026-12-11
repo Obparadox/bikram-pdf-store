@@ -21,3 +21,17 @@ export function isInlineBookCover(value: string): boolean {
   return value.length <= MAX_INLINE_BOOK_COVER_LENGTH &&
     /^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(value);
 }
+
+/** Public link used by the "Open PDF" button (free books only). Drive links open in the Drive viewer. */
+export function freePdfOpenUrl(book: { pdfUrl?: string }): string {
+  const raw = (book.pdfUrl || '').trim();
+  if (!raw) return '';
+  const drive = drivePdfViewUrl(raw);
+  if (drive) return drive;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.toString() : '';
+  } catch {
+    return '';
+  }
+}
