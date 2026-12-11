@@ -2270,7 +2270,7 @@ export default function App() {
               sandbox="allow-scripts"
               srcDoc={VISITOR_COUNTER_HTML}
               width={250}
-              height={52}
+              height={100}
               className="block border-0"
             />
           </div>
