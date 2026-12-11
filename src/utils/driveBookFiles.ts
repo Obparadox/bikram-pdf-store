@@ -15,6 +15,12 @@ export function drivePdfViewUrl(value: string): string {
   }
 }
 
+/** Drive link that is safe to show inside the site's reader (iframe). Empty for non-Drive links. */
+export function drivePdfEmbedUrl(value: string): string {
+  const view = drivePdfViewUrl(value || '');
+  return view ? view.replace('/view', '/preview') : '';
+}
+
 export const MAX_INLINE_BOOK_COVER_LENGTH = 65536;
 
 export function isInlineBookCover(value: string): boolean {
