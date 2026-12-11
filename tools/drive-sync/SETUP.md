@@ -43,3 +43,21 @@ for the draft. Processed files move to the "Added" sub-folder.
   download. Compress big PDFs first (Smart Tools -> PDF Tools).
 - Paid books: the link is saved only in the admin-only record, not on the
   public book page.
+
+---
+# Optional: Telegram -> Drive (send a PDF to your bot, it goes to the folder)
+
+1. In Telegram open @BotFather -> /newbot -> copy the bot token.
+2. Find your chat id: send any message to @userinfobot and copy the number.
+3. In Apps Script, add a new file `Telegram.gs` and paste the `Telegram.gs` code.
+4. Script properties: add `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_CHAT_ID`
+   (your number) and `WEBHOOK_SECRET` (any long random text).
+5. Deploy -> New deployment -> type Web app -> Execute as: Me, Who has access: Anyone
+   -> Deploy. Allow the permissions. Copy the Web app URL (ends with /exec).
+6. Paste that URL into `WEB_APP_URL` inside `setTelegramWebhook`, then Run
+   `setTelegramWebhook` once. The log should say `"ok":true`.
+7. Send a PDF to your bot with a caption like `SSC Notes | 49 | 120p`.
+   The bot replies "Saved". Within 5 minutes it is a draft in Admin.
+
+Limits: files up to 20 MB only. Only YOUR chat id is accepted. Never share the
+bot token. If you change the script later, create a new deployment version.
