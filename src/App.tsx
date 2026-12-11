@@ -84,6 +84,19 @@ import { CustomerHubTab, OrdersModal } from './components/OrdersModal';
 import { PaymentRedirectInfo, PaymentSuccessModal } from './components/PaymentSuccessModal';
 import { resolveBookPreviewUrl, resolveEffectivePaymentOptions } from './utils/storePurchaseControls';
 
+const VISITOR_COUNTER_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Website visitor counter</title>
+    <style>body { margin: 0; }</style>
+  </head>
+  <body>
+    <script src="https://www.free-counters.org/count/knor"></script>
+    <script src="https://www.whomania.com/ctr?id=9e380e0c73f86126261b60590cf984f58e690c1f"></script>
+  </body>
+</html>`;
+
 const OwnerManagerPanel = lazy(() =>
   import('./components/OwnerManagerPanel').then((mod) => ({ default: mod.OwnerManagerPanel }))
 );
@@ -2249,6 +2262,23 @@ export default function App() {
                 )}
               </div>
             </div>
+          </div>
+          <div className="mt-5 flex flex-col items-start gap-1 text-xs text-slate-400">
+            <span>Visitor count</span>
+            <iframe
+              title="Website visitor counter"
+              sandbox="allow-scripts"
+              srcDoc={VISITOR_COUNTER_HTML}
+              width={180}
+              height={32}
+              className="block border-0"
+            />
+            <a
+              href="https://www.versicherungen.at/studenten-versicherung/"
+              className="underline hover:text-white"
+            >
+              Erasmus Kranken/Unfall-Versicherung
+            </a>
           </div>
         </div>
       </footer>
