@@ -89,11 +89,11 @@ const VISITOR_COUNTER_HTML = `<!doctype html>
   <head>
     <meta charset="utf-8">
     <title>Website visitor counter</title>
-    <style>body { margin: 0; }</style>
+    <style>body { margin: 0; color: #cbd5e1; font: 12px system-ui, sans-serif; } a { color: inherit; }</style>
   </head>
   <body>
-    <script src="https://www.free-counters.org/count/knor"></script>
-    <script src="https://www.whomania.com/ctr?id=9e380e0c73f86126261b60590cf984f58e690c1f"></script>
+<script type="text/javascript" src="https://www.free-counters.org/count/knor"></script><br>
+ <a href='https://www.versicherungen.at/studenten-versicherung/'>Erasmus Kranken/Unfall-Versicherung</a> <script type='text/javascript' src='https://www.whomania.com/ctr?id=9e380e0c73f86126261b60590cf984f58e690c1f'></script>
   </body>
 </html>`;
 
@@ -2269,16 +2269,10 @@ export default function App() {
               title="Website visitor counter"
               sandbox="allow-scripts"
               srcDoc={VISITOR_COUNTER_HTML}
-              width={180}
-              height={32}
+              width={250}
+              height={52}
               className="block border-0"
             />
-            <a
-              href="https://www.versicherungen.at/studenten-versicherung/"
-              className="underline hover:text-white"
-            >
-              Erasmus Kranken/Unfall-Versicherung
-            </a>
           </div>
         </div>
       </footer>
