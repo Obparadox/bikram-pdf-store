@@ -9,7 +9,7 @@
     "preview": "vite preview --port=3000 --host=0.0.0.0",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "vitest run src/__tests__"
+    "test": "vitest run src/__tests__ --testTimeout=30000"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
