@@ -125,6 +125,13 @@ service cloud.firestore {
           || (b.accessType == 'paid' && b.price >= 1 && b.price <= 100000
             && b.mrp >= b.price && b.mrp <= 100000 && isValidPaymentTier(b.paymentTier)))
         && (changed.hasOnly(['title', 'description', 'category', 'price', 'mrp', 'paymentTier', 'updatedAt'])
+          || (changed.hasOnly(['samplePdfUrl', 'previewPdfUrl', 'previewPageCount', 'previewPercentage', 'updatedAt'])
+            && b.accessType == 'paid' && b.get('pdfUrl', '') == '' && b.pages > 1
+            && b.previewPageCount is int && b.previewPageCount >= 1 && b.previewPageCount <= 3
+            && (b.previewPageCount - 1) * 10 < b.pages && b.previewPageCount < b.pages
+            && b.previewPercentage is int && b.previewPercentage >= 1 && b.previewPercentage <= 10
+            && b.samplePdfUrl == b.previewPdfUrl && isPublicDriveSampleUrl(b.previewPdfUrl)
+            && b.previewPdfUrl.split('/')[5] != getAfter(/databases/$(database)/documents/book_assets/$(bookId)).data.driveWebViewLink.split('/')[5])
           || (changed.hasOnly([
               'title', 'description', 'category', 'price', 'mrp', 'paymentTier', 'updatedAt',
               'accessType', 'pdfUrl', 'payuUrl', 'deliveryProvider', 'deliveryStatus',

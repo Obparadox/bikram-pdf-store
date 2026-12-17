@@ -122,7 +122,9 @@ import { readPreviewSource } from '../utils/smartDrive';
 import { resolveBookPreviewUrl } from '../utils/storePurchaseControls';
 it('loads an existing owned original for local rendering with read requests only',async()=>{
   const fn=mock(Response.json({...meta,size:'3',mimeType:'application/pdf'}),new Response('abc'));
-  expect(await (await readPreviewSource('token',meta.webViewLink)).text()).toBe('abc');
+  const source=await readPreviewSource('token',meta.webViewLink);
+  expect(new TextDecoder().decode(await source.slice(0,1024).arrayBuffer())).toBe('abc');
+  expect(fn.mock.calls[1][1].headers).toMatchObject({Range:'bytes=0-2'});
   expect(fn.mock.calls[1][0]).toBe('https://www.googleapis.com/drive/v3/files/'+meta.id+'?alt=media');
   expect(fn.mock.calls.every(([,init])=>!init.method)).toBe(true);
 });
