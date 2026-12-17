@@ -150,3 +150,16 @@ export async function shareViewer(token:string, upload:Upload) {
   if (item.resourceKey) link.searchParams.set('resourcekey',item.resourceKey);
   return link.href;
 }
+
+// A free file may already have circulated. Do not revoke buyers' named access.
+export async function verifyRestrictedOriginal(token:string, link:string) {
+  const id = drivePdfViewUrl(link).split('/')[5];
+  if (!id) throw new Error('Enter a valid Drive link.');
+  const item = await metadata(api + '/' + id + '?fields=id,ownedByMe,trashed,shared,permissions(type,role)', token);
+  const namedOnly = Array.isArray(item.permissions) && item.permissions.length > 0 &&
+    item.permissions.every((permission:{type:string}) => permission.type === 'user');
+  if (item.id !== id || !item.ownedByMe || item.trashed ||
+      (item.shared !== false && !namedOnly)) {
+    throw new Error('This PDF may still be public. In Drive, set General access to Restricted, remove broad sharing and try again. Individual buyers can keep access.');
+  }
+}

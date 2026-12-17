@@ -92,3 +92,28 @@ it('resumes in the same tab after reconnecting Drive', async () => {
   expect(fn.mock.calls[2][1].headers).toMatchObject({'Content-Range':'bytes */4194308'});
   expect(fn.mock.calls[3][1].body).toHaveProperty('size',4);
 });
+
+it('blocks a public original when converting a free listing to paid', async () => {
+  const {verifyRestrictedOriginal} = await import('../utils/smartDrive');
+  const fn = mock(
+    Response.json({...meta,shared:true,permissions:[{type:'user'},{type:'anyone'}]}),
+    Response.json({...meta,shared:true,permissions:[{type:'domain'}]}),
+    Response.json({...meta,shared:true}),
+    Response.json({...meta,ownedByMe:false})
+  );
+  for (let i=0; i<4; i++) {
+    await expect(verifyRestrictedOriginal('test',meta.webViewLink)).rejects.toThrow('Restricted');
+  }
+  expect(fn.mock.calls.every(([,init])=>!init.method)).toBe(true);
+});
+
+it('accepts a restricted file and leaves individual buyers in place', async () => {
+  const {verifyRestrictedOriginal} = await import('../utils/smartDrive');
+  const fn = mock(Response.json(meta), Response.json({...meta,shared:true,permissions:[
+    {type:'user',role:'owner'},{type:'user',role:'reader'}
+  ]}));
+  await verifyRestrictedOriginal('test',meta.webViewLink);
+  await verifyRestrictedOriginal('test',meta.webViewLink+'?resourcekey=abc');
+  expect(fn).toHaveBeenCalledTimes(2);
+  expect(fn.mock.calls[1][0]).toContain('/files/'+meta.id+'?');
+});
