@@ -1,0 +1,54 @@
+import { it, expect, afterEach, vi } from 'vitest';
+import { DriveAuthError, shareViewer, suggestTitle, uploadPdf } from '../utils/smartDrive';
+import { PDFDocument } from 'pdf-lib';
+import { generateStandalonePdfPreview, verifyPdfPageCount } from '../utils/pdfPreviewGenerator';
+
+afterEach(()=>vi.unstubAllGlobals());
+const meta = {id:'abc123456789',webViewLink:'https://drive.google.com/file/d/abc123456789/view',shared:false,ownedByMe:true};
+const file = new File(['abc'],'SSC_Maths.pdf',{type:'application/pdf'});
+const mock = (...responses:Response[])=>{
+  const fn=vi.fn(async (_url:string,_init:RequestInit)=>responses.shift()!);
+  vi.stubGlobal('fetch',fn);
+  return fn;
+};
+const folder=()=>Response.json({files:[{...meta,id:'storeFolder'}]});
+const session=()=>new Response(null,{headers:{location:'https://www.googleapis.com/upload/drive/v3/files?upload_id=abc'}});
+it('generates an editable title and a separate two-page preview from 20 pages',async()=>{
+  expect(suggestTitle(file.name)).toBe('SSC Maths');
+  const doc=await PDFDocument.create();
+  for(let i=0;i<20;i++) doc.addPage();
+  const bytes=await doc.save();
+  expect(await verifyPdfPageCount(bytes)).toBe(20);
+  const sample=await generateStandalonePdfPreview(bytes,{createObjectUrl:false});
+  expect(await verifyPdfPageCount(sample.bytes)).toBe(2);
+});
+it('uploads in chunks, checks size and never shares a paid original',async()=>{
+  const large=new File([new Uint8Array(4194308)],'large.pdf');
+  const fn=mock(folder(),Response.json({files:[]}),session(),new Response(null,{status:308,headers:{Range:'bytes=0-4194303'}}),Response.json({...meta,size:String(large.size)}));
+  const progress=vi.fn();
+  const item=await uploadPdf('test',large,'paid','book-1',progress);
+  expect(item.link).toBe(meta.webViewLink);
+  expect(fn.mock.calls[4][1].headers).toMatchObject({'Content-Range':'bytes 4194304-4194307/4194308'});
+  expect(progress).toHaveBeenLastCalledWith(100);
+  await expect(shareViewer('test',item)).rejects.toThrow('restricted');
+  expect(fn).toHaveBeenCalledTimes(5);
+});
+it('reuses a private upload on retry',async()=>{
+  const fn=mock(folder(),Response.json({files:[{...meta,size:'3'}]}));
+  expect((await uploadPdf('test',file,'paid','book-1',vi.fn())).id).toBe(meta.id);
+  expect(fn).toHaveBeenCalledTimes(2);
+});
+it('rejects an upload reported as shared',async()=>{
+  mock(folder(),Response.json({files:[]}),session(),Response.json({...meta,shared:true,size:'3'}));
+  await expect(uploadPdf('test',file,'paid','book-1',vi.fn())).rejects.toThrow('private');
+});
+it('requires reconnection after expiry',async()=>{
+  mock(new Response(null,{status:401}));
+  await expect(uploadPdf('test',file,'free','book-1',vi.fn())).rejects.toBeInstanceOf(DriveAuthError);
+});
+it('requests non-indexed viewer access only for an explicitly shared sample',async()=>{
+  const fn=mock(Response.json({}),Response.json({...meta,shared:true,resourceKey:'0-sample'}));
+  const link=await shareViewer('test',{id:meta.id,link:meta.webViewLink,kind:'sample'});
+  expect(JSON.parse(String(fn.mock.calls[0][1].body))).toEqual({type:'anyone',role:'reader',allowFileDiscovery:false});
+  expect(link).toContain('resourcekey=0-sample');
+});

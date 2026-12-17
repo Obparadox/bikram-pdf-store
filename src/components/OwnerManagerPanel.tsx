@@ -1638,6 +1638,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
           {activeTab === 'books' && (
             <div className="space-y-6">
               {!resolvedEditingBook ||
+              (!resolvedEditingBook.hasDigitalFile && !resolvedEditingBook.pdfUrl && !bookAssets[resolvedEditingBook.id]) ||
               (resolvedEditingBook.firebaseDeliveryEnabled === false &&
                 (drivePdfViewUrl(resolvedEditingBook.pdfUrl || '') ||
                   drivePdfViewUrl(bookAssets[resolvedEditingBook.id]?.driveWebViewLink || ''))) ? (
