@@ -108,6 +108,46 @@ service cloud.firestore {
         && val.matches('^data:image/(jpeg|webp);base64,[a-zA-Z0-9+/]+=*$');
     }
 
+    // Recheck the fields editable in Quick Edit and Drive access changes.
+    // All other fields, including attribution, cover, counters and storage paths, are immutable here.
+    function isAdminCatalogEdit(bookId) {
+      let b = incoming();
+      let changed = b.diff(existing()).affectedKeys();
+      return isAdmin()
+        && b.keys().hasAll(['accessType', 'paymentTier', 'title', 'description', 'category', 'price', 'mrp'])
+        && b.id == bookId
+        && b.updatedAt == request.time
+        && b.title is string && b.title.size() >= 2 && b.title.size() <= 140
+        && b.category in ['Govt Exams', 'Banking & CSP', 'Online Services', 'Computer & Tech']
+        && b.description is string && b.description.size() >= 4 && b.description.size() <= 1200
+        && b.price is number && b.mrp is number
+        && ((b.accessType == 'free' && b.price == 0 && b.mrp == 0 && b.paymentTier == 'free')
+          || (b.accessType == 'paid' && b.price >= 1 && b.price <= 100000
+            && b.mrp >= b.price && b.mrp <= 100000 && isValidPaymentTier(b.paymentTier)))
+        && (changed.hasOnly(['title', 'description', 'category', 'price', 'mrp', 'paymentTier', 'updatedAt'])
+          || (changed.hasOnly([
+              'title', 'description', 'category', 'price', 'mrp', 'paymentTier', 'updatedAt',
+              'accessType', 'pdfUrl', 'payuUrl', 'deliveryProvider', 'deliveryStatus',
+              'firebaseDeliveryEnabled', 'hasDigitalFile', 'previewPageCount', 'previewPercentage',
+              'previewPdfUrl', 'samplePdfUrl', 'isPublished'
+            ])
+            && changed.hasAny(['accessType'])
+            && b.keys().hasAll(['samplePdfUrl', 'previewPdfUrl', 'previewPageCount', 'previewPercentage',
+              'hasDigitalFile', 'firebaseDeliveryEnabled', 'deliveryProvider', 'deliveryStatus', 'pdfUrl'])
+            && b.isPublished is bool
+            && b.hasDigitalFile == true && b.firebaseDeliveryEnabled == false
+            && b.deliveryStatus == 'verified' && b.payuUrl == ''
+            && b.samplePdfUrl == '' && b.previewPdfUrl == ''
+            && b.previewPageCount == 0 && b.previewPercentage == 0
+            && ((b.accessType == 'free' && b.deliveryProvider == 'verified_https'
+                && isPublicDriveSampleUrl(b.pdfUrl))
+              || (b.accessType == 'paid' && b.pdfUrl == '' && b.deliveryProvider == 'manual_authorized'
+                && isPublicDriveSampleUrl(
+                  getAfter(/databases/$(database)/documents/book_assets/$(bookId)).data.driveWebViewLink
+                )))
+          ));
+    }
+
     function isValidBook(data, bookId) {
       return data.keys().hasAll([
           'id', 'title', 'category', 'price', 'mrp', 'rating', 'pages',
@@ -891,7 +931,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isValidId(bookId)
         && resource != null
-        && isValidBook(incoming(), bookId)
+        && (isAdminCatalogEdit(bookId) || (isValidBook(incoming(), bookId)
         && incoming().id == existing().id
         && incoming().createdBy == existing().createdBy
         && incoming().createdAt == existing().createdAt
@@ -930,7 +970,7 @@ service cloud.firestore {
               )
             )
           )
-        );
+        )));
       allow delete: if isValidId(bookId) && resource != null && isAdmin();
     }
 
