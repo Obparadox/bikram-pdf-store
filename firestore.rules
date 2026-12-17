@@ -181,32 +181,45 @@ service cloud.firestore {
         && (!('sampleThumbnailUrl' in data) || isSafePublicAssetUrl(data.sampleThumbnailUrl) || isInlineBookCover(data.sampleThumbnailUrl))
         && (!('sampleStoragePath' in data) || (data.sampleStoragePath is string && data.sampleStoragePath.size() <= 260 && data.sampleStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
         && (!('thumbnailSource' in data) || isValidThumbnailSource(data.thumbnailSource))
-        && (!('thumbnailStoragePath' in data) || (data.thumbnailStoragePath is string && data.thumbnailStoragePath.size() <= 260 && data.thumbnailStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
-        && (!('customCoverStoragePath' in data) || (data.customCoverStoragePath is string && data.customCoverStoragePath.size() <= 260 && data.customCoverStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
-        && (!('pdfFirstPageThumbnailUrl' in data) || isSafePublicAssetUrl(data.pdfFirstPageThumbnailUrl))
-        && (!('buyNowOverride' in data) || isValidToggleOverride(data.buyNowOverride))
-        && (!('whatsappBookingOverride' in data) || isValidToggleOverride(data.whatsappBookingOverride))
-        && (!('whatsappBookingMessage' in data) || (data.whatsappBookingMessage is string && data.whatsappBookingMessage.size() <= 600))
+        && (!data.keys().hasAny([
+            'thumbnailStoragePath', 'customCoverStoragePath', 'pdfFirstPageThumbnailUrl', 'buyNowOverride',
+            'whatsappBookingOverride', 'whatsappBookingMessage'
+          ]) || (
+             (!('thumbnailStoragePath' in data) || (data.thumbnailStoragePath is string && data.thumbnailStoragePath.size() <= 260 && data.thumbnailStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+          && (!('customCoverStoragePath' in data) || (data.customCoverStoragePath is string && data.customCoverStoragePath.size() <= 260 && data.customCoverStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
+          && (!('pdfFirstPageThumbnailUrl' in data) || isSafePublicAssetUrl(data.pdfFirstPageThumbnailUrl))
+          && (!('buyNowOverride' in data) || isValidToggleOverride(data.buyNowOverride))
+          && (!('whatsappBookingOverride' in data) || isValidToggleOverride(data.whatsappBookingOverride))
+          && (!('whatsappBookingMessage' in data) || (data.whatsappBookingMessage is string && data.whatsappBookingMessage.size() <= 600))
+          ))
         && data.description is string
         && data.description.size() >= 4
         && data.description.size() <= 1200
-        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 180))
-        && (!('author' in data) || (data.author is string && data.author.size() <= 120))
-        && (!('publisher' in data) || (data.publisher is string && data.publisher.size() <= 120))
-        && (!('language' in data) || (data.language is string && data.language.size() <= 40))
-        && (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 80))
-        && (!('tags' in data) || isValidStringArray(data.tags, 10, 40))
-        && (!('shortDescription' in data) || (data.shortDescription is string && data.shortDescription.size() <= 300))
-        && (!('learningOutcomes' in data) || isValidStringArray(data.learningOutcomes, 8, 160))
-        && (!('targetAudience' in data) || isValidStringArray(data.targetAudience, 8, 120))
-        && (!('examRelevance' in data) || isValidStringArray(data.examRelevance, 8, 80))
-        && (!('importantTopics' in data) || isValidStringArray(data.importantTopics, 15, 100))
-        && (!('chapters' in data) || isValidStringArray(data.chapters, 30, 120))
-        && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 160))
-        && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
-        && (!('seoSlug' in data) || (data.seoSlug is string && data.seoSlug.size() <= 100 && data.seoSlug.matches('^(|[a-z0-9\\-]+)$')))
-        && (!('fileHashSha256' in data) || (data.fileHashSha256 is string && data.fileHashSha256.size() <= 64 && data.fileHashSha256.matches('^(|[a-f0-9]{64})$')))
-        && (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 52428800))
+        && (!data.keys().hasAny([
+            'subtitle', 'author', 'publisher', 'language',
+            'subcategory', 'tags', 'shortDescription', 'learningOutcomes',
+            'targetAudience', 'examRelevance', 'importantTopics', 'chapters',
+            'seoTitle', 'seoDescription', 'seoSlug', 'fileHashSha256',
+            'fileSizeBytes'
+          ]) || (
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 180))
+          && (!('author' in data) || (data.author is string && data.author.size() <= 120))
+          && (!('publisher' in data) || (data.publisher is string && data.publisher.size() <= 120))
+          && (!('language' in data) || (data.language is string && data.language.size() <= 40))
+          && (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 80))
+          && (!('tags' in data) || isValidStringArray(data.tags, 10, 40))
+          && (!('shortDescription' in data) || (data.shortDescription is string && data.shortDescription.size() <= 300))
+          && (!('learningOutcomes' in data) || isValidStringArray(data.learningOutcomes, 8, 160))
+          && (!('targetAudience' in data) || isValidStringArray(data.targetAudience, 8, 120))
+          && (!('examRelevance' in data) || isValidStringArray(data.examRelevance, 8, 80))
+          && (!('importantTopics' in data) || isValidStringArray(data.importantTopics, 15, 100))
+          && (!('chapters' in data) || isValidStringArray(data.chapters, 30, 120))
+          && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 160))
+          && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
+          && (!('seoSlug' in data) || (data.seoSlug is string && data.seoSlug.size() <= 100 && data.seoSlug.matches('^(|[a-z0-9\\-]+)$')))
+          && (!('fileHashSha256' in data) || (data.fileHashSha256 is string && data.fileHashSha256.size() <= 64 && data.fileHashSha256.matches('^(|[a-f0-9]{64})$')))
+          && (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 52428800))
+          ))
         && data.isPublished is bool
         && (!('download_count' in data) || (data.download_count is number && data.download_count >= 0 && data.download_count <= 10000000))
         && data.createdBy is string
@@ -265,16 +278,22 @@ service cloud.firestore {
         && (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128 && data.driveFileId.matches('^(|[a-zA-Z0-9_\\-]{5,128})$')))
         && (!('driveFolderId' in data) || (data.driveFolderId is string && data.driveFolderId.size() <= 128 && data.driveFolderId.matches('^(|[a-zA-Z0-9_\\-]{5,128})$')))
         && (!('driveWebViewLink' in data) || (data.driveWebViewLink is string && data.driveWebViewLink.size() <= 500 && data.driveWebViewLink.matches('^(|https://(drive|docs)\\.google\\.com/.*)$')))
-        && (!('driveUploadStatus' in data) || isValidProviderUploadStatus(data.driveUploadStatus))
-        && (!('driveUploadedAt' in data) || (data.driveUploadedAt is string && data.driveUploadedAt.size() <= 64))
-        && (!('firebaseStoragePath' in data) || (data.firebaseStoragePath is string && data.firebaseStoragePath.size() <= 260 && data.firebaseStoragePath.matches('^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$')))
-        && (!('firebaseUploadStatus' in data) || isValidProviderUploadStatus(data.firebaseUploadStatus))
-        && (!('firebaseUploadedAt' in data) || (data.firebaseUploadedAt is string && data.firebaseUploadedAt.size() <= 64))
-        && (!('originalSha256' in data) || (data.originalSha256 is string && data.originalSha256.size() <= 64 && data.originalSha256.matches('^(|[a-f0-9]{64})$')))
-        && (!('fileSize' in data) || (data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 52428800))
-        && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 80 && data.mimeType in ['', 'application/pdf']))
-        && (!('syncStatus' in data) || isValidDualSyncStatus(data.syncStatus))
-        && (!('lastSyncError' in data) || (data.lastSyncError is string && data.lastSyncError.size() <= 300))
+        && (!data.keys().hasAny([
+            'driveUploadStatus', 'driveUploadedAt', 'firebaseStoragePath', 'firebaseUploadStatus',
+            'firebaseUploadedAt', 'originalSha256', 'fileSize', 'mimeType',
+            'syncStatus', 'lastSyncError'
+          ]) || (
+             (!('driveUploadStatus' in data) || isValidProviderUploadStatus(data.driveUploadStatus))
+          && (!('driveUploadedAt' in data) || (data.driveUploadedAt is string && data.driveUploadedAt.size() <= 64))
+          && (!('firebaseStoragePath' in data) || (data.firebaseStoragePath is string && data.firebaseStoragePath.size() <= 260 && data.firebaseStoragePath.matches('^(|private_pdfs/[a-zA-Z0-9_.\\-/]{3,240})$')))
+          && (!('firebaseUploadStatus' in data) || isValidProviderUploadStatus(data.firebaseUploadStatus))
+          && (!('firebaseUploadedAt' in data) || (data.firebaseUploadedAt is string && data.firebaseUploadedAt.size() <= 64))
+          && (!('originalSha256' in data) || (data.originalSha256 is string && data.originalSha256.size() <= 64 && data.originalSha256.matches('^(|[a-f0-9]{64})$')))
+          && (!('fileSize' in data) || (data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 52428800))
+          && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 80 && data.mimeType in ['', 'application/pdf']))
+          && (!('syncStatus' in data) || isValidDualSyncStatus(data.syncStatus))
+          && (!('lastSyncError' in data) || (data.lastSyncError is string && data.lastSyncError.size() <= 300))
+          ))
         && data.updatedBy is string
         && data.updatedBy.size() >= 2
         && data.updatedBy.size() <= 128
