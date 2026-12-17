@@ -38,7 +38,7 @@ export function resolveBookEffectiveRating(
   if (stats && stats.count > 0) {
     return stats.avgRating;
   }
-  return Number(book.rating || 4.8);
+  return 0;
 }
 
 export function resolvePriceBounds(

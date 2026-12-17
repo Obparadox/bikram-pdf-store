@@ -87,12 +87,12 @@ const SAMPLE_BOOKS: BookItem[] = [
 ];
 
 describe('Phase 6: Catalog Filtering & Sorting', () => {
-  it('resolves live verified review stats before static fallback rating', () => {
+  it('uses only published reviews and ignores preset scores', () => {
     const stats = {
       'bk-portal-1': { count: 4, avgRating: 4.7 },
     };
     expect(resolveBookEffectiveRating(SAMPLE_BOOKS[2], stats)).toBe(4.7);
-    expect(resolveBookEffectiveRating(SAMPLE_BOOKS[0], stats)).toBe(4.9);
+    expect(resolveBookEffectiveRating(SAMPLE_BOOKS[0], stats)).toBe(0);
   });
 
   it('resolves price preset and custom price bounds', () => {
@@ -136,11 +136,10 @@ describe('Phase 6: Catalog Filtering & Sorting', () => {
         sortBy: 'rating',
         minRating: '4.5',
       },
-      { 'bk-portal-1': { count: 3, avgRating: 4.6 } }
+      { 'bk-portal-1': { count: 3, avgRating: 4.6 }, 'bk-psc-1': { count: 2, avgRating: 4.9 } }
     );
     expect(highRatedUsingLiveReviews.map((b) => b.id)).toEqual([
       'bk-psc-1',
-      'bk-csp-2',
       'bk-portal-1',
     ]);
   });

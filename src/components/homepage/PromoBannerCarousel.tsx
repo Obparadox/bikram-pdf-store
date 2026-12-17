@@ -37,7 +37,7 @@ const BannerPanel: React.FC<{
       className={`group relative w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-gradient-to-br ${gradientClass} shadow-sm ${
         compact
           ? 'aspect-[16/9] min-h-[190px]'
-          : 'aspect-[16/9] sm:aspect-[2/1] lg:aspect-[16/8.6] min-h-[210px]'
+          : 'aspect-[16/9] sm:aspect-[2/1] lg:aspect-[16/8.6] min-h-[224px] sm:min-h-[310px]'
       }`}
     >
       {hasImage && (
@@ -91,7 +91,7 @@ const BannerPanel: React.FC<{
           <button
             type="button"
             onClick={() => onActivate(banner.ctaDestination || '#catalogSection')}
-            className="min-h-[38px] sm:min-h-[40px] px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-950 hover:bg-amber-300 hover:text-slate-950 inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+            className="max-w-[calc(100%-1rem)] min-h-[38px] sm:min-h-[40px] px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-200 text-slate-950 hover:bg-amber-300 hover:text-slate-950 inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
           >
             <span>{banner.ctaLabel || 'Explore Books'}</span>
             <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
@@ -216,7 +216,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
                   type="button"
                   onClick={prevDesktop}
                   aria-label="Previous promotional banners"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200/80 dark:border-slate-700 shadow-md hover:bg-white dark:hover:bg-slate-800 flex items-center justify-center transition-all cursor-pointer"
+                  className="absolute right-16 bottom-3 z-20 w-10 h-10 rounded-full bg-white/95 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200/80 dark:border-slate-700 shadow-md hover:bg-white dark:hover:bg-slate-800 flex items-center justify-center transition-all cursor-pointer"
                 >
                   <ChevronLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -224,7 +224,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
                   type="button"
                   onClick={nextDesktop}
                   aria-label="Next promotional banners"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200/80 dark:border-slate-700 shadow-md hover:bg-white dark:hover:bg-slate-800 flex items-center justify-center transition-all cursor-pointer"
+                  className="absolute right-3 bottom-3 z-20 w-10 h-10 rounded-full bg-white/95 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200/80 dark:border-slate-700 shadow-md hover:bg-white dark:hover:bg-slate-800 flex items-center justify-center transition-all cursor-pointer"
                 >
                   <ChevronRight className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -301,7 +301,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
                   type="button"
                   onClick={prevMobile}
                   aria-label="Previous banner"
-                  className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/90 dark:bg-slate-900/85 text-slate-900 dark:text-white shadow-sm flex items-center justify-center cursor-pointer"
+                  className="absolute right-12 bottom-2 z-20 w-8 h-8 rounded-full bg-white/90 dark:bg-slate-900/85 text-slate-900 dark:text-white shadow-sm flex items-center justify-center cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -309,7 +309,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
                   type="button"
                   onClick={nextMobile}
                   aria-label="Next banner"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/90 dark:bg-slate-900/85 text-slate-900 dark:text-white shadow-sm flex items-center justify-center cursor-pointer"
+                  className="absolute right-2 bottom-2 z-20 w-8 h-8 rounded-full bg-white/90 dark:bg-slate-900/85 text-slate-900 dark:text-white shadow-sm flex items-center justify-center cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>

@@ -77,6 +77,7 @@ export const CategoryNavBar: React.FC<CategoryNavBarProps> = ({
           {HOMEPAGE_NAV_CATEGORIES.map((item) => {
             const isActive = activeNavCategoryId === item.id;
             const count = navCounts[item.id] ?? 0;
+            if (!count && item.id !== 'for-you' && item.id !== 'all-books') return null;
 
             return (
               <button

@@ -109,8 +109,8 @@ export const BookModal: React.FC<BookModalProps> = ({
   const sampleUrl = book.samplePdfUrl?.trim() || '';
   const displayRating =
     reviewSummary && reviewSummary.count > 0
-      ? reviewSummary.avgRating ?? reviewSummary.avg ?? book.rating
-      : book.rating;
+      ? reviewSummary.avgRating ?? reviewSummary.avg ?? 0
+      : 0;
 
   return (
     <div

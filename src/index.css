@@ -207,3 +207,18 @@ html.dark {
 .dark ::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
+
+/* Keep horizontal browsing local to the category and product strips. */
+#top {
+  overflow-x: clip;
+  min-width: 0;
+}
+#top > main, #top > main > * {
+  min-width: 0;
+  max-inline-size: 100%;
+}
+#top > main { max-inline-size: 80rem; }
+#top [id] { scroll-margin-top: 9rem; }
+@media (min-width: 768px) {
+  #top [id] { scroll-margin-top: 7rem; }
+}

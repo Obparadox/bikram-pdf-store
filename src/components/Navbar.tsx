@@ -107,26 +107,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </div>
           <div className="hidden md:flex items-center gap-4 shrink-0 text-slate-400">
-            <a href="#popularCategories" className="hover:text-white transition-colors">
-              Popular Subjects
-            </a>
-            <span>·</span>
-            {showCspLink && (
-              <>
-                <a href="#servicesSection" className="hover:text-white transition-colors">
-                  CSP Services
-                </a>
-                <span>·</span>
-              </>
-            )}
-            {showSmartToolsLink && (
-              <>
-                <a href="#smartToolsSection" className="hover:text-white transition-colors">
-                  Smart Tools
-                </a>
-                <span>·</span>
-              </>
-            )}
+            <a className="xl:hidden" href="#catalogSection">Catalogue</a>
+            {showCspLink && <a className="xl:hidden" href="#servicesSection">CSP Services</a>}
+            {showSmartToolsLink && <a className="xl:hidden" href="#smartToolsSection">Smart Tools</a>}
             <button
               type="button"
               onClick={onOpenDownloads || onOpenOrders}
@@ -144,7 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <a
             href="#top"
             aria-label="Bikram PDF Home"
-            className="flex items-center gap-3 shrink-0 group focus:outline-none"
+            className="flex items-center gap-2 min-w-0 group focus:outline-none"
           >
             <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-indigo-600 flex items-center justify-center text-white shadow-xs group-hover:bg-indigo-700 dark:group-hover:bg-indigo-500 transition-colors">
               <BookOpen className="w-5 h-5 text-amber-300 dark:text-white" />
@@ -153,7 +136,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="font-serif font-bold text-lg sm:text-xl leading-none text-slate-900 dark:text-white tracking-tight">
                 Bikram <span className="text-indigo-700 dark:text-indigo-400">PDF</span>
               </div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400 mt-1">
+              <div className="hidden min-[380px]:block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400 mt-1">
                 Digital Bookstore
               </div>
             </div>
@@ -162,7 +145,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Primary Navigation Links */}
           <nav
             aria-label="Main navigation"
-            className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300 shrink-0"
+            className="hidden xl:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300 shrink-0"
           >
             <a
               href="#catalogSection"
@@ -195,7 +178,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* Search Bar (Desktop & Tablet) */}
-          <div className="hidden md:flex flex-1 max-w-md mx-2">
+          <div className="hidden md:flex min-w-0 flex-1 max-w-md mx-2">
             <div className="relative w-full">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                 <Search className="h-4 w-4 text-slate-400 dark:text-slate-500" />
@@ -438,6 +421,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Navigation Drawer */}
       {isMobileMenuOpen && (
         <div className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 pt-2 pb-5 space-y-2.5 shadow-xl">
+          <nav className="flex flex-wrap gap-4 py-2 text-sm font-semibold" onClick={() => onSetMobileMenuOpen(false)}>
+            <a href="#catalogSection">Catalogue</a>
+            {showCspLink && <a href="#servicesSection">CSP Services</a>}
+            {showSmartToolsLink && <a href="#smartToolsSection">Smart Tools</a>}
+          </nav>
           {/* Quick Category Pills in Mobile Menu */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 border-b border-slate-100 dark:border-slate-800">
             {categories.map((cat) => {

@@ -57,6 +57,7 @@ import {
   getExamPrepBooks,
   getFreeBooks,
   getPopularBooks,
+  getPaidBooks,
   getPriceTierCollections,
   getRecentlyAddedBooks,
 } from './utils/homepageCatalog';
@@ -547,12 +548,22 @@ export default function App() {
 
   const activeHomepageBanners = useMemo(() => {
     const activeFromDb = filterActiveScheduledBanners(homepageBanners);
-    return activeFromDb.length > 0 ? activeFromDb : DEFAULT_HOMEPAGE_BANNERS;
-  }, [homepageBanners]);
+    if (activeFromDb.length) return activeFromDb;
+    const prices = [...new Set(getPaidBooks(books).map(book => book.price))].sort((a, b) => a - b);
+    return DEFAULT_HOMEPAGE_BANNERS.map(banner => {
+      if (banner.bannerId === 'default-study-more' && prices.length) {
+        return { ...banner, subtitle: `Paid PDFs from ₹${prices[0]}` };
+      }
+      if (banner.bannerId === 'default-value-offers' && prices.length) {
+        return { ...banner, subtitle: prices.slice(0, 4).map(price => `₹${price}`).join(' · ') };
+      }
+      return banner;
+    });
+  }, [homepageBanners, books]);
 
   const navCategoryCounts = useMemo(() => countBooksForNavCategories(books), [books]);
   const freeBooks = useMemo(() => getFreeBooks(books), [books]);
-  const priceTierCollections = useMemo(() => getPriceTierCollections(books), [books]);
+  const priceTierCollections = useMemo(() => getPriceTierCollections(books).filter(tier => tier.books.length > 0), [books]);
   const popularBooks = useMemo(
     () => getPopularBooks(books, orders, reviewStatsByBookId, 8),
     [books, orders, reviewStatsByBookId]
@@ -560,7 +571,7 @@ export default function App() {
   const examPrepBooks = useMemo(() => getExamPrepBooks(books, 8), [books]);
   const recentlyAddedBooks = useMemo(() => getRecentlyAddedBooks(books, 8), [books]);
   const bestValueBooks = useMemo(() => getBestValueBooks(books, 8), [books]);
-  const browseCategoryCards = useMemo(() => getBrowseCategoryCards(books), [books]);
+  const browseCategoryCards = useMemo(() => getBrowseCategoryCards(books).filter(card => card.bookCount > 0), [books]);
 
   const activeNavCategoryMeta = useMemo(
     () => HOMEPAGE_NAV_CATEGORIES.find((c) => c.id === activeNavCategoryId) || null,
@@ -596,6 +607,7 @@ export default function App() {
   };
 
   const handleSelectNavCategory = (navId: string) => {
+    resetCatalogFilters();
     setActiveNavCategoryId(navId);
     setActiveCategory('All');
     if (navId === 'for-you') {
@@ -605,7 +617,7 @@ export default function App() {
     }
     if (navId === 'free-pdfs') {
       setPricePreset('all');
-      scrollToElement('freeStudyMaterialsSection');
+      scrollToElement(siteFeatures.freeStudyMaterials ? 'freeStudyMaterialsSection' : 'catalogSection');
       return;
     }
     if (navId === 'all-books') {
@@ -671,9 +683,7 @@ export default function App() {
     if (clean.startsWith('#')) {
       const targetId = clean.slice(1);
       if (targetId === 'catalogSection') {
-        setActiveCategory('All');
-        setActiveNavCategoryId('all-books');
-        setPricePreset('all');
+        resetCatalogFilters();
       }
       scrollToElement(targetId);
       return;
@@ -1394,7 +1404,7 @@ export default function App() {
         )}
 
         {/* Three Price-Based Collections (Strictly Paid Real Price Matching: ₹9, ₹29, ₹49) */}
-        {siteFeatures.priceTiers && (
+        {siteFeatures.priceTiers && priceTierCollections.length > 0 && (
           <PriceTierCollections
             collections={priceTierCollections}
             paymentSettings={paymentSettings}
@@ -1430,7 +1440,7 @@ export default function App() {
               setActiveNavCategoryId('free-pdfs');
               setActiveCategory('All');
               setPricePreset('all');
-              scrollToElement('freeStudyMaterialsSection');
+              scrollToElement(siteFeatures.freeStudyMaterials ? 'freeStudyMaterialsSection' : 'catalogSection');
             }}
             onExitCollectionView={() => {
               setActiveNavCategoryId('all-books');
@@ -1439,7 +1449,8 @@ export default function App() {
           />
         )}
 
-        {/* Curated Homepage Shelves */}
+        {/* Avoid repeating the entire catalogue across multiple shelves on small stores. */}
+        {books.length > 8 && <>
         {popularBooks.length > 0 && (
           <ProductSliderStrip
             id="popularBooksSection"
@@ -1479,7 +1490,7 @@ export default function App() {
           <ProductSliderStrip
             id="examPrepSection"
             title="Competitive Exam Preparation"
-            subtitle="SSC, Railway, Banking CSP, Police & state exam quick-revision guides and solved notes."
+            subtitle="Quick revision guides and solved notes for competitive exams."
             tone="exam"
             paymentSettings={paymentSettings}
             items={examPrepBooks.map((book) => ({
@@ -1565,6 +1576,8 @@ export default function App() {
             onBuyNow={handleBuySingleBook}
           />
         )}
+
+        </>}
 
         {/* Browse by Category Grid (anchored as #popularCategories for existing header navigation) */}
         {siteFeatures.browseCategories && (
@@ -1661,7 +1674,7 @@ export default function App() {
                   : activeCategory}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Select any edition to inspect sample pages, read buyer feedback, or checkout instantly
+                Select a book for details, reader reviews and available previews.
               </p>
             </div>
 
@@ -2219,6 +2232,21 @@ export default function App() {
               )}
             </div>
           </div>
+
+          <section aria-label="Customer information" className="grid gap-4 sm:grid-cols-3 text-sm leading-relaxed">
+            <details>
+              <summary className="cursor-pointer font-semibold text-white">Privacy</summary>
+              <p className="mt-2">Sign-in connects your account to orders, downloads and saved books. Recent views can be cached on this device. Use Clear in Recently Viewed to remove that list. Email alerts can be stopped with Unsubscribe.</p>
+            </details>
+            <details>
+              <summary className="cursor-pointer font-semibold text-white">Payments and refund help</summary>
+              <p className="mt-2">For duplicate payments or missing PDFs, check My PDF Downloads and contact {STORE_INFO.phoneDisplay} with your order reference. Ask support about refund eligibility before buying. Never share a PIN or OTP.</p>
+            </details>
+            <details>
+              <summary className="cursor-pointer font-semibold text-white">Purchase terms</summary>
+              <p className="mt-2">Book orders are for digital PDFs. Check the title, page count, price and any available sample before payment. Printing is a separate service. Keep your order reference for download support.</p>
+            </details>
+          </section>
 
           {/* Store Details Bottom Row */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
