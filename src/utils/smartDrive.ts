@@ -4,6 +4,12 @@ const api = 'https://www.googleapis.com/drive/v3/files';
 const fields = 'id,webViewLink,size,shared,ownedByMe,trashed,resourceKey';
 type DriveItem = { id:string; webViewLink?:string; size?:string; shared?:boolean; ownedByMe?:boolean; trashed?:boolean; resourceKey?:string };
 export type Upload = { id:string; link:string; kind:'free'|'paid'|'sample' };
+export const MAX_DRIVE_BYTES = 500 * 1024 * 1024;
+export const LARGE_PDF_THRESHOLD = 50 * 1024 * 1024;
+const chunk = 4 * 1024 * 1024;
+const sessions = new WeakMap<File, {key:string; url:string}>();
+class SessionExpired extends Error {}
+class Retryable extends Error {}
 export class DriveAuthError extends Error {}
 
 export function suggestTitle(name: string) {
@@ -14,6 +20,8 @@ async function request(url: string, token: string, init: RequestInit = {}) {
   const response = await fetch(url, { ...init, headers: { ...init.headers, Authorization: 'Bearer ' + token },
     signal: AbortSignal.timeout(120000), redirect: 'error' });
   if (response.ok || response.status === 308) return response;
+  if (response.status === 404 && init.method === 'PUT') throw new SessionExpired('Drive session expired. Retry the upload.');
+  if (response.status >= 500 || response.status === 429) throw new Retryable('Drive is busy. Retry the upload.');
   if (response.status === 401) throw new DriveAuthError('Drive session expired. Connect again and retry.');
   const reason = (await response.json().catch(() => ({})))?.error?.errors?.[0]?.reason;
   if (reason === 'accessNotConfigured') throw new Error('Enable Google Drive API in the store’s Google Cloud project, then reconnect.');
@@ -46,39 +54,87 @@ function checked(item: DriveItem, kind: Upload['kind']): Upload {
   return { id:item.id, link, kind };
 }
 
+// A versioned digest of fixed-size block digests keeps large files out of JS memory.
+async function fingerprint(file: File) {
+  const digest = (input: ArrayBuffer) => crypto.subtle.digest('SHA-256', input);
+  const hex = (buffer: ArrayBuffer) => Array.from(new Uint8Array(buffer), n=>n.toString(16).padStart(2,'0')).join('');
+  if (file.size <= LARGE_PDF_THRESHOLD) return hex(await digest(await file.arrayBuffer()));
+  const hashes = new Uint8Array(32 * Math.ceil(file.size / chunk));
+  for (let i=0; i<file.size; i+=chunk) {
+    const block = await file.slice(i,i+chunk).arrayBuffer();
+    hashes.set(new Uint8Array(await digest(block)), 32 * (i / chunk));
+  }
+  return 'v2-' + hex(await digest(hashes.buffer));
+}
+
 export async function uploadPdf(token:string, file:File, kind:Upload['kind'], bookId:string, progress:(pct:number)=>void): Promise<Upload> {
   if (!/^[\w-]{1,64}$/.test(bookId)) throw new Error('Invalid book ID.');
+  if (!file.size || file.size > MAX_DRIVE_BYTES) throw new Error('Choose a non-empty PDF up to 500 MB.');
   const parent = await folder(token);
-  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())), n=>n.toString(16).padStart(2,'0')).join('');
+  const hash = await fingerprint(file);
   const key = kind + '-' + hash;
   const query = "trashed=false and '" + parent + "' in parents and appProperties has { key='bookId' and value='" + bookId + "' } and appProperties has { key='pdfHash' and value='" + key + "' }";
   const prior = await metadata(api + '?fields=files(' + fields + ')&q=' + encodeURIComponent(query),token);
   const same = prior.files.find((item:DriveItem)=>item.ownedByMe && item.shared === false && Number(item.size) === file.size);
   if (same) { progress(100); return checked(same,kind); }
-  const start = await request('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=' + fields,token,{
-    method:'POST',headers:{'Content-Type':'application/json','X-Upload-Content-Type':'application/pdf','X-Upload-Content-Length':String(file.size)},
-    body:JSON.stringify({name:file.name, mimeType:'application/pdf', parents:[parent],appProperties:{pdfHash:key,bookId}})
-  });
-  const location = start.headers.get('Location');
-  if (!location || new URL(location).origin !== 'https://www.googleapis.com') throw new Error('Drive upload session unavailable. Please retry.');
+  const sessionKey = [parent, bookId, key].join(':');
+  async function begin() {
+    const start = await request('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=' + fields,token,{
+      method:'POST',headers:{'Content-Type':'application/json','X-Upload-Content-Type':'application/pdf','X-Upload-Content-Length':String(file.size)},
+      body:JSON.stringify({name:file.name, mimeType:'application/pdf', parents:[parent],appProperties:{pdfHash:key,bookId}})
+    });
+    const location = start.headers.get('Location');
+    if (!location || new URL(location).origin !== 'https://www.googleapis.com') throw new Error('Drive upload session unavailable. Please retry.');
+    sessions.set(file, { key:sessionKey, url:location });
+    return location;
+  }
+  const previous = sessions.get(file);
+  let location = previous?.key === sessionKey ? previous.url : '';
+  let probe = Boolean(location);
+  if (!location) location = await begin();
   let offset = 0;
+  let retries = 0;
+  let restarted = false;
   while (offset < file.size) {
-    const end = Math.min(offset + 4 * 1024 * 1024,file.size);
-    const part = await request(location,token,{method:'PUT',headers:{'Content-Type':'application/pdf',
-      'Content-Range':`bytes ${offset}-${end-1}/${file.size}`},body:file.slice(offset,end)});
-    if (part.status === 308) {
-      const range = part.headers.get('Range')?.match(/bytes=0-(\d+)$/);
-      const next = range ? Number(range[1])+1 : end;
-      if (next <= offset || next > end) throw new Error('Upload interrupted. Please retry.');
-      offset = next;
-      progress(Math.floor(offset * 100 / file.size));
-    } else {
+    const end = Math.min(offset + chunk, file.size);
+    const checking = probe;
+    let part: Response;
+    try {
+      part = await request(location,token,{method:'PUT',headers:{'Content-Type':'application/pdf',
+        'Content-Range': checking ? `bytes */${file.size}` : `bytes ${offset}-${end-1}/${file.size}`},
+        body: checking ? null : file.slice(offset,end)});
+    } catch (err) {
+      if (err instanceof SessionExpired && !restarted) {
+        sessions.delete(file);
+        restarted = true;
+        location = await begin();
+        offset = 0;
+        probe = false;
+        continue;
+      }
+      if (!(err instanceof Retryable || err instanceof TypeError || (err instanceof Error && err.name === 'TimeoutError'))) throw err;
+      if (++retries > 3) throw new Error('Upload paused. Keep this tab open and click Retry upload.');
+      await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (retries-1)));
+      probe = true;
+      continue;
+    }
+    if (part.status !== 308) {
       const item:DriveItem = await part.json();
       if (Number(item.size) !== file.size) throw new Error('Drive file size mismatch. Check the upload.');
       const uploaded = checked(item,kind);
+      sessions.delete(file);
       progress(100);
       return uploaded;
     }
+    const range = part.headers.get('Range')?.match(/^bytes=0-(\d+)$/);
+    const next = range ? Number(range[1])+1 : 0;
+    if (next >= file.size || (!checking && (next <= offset || next > end)) || next < offset) {
+      throw new Error('Drive did not confirm the uploaded bytes. Retry upload.');
+    }
+    if (next > offset) retries = 0;
+    offset = next;
+    probe = false;
+    progress(Math.floor(offset * 100 / file.size));
   }
   throw new Error('Drive did not confirm the upload. Please retry.');
 }
