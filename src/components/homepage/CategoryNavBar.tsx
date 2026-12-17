@@ -1,3 +1,4 @@
+import { useTranslate } from '../../language';
 import React from 'react';
 import {
   Award,
@@ -63,6 +64,7 @@ export const CategoryNavBar: React.FC<CategoryNavBarProps> = ({
   navCounts,
   onSelectNavCategory,
 }) => {
+  const tr = useTranslate();
   return (
     <nav
       aria-label="Browse bookstore categories"
@@ -104,8 +106,8 @@ export const CategoryNavBar: React.FC<CategoryNavBarProps> = ({
                 </span>
 
                 <span className="text-[11px] sm:text-xs font-semibold leading-tight text-center whitespace-nowrap">
-                  <span className="hidden xl:inline">{item.label}</span>
-                  <span className="xl:hidden">{item.shortLabel}</span>
+                  <span className="hidden xl:inline">{tr(item.label)}</span>
+                  <span className="xl:hidden">{tr(item.shortLabel)}</span>
                 </span>
 
                 <span

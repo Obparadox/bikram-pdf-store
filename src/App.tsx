@@ -1,3 +1,4 @@
+import { useTranslate } from './language';
 import { hasVerifiedBookDeliverySource } from './utils/storePurchaseControls';
 import { ownedIds, readyListing } from './utils/pdfDelivery';
 import { drivePdfViewUrl } from './utils/driveBookFiles';
@@ -105,6 +106,7 @@ const OwnerManagerPanel = lazy(() =>
 );
 
 export default function App() {
+  const tr = useTranslate();
   const {
     user,
     userProfile,
@@ -1218,8 +1220,8 @@ export default function App() {
         {searchQuery.trim() && (
           <div className="bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-indigo-950 dark:text-indigo-100">
-              Showing <strong className="tabular-nums">{filteredBooks.length}</strong>{' '}
-              {filteredBooks.length === 1 ? 'result' : 'results'} for{' '}
+              {tr("Showing")} <strong className="tabular-nums">{filteredBooks.length}</strong>{' '}
+              {filteredBooks.length === 1 ? tr("result") : tr("results")} {tr("for")}{' '}
               <strong>&ldquo;{searchQuery.trim()}&rdquo;</strong>
             </span>
             <div className="flex items-center gap-2">
@@ -1228,7 +1230,7 @@ export default function App() {
                 onClick={() => scrollToElement('catalogSection')}
                 className="min-h-[30px] px-3 py-1 rounded-lg bg-[#1e1b4b] dark:bg-indigo-600 text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
-                <span>Jump to Results</span>
+                <span>{tr("Jump to Results")}</span>
                 <ArrowRight className="w-3 h-3" aria-hidden="true" />
               </button>
               <button
@@ -1236,7 +1238,7 @@ export default function App() {
                 onClick={() => setSearchQuery('')}
                 className="min-h-[30px] px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-200 font-semibold cursor-pointer"
               >
-                Clear
+                {tr("Clear")}
               </button>
             </div>
           </div>
@@ -1349,7 +1351,7 @@ export default function App() {
                 onClick={() => handleOpenBookPreview(activePriceDrops[0].book.id)}
                 className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 transition-colors"
               >
-                View Book
+                {tr("View Book")}
               </button>
               <button
                 type="button"
@@ -1369,7 +1371,7 @@ export default function App() {
         {books.length > 0 && (
           <ProductSliderStrip
             id="recommendedSection"
-            title="Recommended for You"
+            title={tr("Recommended for You")}
             subtitle="Discover useful books and digital study materials."
             tone="recommended"
             paymentSettings={paymentSettings}
@@ -1455,7 +1457,7 @@ export default function App() {
         {popularBooks.length > 0 && (
           <ProductSliderStrip
             id="popularBooksSection"
-            title="Popular Books"
+            title={tr("Popular Books")}
             subtitle="Most downloaded and highest-rated digital PDFs chosen by Bikram PDF readers."
             tone="neutral"
             paymentSettings={paymentSettings}
@@ -1491,7 +1493,7 @@ export default function App() {
         {examPrepBooks.length > 0 && (
           <ProductSliderStrip
             id="examPrepSection"
-            title="Competitive Exam Preparation"
+            title={tr("Competitive Exam Preparation")}
             subtitle="Quick revision guides and solved notes for competitive exams."
             tone="exam"
             paymentSettings={paymentSettings}
@@ -1521,7 +1523,7 @@ export default function App() {
         {recentlyAddedBooks.length > 0 && (
           <ProductSliderStrip
             id="recentlyAddedSection"
-            title="Recently Added PDFs"
+            title={tr("Recently Added PDFs")}
             subtitle="Newest study materials and digital handbooks published to the Bikram PDF library."
             tone="neutral"
             paymentSettings={paymentSettings}
@@ -1552,7 +1554,7 @@ export default function App() {
         {bestValueBooks.length > 0 && (
           <ProductSliderStrip
             id="bestValueSection"
-            title="Best Value Collections"
+            title={tr("Best Value Collections")}
             subtitle="Top savings on complete study handbooks with verified discounts."
             tone="neutral"
             paymentSettings={paymentSettings}
@@ -1602,7 +1604,7 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-indigo-700 dark:text-indigo-400 shrink-0" aria-hidden="true" />
                 <h2 className="font-editorial text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
-                  Recently Viewed ({recentlyViewedBooks.length})
+                  {tr("Recently Viewed (")}{recentlyViewedBooks.length})
                 </h2>
               </div>
 
@@ -1627,7 +1629,7 @@ export default function App() {
                   className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 inline-flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Clear</span>
+                  <span>{tr("Clear")}</span>
                 </button>
               </div>
             </div>
@@ -1647,14 +1649,14 @@ export default function App() {
                         {book.title}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {book.category}
+                        {tr(book.category)}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100 dark:border-slate-700 tabular-nums">
                     <span className="font-bold text-slate-900 dark:text-white">&#8377;{book.price}</span>
                     <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-                      View Details
+                      {tr("View Details")}
                     </span>
                   </div>
                 </button>
@@ -1673,13 +1675,13 @@ export default function App() {
             <div>
               <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">
                 {activeNavCategoryId !== 'for-you' && activeNavCategoryId !== 'all-books' && activeNavCategoryMeta
-                  ? `${activeNavCategoryMeta.label} Books`
+                  ? tr(activeNavCategoryMeta.label)
                   : activeCategory === 'All'
-                  ? 'Full Digital PDF Catalogue'
-                  : activeCategory}
+                  ? tr("Full Digital PDF Catalogue")
+                  : tr(activeCategory)}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {availableBooks.length} available · {books.length - availableBooks.length} pending. Paid PDFs appear in My PDF Downloads after verification and delivery.
+                {availableBooks.length} {tr("available ·")} {books.length - availableBooks.length} {tr("pending. Paid PDFs appear in My PDF Downloads after verification and delivery.")}
               </p>
             </div>
 
@@ -1696,7 +1698,7 @@ export default function App() {
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="tabular-nums">
-                  Filters{activeAdvancedFilterCount > 0 ? ` (${activeAdvancedFilterCount})` : ''}
+                  {tr("Filters")}{activeAdvancedFilterCount > 0 ? ` (${activeAdvancedFilterCount})` : ''}
                 </span>
               </button>
 
@@ -1718,7 +1720,7 @@ export default function App() {
                     }`}
                     aria-hidden="true"
                   />
-                  <span>Quick Buy</span>
+                  <span>{tr("Quick Buy")}</span>
                   <span
                     aria-hidden="true"
                     className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
@@ -1735,12 +1737,12 @@ export default function App() {
               )}
 
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-                {filteredBooks.length} {filteredBooks.length === 1 ? 'edition' : 'editions'}
+                {filteredBooks.length} {filteredBooks.length === 1 ? tr("edition") : tr("editions")}
               </span>
 
               <div className="flex items-center gap-2">
                 <label htmlFor="sortBooksSelect" className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                  Sort:
+                  {tr("Sort:")}
                 </label>
                 <select
                   id="sortBooksSelect"
@@ -1748,10 +1750,10 @@ export default function App() {
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   className="min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 >
-                  <option value="featured">Featured</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                  <option value="rating">Top Rated</option>
+                  <option value="featured">{tr("Featured")}</option>
+                  <option value="price-asc">{tr("Price: Low to High")}</option>
+                  <option value="price-desc">{tr("Price: High to Low")}</option>
+                  <option value="rating">{tr("Top Rated")}</option>
                 </select>
               </div>
             </div>
@@ -1785,7 +1787,7 @@ export default function App() {
                         : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }`}
                   >
-                    {cat === 'All' ? 'All Books' : cat} ({count})
+                    {cat === 'All' ? tr("All Books") : tr(cat)} ({count})
                   </button>
                 );
               })}
@@ -1800,7 +1802,7 @@ export default function App() {
                     onClick={() => setActiveNavCategoryId('all-books')}
                     className="min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 hover:bg-amber-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <span>Topic: {activeNavCategoryMeta.label}</span>
+                    <span>{tr("Topic:")} {tr(activeNavCategoryMeta.label)}</span>
                     <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   </button>
                 )}
@@ -1822,7 +1824,7 @@ export default function App() {
           {filtersExpanded && (
             <div className="px-5 sm:px-6 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200/80 dark:border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3.5 items-center text-xs">
               <div className="md:col-span-7 flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold text-slate-700 dark:text-slate-200 mr-1">Price:</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200 mr-1">{tr("Price:")}</span>
                 {(
                   [
                     { id: 'all', label: 'All' },
@@ -1845,7 +1847,7 @@ export default function App() {
                         : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }`}
                   >
-                    {preset.label}
+                    {tr(preset.label)}
                   </button>
                 ))}
                 {pricePreset === 'custom' && (
@@ -1853,7 +1855,7 @@ export default function App() {
                     <input
                       type="number"
                       min={0}
-                      placeholder="Min ₹"
+                      placeholder={tr("Min ₹")}
                       aria-label="Minimum price"
                       value={minPriceInput}
                       onChange={(e) => setMinPriceInput(e.target.value)}
@@ -1863,7 +1865,7 @@ export default function App() {
                     <input
                       type="number"
                       min={0}
-                      placeholder="Max ₹"
+                      placeholder={tr("Max ₹")}
                       aria-label="Maximum price"
                       value={maxPriceInput}
                       onChange={(e) => setMaxPriceInput(e.target.value)}
@@ -1875,7 +1877,7 @@ export default function App() {
 
               <div className="md:col-span-5 flex flex-wrap items-center justify-between md:justify-end gap-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">Rating:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{tr("Rating:")}</span>
                   {(
                     [
                       { id: 'all', label: 'Any' },
@@ -1905,7 +1907,7 @@ export default function App() {
                     onChange={(e) => setOnlyWithSample(e.target.checked)}
                     className="rounded border-slate-300 text-indigo-700 focus:ring-indigo-500"
                   />
-                  <span>With Sample</span>
+                  <span>{tr("With Sample")}</span>
                 </label>
 
                 {(activeAdvancedFilterCount > 0 || activeCategory !== 'All' || searchQuery.trim()) && (
@@ -1914,7 +1916,7 @@ export default function App() {
                     onClick={resetCatalogFilters}
                     className="min-h-[32px] px-2.5 py-1 rounded-lg font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
                   >
-                    Reset
+                    {tr("Reset")}
                   </button>
                 )}
               </div>
@@ -1951,7 +1953,7 @@ export default function App() {
                 <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
                   <SearchX className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <p className="text-base font-semibold text-slate-900 dark:text-white">No PDF books found</p>
+                <p className="text-base font-semibold text-slate-900 dark:text-white">{tr("No PDF books found")}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                   No editions matched your current search or filter settings. Clear the filters to browse the full catalogue.
                 </p>
@@ -1960,7 +1962,7 @@ export default function App() {
                   onClick={resetCatalogFilters}
                   className="min-h-[42px] px-5 py-2 rounded-lg text-xs font-semibold bg-[#1e1b4b] dark:bg-indigo-600 text-white hover:bg-[#312e81] dark:hover:bg-indigo-500 transition-colors"
                 >
-                  Show All Books
+                  {tr("Show All Books")}
                 </button>
               </div>
             ) : (
@@ -2018,7 +2020,7 @@ export default function App() {
             <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">
-                  Digital, PVC Printing &amp; Banking CSP Services
+                  {tr("Digital, PVC Printing & Banking CSP Services")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Shop No 0054, Purkait Bhavan, Gumki &middot; Call or WhatsApp {STORE_INFO.phoneDisplay}
@@ -2060,7 +2062,7 @@ export default function App() {
                           className="min-h-[40px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                         >
                           <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span>Call Shop</span>
+                          <span>{tr("Call Shop")}</span>
                         </a>
                         <a
                           href={`https://wa.me/${waNum}?text=${waText}`}
@@ -2078,7 +2080,7 @@ export default function App() {
                         className="w-full min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold bg-[#1e1b4b] dark:bg-indigo-600 hover:bg-[#312e81] dark:hover:bg-indigo-500 text-white transition-colors"
                       >
                         <Headset className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Enquire Online</span>
+                        <span>{tr("Enquire Online")}</span>
                       </button>
                     </div>
                   </article>
@@ -2095,7 +2097,7 @@ export default function App() {
                 <span className="font-semibold text-indigo-900 dark:text-indigo-200">
                   Free Smart Tools: photo &amp; signature resizer, PDF merge, age calculator and document checklist
                 </span>
-                <span className="font-bold text-indigo-700 dark:text-indigo-300">Open tools &rarr;</span>
+                <span className="font-bold text-indigo-700 dark:text-indigo-300">{tr("Open tools →")}</span>
               </a>
               )}
             </div>
@@ -2158,7 +2160,7 @@ export default function App() {
           <div className="border-b border-slate-800 pb-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-1.5 max-w-xl">
               <h2 className="font-editorial text-lg font-semibold text-white">
-                Get New PDF Release Alerts
+                {tr("Get New PDF Release Alerts")}
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 Subscribe by email to be notified whenever new exam notes, Banking CSP guides, and portal checklists are published.
@@ -2184,7 +2186,7 @@ export default function App() {
                     setNewsletterEmail(e.target.value);
                     if (newsletterStatus) setNewsletterStatus(null);
                   }}
-                  placeholder="Enter your email address"
+                  placeholder={tr("Enter your email address")}
                   className="flex-1 min-h-[44px] px-3.5 py-2 text-sm rounded-lg bg-white text-slate-900 placeholder:text-slate-500 border border-transparent focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 />
                 <button
@@ -2192,7 +2194,7 @@ export default function App() {
                   disabled={newsletterBusy}
                   className="min-h-[44px] px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
                 >
-                  {newsletterBusy ? 'Subscribing...' : user ? 'Subscribe' : 'Verify & Subscribe'}
+                  {newsletterBusy ? 'Subscribing...' : user ? tr("Subscribe") : 'Verify & Subscribe'}
                 </button>
               </form>
 
@@ -2215,7 +2217,7 @@ export default function App() {
                     }}
                     className="text-slate-300 underline hover:text-white"
                   >
-                    Unsubscribe
+                    {tr("Unsubscribe")}
                   </button>
                 </div>
               )}
@@ -2238,17 +2240,17 @@ export default function App() {
             </div>
           </div>
 
-          <section aria-label="Customer information" className="grid gap-4 sm:grid-cols-3 text-sm leading-relaxed">
+          <section aria-label={tr("Customer information")} className="grid gap-4 sm:grid-cols-3 text-sm leading-relaxed">
             <details>
-              <summary className="cursor-pointer font-semibold text-white">Privacy</summary>
+              <summary className="cursor-pointer font-semibold text-white">{tr("Privacy")}</summary>
               <p className="mt-2">Sign-in connects your account to orders, downloads and saved books. Recent views can be cached on this device. Use Clear in Recently Viewed to remove that list. Email alerts can be stopped with Unsubscribe.</p>
             </details>
             <details>
-              <summary className="cursor-pointer font-semibold text-white">Payments and refund help</summary>
+              <summary className="cursor-pointer font-semibold text-white">{tr("Payments and refund help")}</summary>
               <p className="mt-2">For duplicate payments or missing PDFs, check My PDF Downloads and contact {STORE_INFO.phoneDisplay} with your order reference. Ask support about refund eligibility before buying. Never share a PIN or OTP.</p>
             </details>
             <details>
-              <summary className="cursor-pointer font-semibold text-white">Purchase terms</summary>
+              <summary className="cursor-pointer font-semibold text-white">{tr("Purchase terms")}</summary>
               <p className="mt-2">Book orders are for digital PDFs. Check the title, page count, price and any available sample before payment. Printing is a separate service. Keep your order reference for download support.</p>
             </details>
           </section>
@@ -2546,7 +2548,7 @@ export default function App() {
 
                 <div>
                   <label htmlFor="cspEnqName" className="block font-semibold text-slate-700 mb-1">
-                    Full Name *
+                    {tr("Full Name *")}
                   </label>
                   <input
                     id="cspEnqName"
@@ -2571,7 +2573,7 @@ export default function App() {
                     maxLength={20}
                     value={enquiryPhone}
                     onChange={(e) => setEnquiryPhone(e.target.value)}
-                    placeholder="10-digit mobile number"
+                    placeholder={tr("10-digit mobile number")}
                     className="w-full min-h-[40px] px-3 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-300 bg-white text-slate-900 tabular-nums"
                   />
                 </div>

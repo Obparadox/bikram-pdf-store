@@ -1,3 +1,4 @@
+import { useTranslate } from '../language';
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
@@ -73,6 +74,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
   onClose,
   onNotify,
 }) => {
+  const tr = useTranslate();
   const [isSyncing, setIsSyncing] = useState(false);
   const [downloadingBookId, setDownloadingBookId] = useState<string | null>(null);
 
@@ -191,7 +193,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
             <div>
               <h3 id="payment-redirect-title" className="text-base font-serif font-bold">
                 {isVerifiedOrder
-                  ? 'Payment Verified — PDF Ready'
+                  ? tr("Payment Verified — PDF Ready")
                   : isFailed
                   ? 'Payment Failed or Cancelled'
                   : 'Payment Verification In Progress'}
@@ -229,7 +231,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
             <div className="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-2xl p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-rose-950 dark:text-rose-200">
                 <AlertCircle className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" />
-                <span>Payment Not Completed</span>
+                <span>{tr("Payment Not Completed")}</span>
               </div>
               <p className="text-xs text-rose-900 dark:text-rose-300 leading-relaxed">
                 {redirectInfo.reason ||
@@ -246,20 +248,20 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
                   className="min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-rose-700 hover:bg-rose-800 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Retry Checkout</span>
+                  <span>{tr("Retry Checkout")}</span>
                 </button>
               )}
             </div>
           ) : (
             <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-2xl p-4 space-y-2">
               <div className="flex items-center justify-between gap-2 text-xs font-bold text-amber-950 dark:text-amber-200">
-                <span>Awaiting Authoritative Payment Confirmation</span>
+                <span>{tr("Awaiting Authoritative Payment Confirmation")}</span>
                 {displayAmount > 0 && (
                   <span className="font-mono tabular-nums text-sm">₹{displayAmount}</span>
                 )}
               </div>
               <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
-                Redirect parameters alone do not unlock paid PDFs. Your PDFs unlock in <strong>Customer Hub</strong> as soon as store owner verification completes.
+                Redirect parameters alone do not unlock paid PDFs. Your PDFs unlock in <strong>{tr("Customer Hub")}</strong> as soon as store owner verification completes.
               </p>
             </div>
           )}
@@ -310,7 +312,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
                           <span>
                             {downloadingBookId === item.id
                               ? 'Generating Protected Link...'
-                              : (matchedOrder?.items.length ?? 0) > 1 ? 'Open order folder' : 'Open PDF'}
+                              : (matchedOrder?.items.length ?? 0) > 1 ? 'Open order folder' : tr("Open PDF")}
                           </span>
                         </button>
                       ) : (
@@ -353,7 +355,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
                       className="min-h-[40px] w-full px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Download Order Receipt PDF</span>
+                      <span>{tr("Download Order Receipt PDF")}</span>
                     </button>
                   ) : null}
                 </div>
@@ -390,7 +392,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
 
             {orderSaved && (
               <div className="text-xs text-center font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl py-2.5 px-3">
-                Order {redirectInfo.orderId} is tracked inside Customer Hub.
+                {tr("Order")} {redirectInfo.orderId} is tracked inside Customer Hub.
               </div>
             )}
 
@@ -409,7 +411,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
               onClick={onClose}
               className="min-h-[42px] w-full px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Continue Browsing Store
+              {tr("Continue Browsing Store")}
             </button>
           </div>
         </div>

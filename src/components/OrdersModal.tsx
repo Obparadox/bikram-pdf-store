@@ -1,3 +1,4 @@
+import { useTranslate } from '../language';
 import { orderAddress } from '../utils/pdfDelivery';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -111,6 +112,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
   onBuyBook,
   onNotify,
 }) => {
+  const tr = useTranslate();
   const [activeTab, setActiveTab] = useState<CustomerHubTab>(initialTab);
   const [orderFilter, setOrderFilter] = useState<OrderHistoryFilter>('all');
   const [orderSearch, setOrderSearch] = useState('');
@@ -403,7 +405,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 className="text-left p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 transition-colors cursor-pointer"
               >
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  Ready PDFs
+                  {tr("Ready PDFs")}
                 </div>
                 <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
                   {verifiedLibraryEntries.length}
@@ -415,7 +417,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 className="text-left p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 transition-colors cursor-pointer"
               >
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
-                  Total Orders
+                  {tr("Total Orders")}
                 </div>
                 <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
                   {orders.length}
@@ -427,7 +429,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 className="text-left p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 transition-colors cursor-pointer"
               >
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                  Alerts &amp; CSP
+                  {tr("Alerts & CSP")}
                 </div>
                 <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
                   {activeAlertsCount + cspEnquiries.length}
@@ -452,7 +454,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 }`}
               >
                 <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="tabular-nums">My Orders ({orders.length})</span>
+                <span className="tabular-nums">{tr("My Orders (")}{orders.length})</span>
               </button>
               <button
                 type="button"
@@ -467,7 +469,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="tabular-nums">
-                  PDF Library ({verifiedLibraryEntries.length})
+                  {tr("PDF Library (")}{verifiedLibraryEntries.length})
                 </span>
               </button>
               <button
@@ -483,7 +485,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
               >
                 <Bell className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="tabular-nums">
-                  Price Alerts &amp; CSP ({activeAlertsCount + cspEnquiries.length})
+                  {tr("Price Alerts & CSP (")}{activeAlertsCount + cspEnquiries.length})
                 </span>
               </button>
               <button
@@ -498,7 +500,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 }`}
               >
                 <UserIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>My Profile</span>
+                <span>{tr("My Profile")}</span>
               </button>
             </div>
           </div>
@@ -512,7 +514,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-slate-900">
-                  Sign in to view your PDF library &amp; orders
+                  {tr("Sign in to view your PDF library & orders")}
                 </p>
                 <p className="text-xs text-slate-500 leading-relaxed">
                   Your order receipts, download history, price-drop alerts, and saved preferences sync securely across all your devices.
@@ -524,7 +526,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 className="min-h-[44px] px-5 py-2 rounded-lg text-xs font-semibold text-white bg-[#1e1b4b] hover:bg-[#312e81] inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <LogIn className="w-4 h-4" />
-                <span>Sign in with Google</span>
+                <span>{tr("Sign in with Google")}</span>
               </button>
             </div>
           ) : activeTab === 'profile' ? (
@@ -540,14 +542,14 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                   <div className="text-xs text-slate-500 truncate">{user.email}</div>
                 </div>
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md shrink-0">
-                  {userProfile?.role === 'admin' ? 'Admin' : 'Verified Member'}
+                  {userProfile?.role === 'admin' ? tr("Admin") : 'Verified Member'}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="sm:col-span-2">
                   <label htmlFor="profileDisplayName" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Full Name *
+                    {tr("Full Name *")}
                   </label>
                   <input
                     id="profileDisplayName"
@@ -562,7 +564,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
 
                 <div>
                   <label htmlFor="profilePhone" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    WhatsApp / Mobile Number
+                    {tr("WhatsApp / Mobile Number")}
                   </label>
                   <input
                     id="profilePhone"
@@ -570,14 +572,14 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                     maxLength={BLUEPRINT_LIMITS.user.phoneMax}
                     value={profilePhone}
                     onChange={(e) => setProfilePhone(e.target.value)}
-                    placeholder="10-digit mobile number"
+                    placeholder={tr("10-digit mobile number")}
                     className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg border border-slate-200 tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="profileCity" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    City / District (Optional)
+                    {tr("City / District (Optional)")}
                   </label>
                   <input
                     id="profileCity"
@@ -619,7 +621,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                           onChange={() => togglePreferredCategory(cat)}
                           className="rounded border-slate-300 text-indigo-700 focus:ring-indigo-500"
                         />
-                        <span className="truncate">{cat}</span>
+                        <span className="truncate">{tr(cat)}</span>
                       </label>
                     );
                   })}
@@ -664,7 +666,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 ) : (
                   <Save className="w-4 h-4" aria-hidden="true" />
                 )}
-                <span>{profileSaving ? 'Saving Profile...' : 'Save Account Profile'}</span>
+                <span>{profileSaving ? 'Saving Profile...' : tr("Save Account Profile")}</span>
               </button>
             </form>
           ) : activeTab === 'downloads' ? (
@@ -679,14 +681,14 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Your Purchased PDF Library ({verifiedLibraryEntries.length})
+                    {tr("Your Purchased PDF Library (")}{verifiedLibraryEntries.length})
                   </h4>
-                  <span className="text-[11px] text-slate-500">Use your purchase email in Drive</span>
+                  <span className="text-[11px] text-slate-500">{tr("Use your purchase email in Drive")}</span>
                 </div>
 
                 {verifiedLibraryEntries.length === 0 ? (
                   <p className="text-xs text-slate-500 py-3">
-                    Your PDFs appear here once the store verifies payment and attaches your delivery link.
+                    {tr("Your PDFs appear here once the store verifies payment and attaches your delivery link.")}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -704,7 +706,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                               {entry.title}
                             </div>
                             <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">
-                              Order <span className="font-mono">{entry.order.orderId}</span> &middot;{' '}
+                              {tr("Order")} <span className="font-mono">{entry.order.orderId}</span> &middot;{' '}
                               {entry.dlCount}/{entry.dlMax} downloads used
                             </div>
                           </div>
@@ -724,10 +726,10 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                               )}
                               <span>
                                 {quotaExhausted
-                                  ? 'Limit Reached'
+                                  ? tr("Limit Reached")
                                   : isBusy
-                                  ? 'Preparing...'
-                                  : entry.order.items.length > 1 ? 'Open order folder' : 'Open PDF'}
+                                  ? tr("Preparing...")
+                                  : entry.order.items.length > 1 ? 'Open order folder' : tr("Open PDF")}
                               </span>
                             </button>
                           ) : entry.order.pdfDeliveryLink ? (
@@ -741,7 +743,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                               className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#1e1b4b] hover:bg-[#312e81] inline-flex items-center justify-center gap-1.5 shrink-0"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
-                              <span>Open PDF</span>
+                              <span>{tr("Open PDF")}</span>
                             </a>
                           ) : null}
                         </div>
@@ -789,7 +791,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                               isExpired ? 'text-slate-500' : 'text-emerald-700'
                             }`}
                           >
-                            {isExpired ? 'Link Expired' : 'Issued'}
+                            {isExpired ? tr("Link Expired") : 'Issued'}
                           </span>
                         </div>
                       );
@@ -857,7 +859,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                                 }}
                                 className="min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
                               >
-                                View Book
+                                {tr("View Book")}
                               </button>
                             )}
                             {currentBook && onBuyBook && droppedBy > 0 && (
@@ -909,7 +911,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                         onClick={handleHubNewsletterToggle}
                         className="min-h-[32px] px-3 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50"
                       >
-                        {newsletterBusy ? 'Updating...' : 'Unsubscribe'}
+                        {newsletterBusy ? 'Updating...' : tr("Unsubscribe")}
                       </button>
                     )}
                   </div>
@@ -929,7 +931,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                       onClick={handleHubNewsletterToggle}
                       className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-700 hover:bg-indigo-800 disabled:opacity-60 shrink-0"
                     >
-                      {newsletterBusy ? 'Subscribing...' : 'Subscribe'}
+                      {newsletterBusy ? 'Subscribing...' : tr("Subscribe")}
                     </button>
                   </div>
                 )}
@@ -982,7 +984,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 <Receipt className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-slate-900">No orders yet</p>
+                <p className="text-sm font-semibold text-slate-900">{tr("No orders yet")}</p>
                 <p className="text-xs text-slate-500 leading-relaxed">
                   Your confirmed PDF orders, verification status, and download links will appear here.
                 </p>
@@ -992,7 +994,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                 onClick={onClose}
                 className="min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold bg-[#1e1b4b] hover:bg-[#312e81] text-white transition-colors"
               >
-                Browse Bookstore
+                {tr("Browse Bookstore")}
               </button>
             </div>
           ) : (
@@ -1007,7 +1009,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                     type="search"
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
-                    placeholder="Search Order ID or book title..."
+                    placeholder={tr("Search Order ID or book title...")}
                     aria-label="Search my orders"
                     className="w-full min-h-[36px] pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                   />
@@ -1031,7 +1033,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
-                      {f.label}
+                      {tr(f.label)}
                     </button>
                   ))}
                 </div>
@@ -1040,7 +1042,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
               {filteredOrders.length === 0 ? (
                 <div className="bg-white border border-slate-200 rounded-xl p-6 text-center space-y-2">
                   <p className="text-xs font-semibold text-slate-700">
-                    No matching orders found
+                    {tr("No matching orders found")}
                   </p>
                   <button
                     type="button"
@@ -1050,7 +1052,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                     }}
                     className="text-xs font-semibold text-indigo-700 hover:underline"
                   >
-                    Reset filters
+                    {tr("Reset filters")}
                   </button>
                 </div>
               ) : (
@@ -1104,12 +1106,12 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                               ) : (
                                 <Clock className="w-3.5 h-3.5 shrink-0" />
                               )}
-                              <span>{formatOrderStatus(order.status)}</span>
+                              <span>{tr(formatOrderStatus(order.status))}</span>
                             </span>
                           </div>
                           <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
                             {new Date(order.createdAt).toLocaleString()} &middot;{' '}
-                            {formatPaymentStatusLabel(order.paymentStatus)}
+                            {tr(formatPaymentStatusLabel(order.paymentStatus))}
                           </div>
                         </div>
                         <span className="text-sm font-bold text-slate-900 tabular-nums">
@@ -1163,7 +1165,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                                     className="min-h-[38px] w-full px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#1e1b4b] hover:bg-[#312e81] flex items-center justify-center gap-1.5 transition-colors"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5" />
-                                    <span>Open Verified PDF Download</span>
+                                    <span>{tr("Open Verified PDF Download")}</span>
                                   </a>
                                 ) : null)}
                             </div>
@@ -1240,7 +1242,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                               onClick={() => handleCancelClick(order.orderId)}
                               className="min-h-[34px] px-3 py-1 rounded-lg font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors"
                             >
-                              {cancellingId === order.orderId ? 'Cancelling...' : 'Cancel'}
+                              {cancellingId === order.orderId ? 'Cancelling...' : tr("Cancel")}
                             </button>
                           )}
                           <a
@@ -1250,7 +1252,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                             className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition-colors"
                           >
                             <MessageSquare className="w-3 h-3" />
-                            <span>Support</span>
+                            <span>{tr("Support")}</span>
                           </a>
                         </div>
                       </div>

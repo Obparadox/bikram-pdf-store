@@ -1,3 +1,4 @@
+import { useTranslate } from '../../language';
 import React, { useMemo, useState } from 'react';
 import { OpenFreePdfLink } from '../OpenFreePdfLink';
 import {
@@ -32,6 +33,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
   onViewAllFreePdfs,
   onExitCollectionView,
 }) => {
+  const tr = useTranslate();
   const [localSearch, setLocalSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
@@ -70,7 +72,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
   return (
     <section
       id="freeStudyMaterialsSection"
-      aria-label="Free Study Materials"
+      aria-label={tr("Free Study Materials")}
     >
       <div className="bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 rounded-2xl overflow-hidden shadow-xs">
         {/* Section Header */}
@@ -82,17 +84,17 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                  {isCollectionView ? 'Free PDFs Collection' : 'Free Study Materials'}
+                  {isCollectionView ? tr("Free PDFs Collection") : tr("Free Study Materials")}
                 </h2>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white">
-                  100% Free
+                  {tr("100% Free")}
                 </span>
                 <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                  {publishedFreeBooks.length} {publishedFreeBooks.length === 1 ? 'edition' : 'editions'}
+                  {publishedFreeBooks.length} {publishedFreeBooks.length === 1 ? tr("edition") : tr("editions")}
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-                Explore and download useful study materials for free. No payment required.
+                {tr("Explore and download useful study materials for free. No payment required.")}
               </p>
             </div>
           </div>
@@ -104,7 +106,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
                 onClick={onExitCollectionView}
                 className="px-3.5 py-2 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
               >
-                Back to All Books
+                {tr("Back to All Books")}
               </button>
             ) : onViewAllFreePdfs && publishedFreeBooks.length > 0 ? (
               <button
@@ -112,7 +114,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
                 onClick={onViewAllFreePdfs}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-xs"
               >
-                View All Free PDFs
+                {tr("View All Free PDFs")}
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             ) : null}
@@ -128,7 +130,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
                 type="search"
                 value={localSearch}
                 onChange={(e) => setLocalSearch(e.target.value)}
-                placeholder="Search free notes, exam guides, subjects..."
+                placeholder={tr("Search free notes, exam guides, subjects...")}
                 className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
             </div>
@@ -147,7 +149,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
                         : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-emerald-400'
                     }`}
                   >
-                    {cat}
+                    {tr(cat)}
                   </button>
                 );
               })}
@@ -163,7 +165,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
             <div className="px-5 py-3 sm:px-6 border-b border-slate-100 dark:border-slate-800 bg-emerald-50/30 dark:bg-emerald-950/15">
               <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-2">
                 <Sparkles className="w-3.5 h-3.5" />
-                Recently Added Free PDFs
+                {tr("Recently Added Free PDFs")}
               </div>
               <div className="flex flex-wrap gap-2">
                 {recentlyAddedFree.map((item) => (
@@ -188,8 +190,8 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
               <BookOpen className="w-9 h-9 text-emerald-500/60 mx-auto mb-2.5" />
               <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
                 {publishedFreeBooks.length === 0
-                  ? 'No Free Study Materials published yet'
-                  : 'No Free PDFs match your filter'}
+                  ? tr("No Free Study Materials published yet")
+                  : tr("No Free PDFs match your filter")}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
                 {publishedFreeBooks.length === 0
@@ -215,16 +217,16 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
                         <BookCover book={book} size="md" />
                       </div>
                       <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white shadow-sm">
-                        FREE
+                        {tr("FREE")}
                       </span>
                     </button>
 
                     <div className="p-3.5 flex flex-col flex-1">
                       <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                         <span className="font-semibold text-emerald-700 dark:text-emerald-400 truncate">
-                          {book.category}
+                          {tr(book.category)}
                         </span>
-                        <span className="shrink-0">{book.pages} pages</span>
+                        <span className="shrink-0">{book.pages} {tr("pages")}</span>
                       </div>
 
                       <button
@@ -237,18 +239,18 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
 
                       {book.author && (
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                          By {book.author}
+                          {tr("By")} {book.author}
                         </p>
                       )}
 
                       <div className="mt-auto pt-3 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
-                            FREE <span className="text-xs font-semibold text-slate-400">₹0</span>
+                            {tr("FREE")} <span className="text-xs font-semibold text-slate-400">₹0</span>
                           </span>
                           {(book.download_count ?? 0) > 0 && (
                             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {book.download_count} downloads
+                              {book.download_count} {tr("downloads")}
                             </span>
                           )}
                         </div>
@@ -265,16 +267,16 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
                             ) : (
                               <Download className="w-3.5 h-3.5" />
                             )}
-                            {isDownloading ? 'Preparing...' : 'Download Free PDF'}
+                            {isDownloading ? tr("Preparing...") : tr("Download Free PDF")}
                           </button>
                           <OpenFreePdfLink book={book} className="px-2.5 py-2 text-xs rounded-lg" label="Open" />
                           <button
                             type="button"
                             onClick={() => onOpenDetails(book)}
                             className="px-2.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                            title="View Details"
+                            title={tr("View Details")}
                           >
-                            Info
+                            {tr("Info")}
                           </button>
                         </div>
                       </div>

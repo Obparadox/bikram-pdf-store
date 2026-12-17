@@ -1,3 +1,4 @@
+import { useTranslate } from '../language';
 import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -88,6 +89,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   onOpenOwnerPayments,
   onNotify,
 }) => {
+  const tr = useTranslate();
   const [activeTab, setActiveTab] = useState<PaymentTab>('payu');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -529,23 +531,23 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           <div>
             <h3 id="checkout-modal-title" className="text-base sm:text-lg font-serif font-bold">
               {confirmedOrder
-                ? 'Order Submitted'
+                ? tr("Order Submitted")
                 : isQuickBuy && items.length === 1
-                ? 'Quick Buy Checkout'
-                : 'Secure Digital Checkout'}
+                ? tr("Quick Buy Checkout")
+                : tr("Secure Digital Checkout")}
             </h3>
             <p className="text-xs text-slate-300 font-mono tabular-nums mt-0.5">
               {confirmedOrder
-                ? `Reference ${confirmedOrder.orderId} · Pending Verification`
+                ? `${tr("Reference")} ${confirmedOrder.orderId} · ${tr("Pending Verification")}`
                 : isQuickBuy && items.length === 1
                 ? `Express 1-step checkout · Instant Delivery`
-                : `${items.length} ${items.length === 1 ? 'PDF Edition' : 'PDF Editions'} · PayU, UPI or WhatsApp`}
+                : `${items.length} ${items.length === 1 ? tr("PDF Edition") : tr("PDF Editions")} · PayU, UPI or WhatsApp`}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close checkout"
+            aria-label={tr("Close checkout")}
             className="min-h-[40px] min-w-[40px] -mr-2 inline-flex items-center justify-center text-white/85 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -559,29 +561,29 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div className="text-sm font-bold text-emerald-950">
-                  Order {confirmedOrder.orderId} Recorded — Pending Verification
+                  {tr("Order")} {confirmedOrder.orderId} {tr("Recorded — Pending Verification")}
                 </div>
                 <p className="text-xs text-emerald-900 leading-relaxed">
-                  Your payment reference has been synced to your account. Send this receipt to Bikram on WhatsApp for instant PDF delivery, or download it from My PDF Orders once verified.
+                  {tr("Your payment reference has been synced to your account. Send this receipt to Bikram on WhatsApp for instant PDF delivery, or download it from My PDF Orders once verified.")}
                 </p>
               </div>
             </div>
 
             <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs sm:text-sm overflow-hidden">
               <div className="p-3.5 flex justify-between gap-2">
-                <span className="text-slate-500">Customer</span>
+                <span className="text-slate-500">{tr("Customer")}</span>
                 <span className="font-semibold text-slate-900 text-right">
                   {confirmedOrder.customerName} ({confirmedOrder.customerPhone})
                 </span>
               </div>
               <div className="p-3.5 flex justify-between gap-2">
-                <span className="text-slate-500">Payment Reference</span>
+                <span className="text-slate-500">{tr("Payment Reference")}</span>
                 <span className="font-semibold text-slate-900 font-mono text-xs">
                   {confirmedOrder.paymentMethod} &middot; {confirmedOrder.utrReference}
                 </span>
               </div>
               <div className="p-3.5 space-y-1.5">
-                <div className="text-slate-500 text-xs font-medium">Items Ordered</div>
+                <div className="text-slate-500 text-xs font-medium">{tr("Items Ordered")}</div>
                 {confirmedOrder.items.map((item) => (
                   <div key={item.id} className="flex justify-between gap-2 text-xs sm:text-sm">
                     <span className="text-slate-800">{item.title}</span>
@@ -602,7 +604,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               )}
               <div className="p-3.5 bg-slate-50 flex justify-between items-center font-bold text-slate-900 tabular-nums">
-                <span>Total Amount</span>
+                <span>{tr("Total Amount")}</span>
                 <span className="text-lg">&#8377;{confirmedOrder.totalAmount}</span>
               </div>
             </div>
@@ -624,7 +626,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 className="min-h-[44px] w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-white bg-[#1e1b4b] hover:bg-[#312e81] transition-colors"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Order Receipt PDF</span>
+                <span>{tr("Download Order Receipt PDF")}</span>
               </button>
               <a
                 href={buildWhatsappReceiptUrl(confirmedOrder)}
@@ -633,14 +635,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 className="min-h-[46px] w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition-colors"
               >
                 <MessageSquare className="w-4 h-4" />
-                <span>Send Receipt on WhatsApp</span>
+                <span>{tr("Send Receipt on WhatsApp")}</span>
               </a>
               <button
                 type="button"
                 onClick={onClose}
                 className="min-h-[42px] w-full px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
               >
-                Back to Storefront
+                {tr("Back to Storefront")}
               </button>
             </div>
           </div>
@@ -660,7 +662,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {/* Order Summary & Promo Code Box */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-                <span className="font-mono">Order Summary · {orderIdSeed}</span>
+                <span className="font-mono">{tr("Order Summary ·")} {orderIdSeed}</span>
                 <div className="flex items-baseline gap-2 tabular-nums">
                   {discountAmount > 0 && (
                     <span className="text-xs text-slate-400 line-through">
@@ -691,7 +693,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     className="text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5"
                   >
                     <Tag className="w-3.5 h-3.5 text-indigo-700" />
-                    <span>Promo / Discount Code</span>
+                    <span>{tr("Promo / Discount Code")}</span>
                   </label>
                   {appliedPromo && (
                     <button
@@ -720,7 +722,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         handleApplyPromo();
                       }
                     }}
-                    placeholder="Enter code (e.g., WELCOME10)"
+                    placeholder={tr("Enter code (e.g., WELCOME10)")}
                     className="flex-1 min-h-[40px] px-3 py-1.5 text-xs font-mono font-semibold uppercase tracking-wide rounded-lg bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                   <button
@@ -730,7 +732,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     className="min-h-[40px] px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#1e1b4b] hover:bg-[#312e81] disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors shrink-0"
                   >
                     {promoBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-                    <span>{promoBusy ? 'Checking' : appliedPromo ? 'Applied' : 'Apply'}</span>
+                    <span>{promoBusy ? tr("Checking") : appliedPromo ? tr("Applied") : tr("Apply")}</span>
                   </button>
                 </div>
 
@@ -758,7 +760,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="checkoutName" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Your Full Name *
+                  {tr("Your Full Name *")}
                 </label>
                 <input
                   id="checkoutName"
@@ -770,13 +772,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     setCustomerName(e.target.value);
                     if (formError) setFormError(null);
                   }}
-                  placeholder="Enter your full name"
+                  placeholder={tr("Enter your full name")}
                   className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
               <div>
                 <label htmlFor="checkoutPhone" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  WhatsApp Number (for PDF) *
+                  {tr("WhatsApp Number (for PDF) *")}
                 </label>
                 <input
                   id="checkoutPhone"
@@ -788,7 +790,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     setCustomerPhone(e.target.value);
                     if (formError) setFormError(null);
                   }}
-                  placeholder="10-digit mobile number"
+                  placeholder={tr("10-digit mobile number")}
                   className="w-full min-h-[42px] px-3.5 py-2 text-sm rounded-lg border border-slate-200 tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
@@ -802,7 +804,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               ) : (
                 <>
-                  <div className="text-xs font-semibold text-slate-700">Select Payment Method</div>
+                  <div className="text-xs font-semibold text-slate-700">{tr("Select Payment Method")}</div>
                   <div
                     className={`grid gap-1.5 p-1 bg-slate-100 rounded-xl ${
                       isBuyNowAllowed && isWhatsappAllowed
@@ -824,7 +826,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           }`}
                         >
                           <CreditCard className="w-3.5 h-3.5 shrink-0" />
-                          <span>PayU Link</span>
+                          <span>{tr("PayU Link")}</span>
                         </button>
                         <button
                           type="button"
@@ -866,7 +868,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs">
                         <div>
                           <div className="font-semibold text-slate-900 tabular-nums">
-                            Payable Amount: &#8377;{totalAmount}
+                            {tr("Payable Amount: ₹")}{totalAmount}
                           </div>
                           <div className="text-[11px] text-slate-500">
                             Ref {orderIdSeed} &middot;{' '}
@@ -880,7 +882,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-indigo-800 font-semibold"
                           >
                             {copiedPayuAmount ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                            <span className="tabular-nums">{copiedPayuAmount ? 'Copied' : `₹${totalAmount}`}</span>
+                            <span className="tabular-nums">{copiedPayuAmount ? tr("Copied") : `₹${totalAmount}`}</span>
                           </button>
                           <button
                             type="button"
@@ -888,14 +890,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold"
                           >
                             {copiedPayuLink ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                            <span>{copiedPayuLink ? 'Copied' : 'Link'}</span>
+                            <span>{copiedPayuLink ? tr("Copied") : 'Link'}</span>
                           </button>
                         </div>
                       </div>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Pay{' '}
+                        {tr("Pay")}{' '}
                         <strong className="text-slate-900 tabular-nums">&#8377;{totalAmount}</strong>{' '}
-                        via PayU link, then enter your PayU Payment ID below. Manual submissions enter <strong>Pending Verification</strong> until verified.
+                        via PayU link, then enter your PayU Payment ID below. Manual submissions enter <strong>{tr("Pending Verification")}</strong> until verified.
                       </p>
                       <a
                         href={resolvedPayuLink}
@@ -955,9 +957,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         )}
                         <div className="flex-1 space-y-2.5 text-center sm:text-left w-full">
                           <div>
-                            <div className="text-xs text-slate-500">Scan with GPay, PhonePe, Paytm or BHIM</div>
+                            <div className="text-xs text-slate-500">{tr("Scan with GPay, PhonePe, Paytm or BHIM")}</div>
                             <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">
-                              Pay &#8377;{totalAmount}
+                              {tr("Pay ₹")}{totalAmount}
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
@@ -970,7 +972,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                               className="inline-flex items-center gap-1 text-indigo-700 font-semibold shrink-0"
                             >
                               {copiedUpi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                              <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
+                              <span>{copiedUpi ? tr("Copied") : tr("Copy")}</span>
                             </button>
                           </div>
                           <a
@@ -978,12 +980,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             className="min-h-[42px] w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#1e1b4b] hover:bg-[#312e81] transition-colors"
                           >
                             <Smartphone className="w-4 h-4" />
-                            <span>Open UPI App on Phone</span>
+                            <span>{tr("Open UPI App on Phone")}</span>
                           </a>
                         </div>
                       </div>
                       <p className="text-[11px] text-slate-600 leading-relaxed">
-                        Order ref <span className="font-mono font-semibold">{orderIdSeed}</span> is attached to your UPI link. After paying, submit the 12-digit UTR below — orders remain in <strong>Pending Verification</strong> until confirmed by the store owner.
+                        {tr("Order ref")} <span className="font-mono font-semibold">{orderIdSeed}</span> {tr("is attached to your UPI link. After paying, submit the 12-digit UTR below — orders remain in")} <strong>{tr("Pending Verification")}</strong> {tr("until confirmed by the store owner.")}
                       </p>
                     </>
                   ) : (
@@ -1031,7 +1033,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {isBuyNowAllowed && (activeTab === 'payu' || activeTab === 'upi') && (
               <div className="space-y-1.5 border-t border-slate-200 pt-4">
                 <label htmlFor="utrRefInput" className="block text-xs font-semibold text-slate-700">
-                  Manual Payment Verification: Enter PayU Payment ID / UPI UTR *
+                  {tr("Manual Payment Verification: Enter PayU Payment ID / UPI UTR *")}
                 </label>
                 <input
                   id="utrRefInput"
@@ -1046,14 +1048,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   className="w-full min-h-[42px] px-3.5 py-2 text-sm font-mono rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
                 <p className="text-[11px] text-slate-500">
-                  Manual UTR submission creates a Pending Verification order and never auto-unlocks paid PDFs.
+                  {tr("Manual UTR submission creates a Pending Verification order and never auto-unlocks paid PDFs.")}
                 </p>
               </div>
             )}
 
             {!user && (isBuyNowAllowed || isWhatsappAllowed) && (
               <div className="bg-indigo-50/80 border border-indigo-200 rounded-xl p-3.5 text-xs text-indigo-950">
-                Sign in with Google when confirming so your order receipt and PDF delivery link stay saved to your account.
+                {tr("Sign in with Google when confirming so your order receipt and PDF delivery link stay saved to your account.")}
               </div>
             )}
 
@@ -1072,12 +1074,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 )}
                 <span>
                   {isSubmitting
-                    ? 'Saving Order...'
+                    ? tr("Saving Order...")
                     : !user
-                    ? 'Sign in with Google & Submit Order'
+                    ? tr("Sign in with Google & Submit Order")
                     : activeTab === 'whatsapp'
-                    ? 'Log WhatsApp Booking Request'
-                    : 'Submit Manual Payment Reference'}
+                    ? tr("Log WhatsApp Booking Request")
+                    : tr("Submit Manual Payment Reference")}
                 </span>
               </button>
             )}

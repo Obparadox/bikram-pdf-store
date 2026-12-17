@@ -1,3 +1,4 @@
+import { useTranslate } from '../../language';
 import React, { useRef } from 'react';
 import {
   ArrowRight,
@@ -86,6 +87,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
   emptyActionLabel,
   onEmptyAction,
 }) => {
+  const tr = useTranslate();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const handleScroll = (direction: 'left' | 'right') => {
@@ -145,7 +147,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
               isVibrant ? 'text-white' : 'text-slate-900 dark:text-white'
             }`}
           >
-            {title}
+            {tr(title)}
           </h2>
           {subtitle && (
             <p
@@ -153,7 +155,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                 isVibrant ? 'text-blue-100/95' : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              {subtitle}
+              {tr(subtitle)}
             </p>
           )}
         </div>
@@ -198,7 +200,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                   : 'bg-[#1e1b4b] dark:bg-indigo-600 text-white hover:bg-[#312e81] dark:hover:bg-indigo-500'
               }`}
             >
-              <span>{viewAllLabel}</span>
+              <span>{tr(viewAllLabel)}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </button>
           )}
@@ -217,7 +219,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
               onClick={onEmptyAction}
               className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 self-start sm:self-auto transition-colors cursor-pointer"
             >
-              {emptyActionLabel}
+              {tr(emptyActionLabel)}
             </button>
           )}
         </div>
@@ -265,7 +267,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
 
                   {effectiveOptions.isFreePdf ? (
                     <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-2xs">
-                      FREE
+                      {tr("FREE")}
                     </span>
                   ) : paymentTier !== 'standard' ? (
                     <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-bold tabular-nums shadow-2xs">
@@ -307,7 +309,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                       {effectiveOptions.isFreePdf ? (
                         <div className="flex items-baseline gap-1.5">
                           <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
-                            FREE
+                            {tr("FREE")}
                           </span>
                           <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
                             ₹0
@@ -327,11 +329,11 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                       )}
                       {effectiveOptions.isFreePdf ? (
                         <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                          No Payment
+                          {tr("No Payment")}
                         </span>
                       ) : discountPct > 0 ? (
                         <span className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-                          {discountPct}% off
+                          {discountPct}{tr("% off")}
                         </span>
                       ) : null}
                     </div>
@@ -353,7 +355,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                             <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           )}
                           <span>
-                            {downloadingFreeBookId === book.id ? 'Preparing...' : 'Download Free PDF'}
+                            {downloadingFreeBookId === book.id ? tr("Preparing...") : tr("Download Free PDF")}
                           </span>
                         </button>
                       ) : (
@@ -364,7 +366,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                       )
                     ) : ownedBookIds?.has(book.id) ? (
                       <button type="button" className="w-full rounded-lg bg-indigo-600 text-white font-semibold text-xs py-2"
-                        onClick={e => { e.stopPropagation(); onBuyNow(book); }}>Open My PDF Library</button>
+                        onClick={e => { e.stopPropagation(); onBuyNow(book); }}>{tr("Open My PDF Library")}</button>
                     ) : effectiveOptions.unavailable ? (
                       <div className="min-h-[34px] px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold flex items-center justify-center gap-1 text-center">
                         <Ban className="w-3 h-3 shrink-0 text-slate-400" aria-hidden="true" />
@@ -386,7 +388,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                             className="min-h-[32px] px-2 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                           >
                             <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
-                            <span>{effectiveOptions.hasPreviewPdf ? 'Preview' : 'Details'}</span>
+                            <span>{effectiveOptions.hasPreviewPdf ? tr("Preview") : tr("Details")}</span>
                           </button>
                           <button
                             type="button"
@@ -396,7 +398,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                             }}
                             className="min-h-[32px] px-2 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                           >
-                            <span>Buy Now</span>
+                            <span>{tr("Buy Now")}</span>
                             <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
                           </button>
                         </div>
@@ -408,7 +410,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                           className="w-full min-h-[30px] px-2 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 inline-flex items-center justify-center gap-1 transition-colors"
                         >
                           <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span>WhatsApp Booking</span>
+                          <span>{tr("WhatsApp Booking")}</span>
                         </a>
                       </div>
                     ) : effectiveOptions.buyNowEnabled ? (
@@ -426,7 +428,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                           className="min-h-[34px] px-2 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                         >
                           <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span>{effectiveOptions.hasPreviewPdf ? 'Preview' : 'Details'}</span>
+                          <span>{effectiveOptions.hasPreviewPdf ? tr("Preview") : tr("Details")}</span>
                         </button>
                         <button
                           type="button"
@@ -436,7 +438,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                           }}
                           className="min-h-[34px] px-2 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                         >
-                          <span>Buy Now</span>
+                          <span>{tr("Buy Now")}</span>
                           <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
                         </button>
                       </div>
@@ -449,7 +451,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                         className="w-full min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold bg-emerald-700 hover:bg-emerald-800 text-white inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>WhatsApp Booking</span>
+                        <span>{tr("WhatsApp Booking")}</span>
                       </a>
                     )}
                   </div>
