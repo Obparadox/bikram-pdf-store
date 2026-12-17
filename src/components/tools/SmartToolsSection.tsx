@@ -1,3 +1,4 @@
+import { encodePhoto, frame, initialView, paint, type View } from '../../utils/photoEditor';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -26,10 +27,7 @@ import {
   parseIsoDate,
   parsePageRanges,
   toIsoDate,
-  describeLimits,
-  padJpegToMinSize,
   presetGroups,
-  setJpegDpi,
 } from '../../utils/smartTools';
 
 type ToolTab = 'image' | 'pdf' | 'age' | 'checklist';
@@ -49,7 +47,6 @@ const primaryBtn =
 const secondaryBtn =
   'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors';
 
-const IMAGE_SIZE_SUGGESTIONS = [20, 50, 100, 200];
 const PDF_SIZE_SUGGESTIONS = [100, 200, 500, 1024, 2048];
 
 function SizeSuggestions({ sizes, selected, onSelect, disabled }: {
@@ -131,251 +128,175 @@ async function fileToJpegBytes(file: File): Promise<Uint8Array> {
 /* ------------------------------ Photo tool ------------------------------ */
 
 const ImageResizerTool: React.FC = () => {
-  const [presetId, setPresetId] = useState('photo');
-  const preset = IMAGE_PRESETS.find((p) => p.id === presetId) ?? IMAGE_PRESETS[0];
-  const [width, setWidth] = useState(preset.width);
-  const [height, setHeight] = useState(preset.height);
-  const [maxKb, setMaxKb] = useState(preset.maxKb);
-  const [minKb, setMinKb] = useState(preset.minKb ?? 0);
-  const [file, setFile] = useState<File | null>(null);
+  const [presetId, setPreset] = useState('pan-photo');
+  const preset = IMAGE_PRESETS.find(p => p.id === presetId)!;
+  const [unit, setUnit] = useState<'px' | 'cm'>('px');
+  const [w, setW] = useState(String(preset.width));
+  const [h, setH] = useState(String(preset.height));
+  const [dpi, setDpi] = useState(preset.dpi ?? 300);
+  const [max, setMax] = useState(preset.maxKb);
+  const [min, setMin] = useState(preset.minKb ?? 0);
+  const [pdf, setPdf] = useState(false);
+  const [source, setSource] = useState<{ img: HTMLImageElement; file: File }>();
+  const [view, setView] = useState(initialView);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [resultBlob, setResultBlob] = useState<Blob | null>(null);
-  const [resultUrl, setResultUrl] = useState('');
-
+  const [result, setResult] = useState<Blob>();
+  const preview = useRef<HTMLCanvasElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const points = useRef(new Map<number, [number, number]>());
+  const px = (n: string) => unit === 'px' ? Number(n) : Math.round(Number(n) * dpi / 2.54);
+  const width = px(w), height = px(h);
+  const valid = [width, height].every(n => Number.isInteger(n) && n >= 20 && n <= 4000);
+  const scale = valid ? Math.min(900 / width, 700 / height) : 1;
+  const clear = () => { setResult(undefined); setError(''); };
+  const edit = (patch: Partial<View>) => { clear(); setView(v => ({ ...v, ...patch })); };
+  const manual = () => { clear(); setPreset('custom'); };
+  const choose = (id: string) => {
+    if (busy) return;
+    const next = IMAGE_PRESETS.find(p => p.id === id)!;
+    clear(); setPreset(id); setUnit('px');
+    setW(String(next.width)); setH(String(next.height)); setDpi(next.dpi ?? 300);
+    setMax(next.maxKb); setMin(next.minKb ?? 0);
+    setView(v => ({ ...v, fit: !id.includes('photo'), x: 0, y: 0, zoom: 1 }));
+  };
+  const open = async (file?: File) => {
+    if (!file || busy) return;
+    clear(); setSource(undefined); setBusy(true);
+    try {
+      if (file.size > 20 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+        throw new Error('Choose a JPG, PNG or WebP up to 20 MB.');
+      const img = await loadImage(file);
+      if (img.naturalWidth * img.naturalHeight > 60000000) throw new Error('Please use an image under 60 megapixels.');
+      setSource({ img, file }); setView({ ...initialView, fit: !presetId.includes('photo') });
+    } catch (e) { setError(e instanceof Error ? e.message : 'Cannot open file.'); }
+    finally { setBusy(false); }
+  };
   useEffect(() => {
-    return () => {
-      if (resultUrl) URL.revokeObjectURL(resultUrl);
-    };
-  }, [resultUrl]);
+    if (source && valid && preview.current) paint(preview.current, source.img, view);
+  }, [source, view, width, height, valid]);
 
-  const clearResult = () => {
-    setResultBlob(null);
-    setResultUrl('');
-    setError('');
+  const move = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const pts = points.current, last = pts.get(e.pointerId);
+    if (!last || !source || busy) return;
+    const other = [...pts].find(([id]) => id !== e.pointerId)?.[1];
+    const box = e.currentTarget.getBoundingClientRect();
+    const { dx, dy } = frame(width, height, source.img.naturalWidth, source.img.naturalHeight, view);
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (other) {
+      const dist = (x: number, y: number) => Math.hypot(x - other[0], y - other[1]);
+      edit({ zoom: Math.max(1, Math.min(8, view.zoom * dist(e.clientX, e.clientY) / Math.max(1, dist(...last)))) });
+    } else edit({ x: dx + (e.clientX - last[0]) / box.width, y: dy + (e.clientY - last[1]) / box.height });
   };
-
-  const updateMaximum = (value: number) => {
-    setMaxKb(value);
-    clearResult();
-  };
-
-  const choosePreset = (id: string) => {
-    clearResult();
-    const next = IMAGE_PRESETS.find((p) => p.id === id);
-    setPresetId(id);
-    if (next) {
-      setWidth(next.width);
-      setHeight(next.height);
-      setMaxKb(next.maxKb);
-      setMinKb(next.minKb ?? 0);
-    }
-  };
-
-  const handleResize = async () => {
-    clearResult();
-    if (!file) {
-      setError('Please choose a photo or signature image first.');
-      return;
-    }
-    if (![width, height].every((value) => Number.isInteger(value) && value >= 20 && value <= 4000)) {
-      setError('Width and height must be between 20 and 4000 pixels.');
-      return;
-    }
-    if (!Number.isInteger(maxKb) || maxKb < 5 || maxKb > 5000) {
-      setError('Maximum size must be between 5 KB and 5000 KB.');
-      return;
-    }
-    if (!Number.isInteger(minKb) || minKb < 0 || minKb >= maxKb) {
-      setError('Minimum size must be 0 or more, and smaller than the maximum.');
-      return;
-    }
-
+  const prepare = async () => {
+    if (!source || !valid) return;
+    clear();
+    if (!Number.isInteger(dpi) || dpi < 36 || dpi > 1200) return setError('Choose 36–1200 DPI.');
+    if (!Number.isInteger(max) || max < 5 || max > 5000) return setError('Choose 5–5000 KB for the maximum.');
+    if (!pdf && (!Number.isInteger(min) || min < 0 || min >= max)) return setError('Min KB must be non-negative and below Max KB.');
     setBusy(true);
     try {
-      const img = await loadImage(file);
       const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Your browser cannot process images.');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, height);
-
-      // "Cover" fit: fills the box and crops the extra edges, so the picture is not stretched.
-      const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
-      const drawW = img.naturalWidth * scale;
-      const drawH = img.naturalHeight * scale;
-      ctx.drawImage(img, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
-
-      const limit = maxKb * 1024;
-      let low = 0.05;
-      let high = 0.95;
-      let best: Blob | null = null;
-      const top = await canvasToBlob(canvas, high);
-      if (top && top.size <= limit) {
-        best = top;
-      } else {
-        for (let i = 0; i < 9; i += 1) {
-          const mid = (low + high) / 2;
-          const blob = await canvasToBlob(canvas, mid);
-          if (!blob) break;
-          if (blob.size <= limit) {
-            best = blob;
-            low = mid;
-          } else {
-            high = mid;
-          }
-        }
-      }
-
-      if (!best) {
-        const lowest = await canvasToBlob(canvas, 0.05);
-        if (lowest && lowest.size <= limit) best = lowest;
-      }
-      if (!best) {
-        setError(
-          `Could not reach ${maxKb} KB at ${width}×${height}. Try a larger KB limit or a smaller pixel size.`
-        );
-        return;
-      }
-      // Forms that check DPI or a minimum size: write the DPI and pad small files with invisible comment bytes.
-      let bytes: Uint8Array = new Uint8Array(await best.arrayBuffer());
-      if (preset.dpi && presetId !== 'custom') bytes = setJpegDpi(bytes, preset.dpi);
-      if (minKb > 0) bytes = padJpegToMinSize(bytes, minKb * 1024 + 256);
-      if (bytes.length > limit) {
-        setError(`The file is ${formatBytes(bytes.length)}, above ${maxKb} KB. Try a larger KB limit.`);
-        return;
-      }
-      const finalBlob = new Blob([bytes as BlobPart], { type: 'image/jpeg' });
-      setResultBlob(finalBlob);
-      setResultUrl(URL.createObjectURL(finalBlob));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.');
-    } finally {
-      setBusy(false);
-    }
+      canvas.width = width; canvas.height = height;
+      paint(canvas, source.img, view);
+      setResult(await encodePhoto(canvas, dpi, min, max, pdf));
+    } catch (e) { setError(e instanceof Error ? e.message : 'Export failed.'); }
+    finally { setBusy(false); }
   };
-
-  return (
-    <>
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div className="space-y-3">
-        <p className="text-xs text-slate-600 dark:text-slate-400">
-          Resize your photo or signature to the size your exam form asks for. Your file stays on your
-          device and is never uploaded.
-        </p>
-        <div>
-          <label htmlFor="imgPreset" className={labelClass}>Type</label>
-          <select id="imgPreset" className={inputClass} value={presetId} disabled={busy} onChange={(e) => choosePreset(e.target.value)}>
-            {presetGroups().map((g) => (
-              <optgroup key={g.group} label={g.group}>
-                {g.items.map((p) => (
-                  <option key={p.id} value={p.id}>{p.label}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-        {presetId !== 'custom' && (
-          <div className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/30 p-3 text-xs text-slate-700 dark:text-slate-300">
-            <p className="font-semibold text-emerald-800 dark:text-emerald-300">Official limits for this document</p>
-            <p className="mt-1">{describeLimits(preset)}, JPG</p>
-            {preset.note && <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">{preset.note}</p>}
-          </div>
-        )}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div>
-            <label htmlFor="imgW" className={labelClass}>Width (px)</label>
-            <input id="imgW" type="number" className={inputClass} value={width} disabled={busy} onChange={(e) => {
-              setWidth(Number(e.target.value));
-              clearResult();
-            }} />
-          </div>
-          <div>
-            <label htmlFor="imgH" className={labelClass}>Height (px)</label>
-            <input id="imgH" type="number" className={inputClass} value={height} disabled={busy} onChange={(e) => {
-              setHeight(Number(e.target.value));
-              clearResult();
-            }} />
-          </div>
-          <div>
-            <label htmlFor="imgMinKb" className={labelClass}>Min size (KB)</label>
-            <input id="imgMinKb" type="number" className={inputClass} value={minKb} disabled={busy} onChange={(e) => {
-              setMinKb(Number(e.target.value));
-              clearResult();
-            }} />
-          </div>
-          <div>
-            <label htmlFor="imgKb" className={labelClass}>Max size (KB)</label>
-            <input id="imgKb" type="number" className={inputClass} value={maxKb} disabled={busy} onChange={(e) => updateMaximum(Number(e.target.value))} />
-          </div>
-        </div>
-        <SizeSuggestions sizes={IMAGE_SIZE_SUGGESTIONS} selected={maxKb} onSelect={updateMaximum} disabled={busy} />
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Check your form for its exact file-size limit and pixel dimensions.
-        </p>
-        <div>
-          <label htmlFor="imgFile" className={labelClass}>Choose image</label>
-          <input
-            id="imgFile"
-            type="file"
-            disabled={busy}
-            accept="image/*"
-            className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 dark:file:bg-slate-700 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-800 dark:file:text-indigo-200"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-              clearResult();
-            }}
-          />
-          {file && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Original size {formatBytes(file.size)}</p>}
-        </div>
-        <button type="button" className={primaryBtn} onClick={handleResize} disabled={busy}>
-          {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <ImageDown className="w-4 h-4" aria-hidden="true" />}
-          <span>{busy ? 'Working...' : 'Resize image'}</span>
+  const title = 'text-sm font-bold tracking-tight';
+  const pill = (selected: boolean) => selected ? primaryBtn : secondaryBtn;
+  const format = pdf ? 'PDF' : 'JPG';
+  return <>
+    <fieldset disabled={busy} className="grid min-w-0 gap-5 lg:grid-cols-2">
+      <div className="min-w-0 space-y-4">
+        <h3 className={title}>1 · Choose a photo, signature or document</h3>
+        <input className="hidden" ref={input} type="file" accept="image/jpeg,image/png,image/webp"
+          onChange={e => { void open(e.target.files?.[0]); e.target.value = ''; }} />
+        <button type="button" onClick={() => input.current?.click()} onDragOver={e => e.preventDefault()}
+          onDrop={e => { e.preventDefault(); void open(e.dataTransfer.files[0]); }}
+          className="w-full rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/40 p-5 text-center hover:border-indigo-500">
+          <ImageDown className="mx-auto mb-2 text-indigo-600 dark:text-indigo-300" />
+          <strong className="block truncate text-sm">{source ? source.file.name : 'Choose image or drop it here'}</strong>
+          <span className="text-xs">{source ? `${source.img.naturalWidth} × ${source.img.naturalHeight} px · ${formatBytes(source.file.size)} · Replace` : 'JPG, PNG or WebP · Up to 20 MB'}</span>
         </button>
-        {error && (
-          <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">{error}</p>
-        )}
+        <h3 className={title}>2 · Set requirements</h3>
+        <div className="flex flex-wrap gap-2">
+          {['pan-photo', 'pan-signature', 'custom'].map((id, i) =>
+            <button type="button" key={id} className={pill(id === presetId)} aria-pressed={id === presetId}
+              onClick={() => choose(id)}>{['PAN photo', 'PAN signature', 'Custom'][i]}</button>)}
+        </div>
+        <label className={labelClass}>All presets
+          <select id="imgPreset" className={inputClass + ' mt-1'} value={presetId} onChange={e => choose(e.target.value)}>
+            {presetGroups().map(g => <optgroup label={g.group} key={g.group}>
+              {g.items.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </optgroup>)}
+          </select>
+        </label>
+        <p className="text-xs text-slate-600 dark:text-slate-300">Check the exact settings on your application form. These presets are editable.</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <label className={labelClass}>Units<select className={inputClass} value={unit} onChange={e => {
+            const cm = e.target.value === 'cm';
+            const convert = (n: number) => String(cm ? +(n * 2.54 / (dpi || 300)).toFixed(4) : n);
+            setW(convert(width)); setH(convert(height)); setUnit(cm ? 'cm' : 'px'); clear();
+          }}><option value="px">Pixels</option><option value="cm">Centimetres</option></select></label>
+          <label className={labelClass}>Width ({unit})<input className={inputClass} type="number" step="any" value={w} onChange={e => { manual(); setW(e.target.value); }} /></label>
+          <label className={labelClass}>Height ({unit})<input className={inputClass} type="number" step="any" value={h} onChange={e => { manual(); setH(e.target.value); }} /></label>
+          <label className={labelClass}>DPI<input className={inputClass} type="number" value={dpi || ''} onChange={e => { manual(); setDpi(+e.target.value); }} /></label>
+          <label className={labelClass}>Min KB (JPG)<input className={inputClass} disabled={pdf} type="number" placeholder="0" value={pdf ? '' : min || ''} onChange={e => { clear(); setMin(+e.target.value); }} /></label>
+          <label className={labelClass}>Max KB<input className={inputClass} type="number" value={max || ''} onChange={e => { clear(); setMax(+e.target.value); }} /></label>
+        </div>
+        <SizeSuggestions sizes={[20, 30, 50, 100, 200, 500]} selected={max} disabled={busy} onSelect={n => { clear(); setMax(n); if (min >= n) setMin(0); }} />
       </div>
-
-      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 flex flex-col items-center justify-center gap-3 min-h-[180px] bg-slate-50/60 dark:bg-slate-800/40">
-        {resultUrl && resultBlob ? (
-          <>
-            <img src={resultUrl} alt="Resized result" className="max-h-48 rounded-md border border-slate-200 dark:border-slate-700" />
-            <p className="text-xs text-slate-700 dark:text-slate-300">
-              {width}×{height} px · <strong>{formatBytes(resultBlob.size)}</strong> · JPG
-            </p>
-            <ul className="text-[11px] space-y-0.5 text-slate-700 dark:text-slate-300" aria-label="Limit checks">
-              <li>{resultBlob.size <= maxKb * 1024 ? '✅' : '❌'} At most {maxKb} KB</li>
-              {minKb > 0 && <li>{resultBlob.size >= minKb * 1024 ? '✅' : '❌'} At least {minKb} KB</li>}
-              <li>✅ Exactly {width}×{height} px</li>
-              {preset.dpi && presetId !== 'custom' && <li>✅ {preset.dpi} DPI written in the file</li>}
-            </ul>
-            <button type="button" className={primaryBtn} onClick={() => downloadBlob(resultBlob, `resized-${presetId}.jpg`)}>
-              <Download className="w-4 h-4" aria-hidden="true" />
-              <span>Download JPG</span>
-            </button>
-          </>
-        ) : (
-          <p className="text-xs text-slate-500 dark:text-slate-400 text-center">Your resized image will appear here.</p>
-        )}
+      <div className="min-w-0 space-y-3 rounded-2xl border border-slate-200 dark:border-slate-700 p-3 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className={title}>3 · Edit and download</h3>
+          <span className="text-xs tabular-nums">{valid ? `${width} × ${height} px · ${dpi} DPI` : 'Use 20–4000 whole pixels per side'}</span>
+        </div>
+        <div className="flex min-h-52 justify-center items-center rounded-xl bg-slate-950 p-3 text-slate-300">
+          {source && valid ? <canvas ref={preview} width={Math.max(1, Math.round(width * scale))} height={Math.max(1, Math.round(height * scale))}
+            aria-label="Live crop preview" className="max-h-72 max-w-full w-auto h-auto touch-none cursor-grab active:cursor-grabbing"
+            onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); points.current.set(e.pointerId, [e.clientX, e.clientY]); }}
+            onPointerMove={move} onLostPointerCapture={e => points.current.delete(e.pointerId)}
+            onPointerCancel={e => points.current.delete(e.pointerId)} onPointerUp={e => points.current.delete(e.pointerId)} />
+          : <p className="text-center text-sm">{source ? 'Check your dimensions' : 'Choose an image to see your crop here'}</p>}
+        </div>
+        <p className="text-xs">Drag to reposition · Pinch to zoom · Fit keeps the whole image</p>
+        <div className="flex flex-wrap gap-2">
+          {[false, true].map(fit => <button type="button" key={String(fit)} aria-pressed={view.fit === fit} className={pill(view.fit === fit)}
+            onClick={() => edit({ fit, zoom: 1, x: 0, y: 0 })}>{fit ? 'Fit' : 'Fill'}</button>)}
+          <button type="button" className={secondaryBtn} onClick={() => edit({ turns: (view.turns + 1) % 4, x: 0, y: 0 })}>↻ 90°</button>
+          <button type="button" className={secondaryBtn} onClick={() => edit({ ...initialView, fit: !presetId.includes('photo') })}>Reset</button>
+        </div>
+        {(['zoom', 'brightness', 'contrast'] as const).map((key, i) =>
+          <label key={key} className="flex items-center gap-2 text-xs font-semibold">
+            <span className="w-20">{['Zoom', 'Brightness', 'Contrast'][i]}</span>
+            <input type="range" className="min-w-0 flex-1 accent-indigo-500" min={i ? 30 : 1} max={i ? 200 : 8} step={i ? 1 : 0.01}
+              value={view[key]} onChange={e => edit({ [key]: +e.target.value })} />
+            <span className="w-12 text-right tabular-nums">{i ? view[key] + '%' : view[key].toFixed(2) + '×'}</span>
+          </label>)}
+        <div className="flex flex-wrap gap-2 pt-2">
+          <select aria-label="Output format" className={inputClass + ' max-w-24'} value={format} onChange={e => { clear(); setPdf(e.target.value === 'PDF'); }}>
+            <option>JPG</option><option>PDF</option>
+          </select>
+          {result ? <button type="button" className={primaryBtn} onClick={() => downloadBlob(result, `${presetId}-${width}x${height}-${Date.now()}.${format.toLowerCase()}`)}>
+            <Download size={16} /> Download {format}</button>
+            : <button type="button" className={primaryBtn} disabled={!source || !valid} onClick={prepare}>{busy ? 'Working…' : 'Prepare ' + format}</button>}
+        </div>
+        {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{error}</p>}
+        {result && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Ready · {formatBytes(result.size)} · {width} × {height} px · {dpi} DPI</p>}
       </div>
-    </div>
-    <OfficialLimitsGuide
-      onUse={(id) => {
-        choosePreset(id);
-        document.getElementById('imgPreset')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }}
-    />
-    </>
-  );
+    </fieldset>
+    <OfficialLimitsGuide onUse={id => {
+      choose(id);
+      document.getElementById('imgPreset')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }} />
+  </>;
 };
 
 /** Quick table of all official limits. "Use" loads the preset into the tool above. */
 const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse }) => (
   <div className="mt-6 border-t border-slate-200 dark:border-slate-800 pt-4">
-    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Official document limits (quick guide)</h4>
+    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Document presets · Quick guide</h4>
     <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
       Collected from exam notices and trusted summaries. Notices change every year, so confirm on your own form before you upload.
     </p>
