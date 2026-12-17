@@ -1,3 +1,4 @@
+import { drivePdfViewUrl } from '../../utils/driveBookFiles';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ClipboardPaste, Loader2, PlusCircle, XCircle } from 'lucide-react';
 import type { BookAccessType, BookAssetRecord, BookItem } from '../../data/storeData';
@@ -13,7 +14,7 @@ import { ADMIN_INPUT_CLASS } from './AdminSharedUi';
 
 interface AdminQuickAddBooksSectionProps {
   books: BookItem[];
-  onSaveBook: (entry: BookItem, isEdit: boolean) => Promise<void>;
+  onSaveBook: (entry: BookItem, isEdit: boolean, asset?: BookAssetRecord) => Promise<void>;
   onSaveBookAsset?: (asset: BookAssetRecord) => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }
@@ -25,7 +26,6 @@ GK Quick Notes | https://drive.google.com/file/d/YOUR_FILE_ID/view | free | 40`;
 export const AdminQuickAddBooksSection: React.FC<AdminQuickAddBooksSectionProps> = ({
   books,
   onSaveBook,
-  onSaveBookAsset,
   onNotify,
 }) => {
   const [text, setText] = useState('');
@@ -68,8 +68,7 @@ export const AdminQuickAddBooksSection: React.FC<AdminQuickAddBooksSectionProps>
       const id = makeQuickBookId(i, now);
       const { book, asset } = buildQuickAddRecords(row, { id, theme: pickTheme(books.length + i), publish });
       try {
-        await onSaveBook(book, false);
-        if (onSaveBookAsset) await onSaveBookAsset(asset);
+        await onSaveBook(book, false, asset);
         added += 1;
       } catch {
         failed.push(row.title);
@@ -99,9 +98,9 @@ export const AdminQuickAddBooksSection: React.FC<AdminQuickAddBooksSectionProps>
       <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs text-indigo-950 space-y-1.5">
         <p className="font-bold">How it works (no Firebase Storage, no upload)</p>
         <ol className="list-decimal pl-4 space-y-0.5">
-          <li>Upload your PDF to Google Drive and set sharing to <strong>Anyone with the link</strong>.</li>
+          <li>Replace YOUR_FILE_ID with the real Drive link. Allow public viewing for free PDFs only. Keep paid PDFs restricted and share with the buyer after verification.</li>
           <li>Paste one line per book: <code className="font-mono">Title | Drive link | price | pages</code>. The order does not matter.</li>
-          <li>Or send the titles and links to Claude in chat and paste back the lines it prepares.</li>
+          <li>Open each file to check the title and page count before publishing.</li>
           <li>Check the table below, then click <strong>Add books</strong>.</li>
         </ol>
       </div>
@@ -141,7 +140,7 @@ export const AdminQuickAddBooksSection: React.FC<AdminQuickAddBooksSectionProps>
             className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-900"
           >
             <ClipboardPaste className="w-3.5 h-3.5" aria-hidden="true" />
-            Show example
+            Insert template
           </button>
         </div>
         <textarea
@@ -174,7 +173,10 @@ export const AdminQuickAddBooksSection: React.FC<AdminQuickAddBooksSectionProps>
               {rows.map((r) => (
                 <tr key={r.line} className="border-t border-slate-100 align-top">
                   <td className="px-3 py-2 text-slate-500">{r.line}</td>
-                  <td className="px-3 py-2 font-semibold text-slate-900">{r.title || '—'}</td>
+                  <td className="px-3 py-2 font-semibold text-slate-900">{r.title || '—'}
+                    {r.deliveryUrl && !r.errors.length && <a className="block mt-1 underline text-indigo-700"
+                      target="_blank" rel="noopener noreferrer" href={drivePdfViewUrl(r.deliveryUrl) || r.deliveryUrl}>Check PDF</a>}
+                  </td>
                   <td className="px-3 py-2">{r.accessType === 'free' ? 'Free' : `₹${r.price}`}</td>
                   <td className="px-3 py-2">{r.pages}</td>
                   <td className="px-3 py-2">{r.category}</td>

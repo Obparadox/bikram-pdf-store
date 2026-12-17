@@ -1,4 +1,5 @@
 import { drivePdfViewUrl } from '../../utils/driveBookFiles';
+import { placeholder, readyListing } from '../../utils/pdfDelivery';
 import React, { useMemo, useState } from 'react';
 import {
   Database,
@@ -211,7 +212,7 @@ export const AdminCatalogDirectory: React.FC<AdminCatalogTableProps> = ({
             <tbody className="divide-y divide-slate-100">
               {paginated.items.map((book) => {
                 const asset = bookAssets[book.id];
-                const hasPrivate = Boolean(asset?.storagePath || asset?.pdfUrl || asset?.driveWebViewLink || book.pdfUrl?.trim());
+                const hasPrivate = !placeholder(book.pdfUrl) && Boolean(asset?.storagePath || asset?.pdfUrl || asset?.driveWebViewLink || book.pdfUrl?.trim());
                 const isPublished = book.isPublished !== false;
                 const isBusy = busyId === book.id;
 
@@ -220,6 +221,7 @@ export const AdminCatalogDirectory: React.FC<AdminCatalogTableProps> = ({
                     <td className="py-2.5 px-4">
                       <div className="font-semibold text-slate-900">{book.title}</div>
                       <div className="text-[11px] text-slate-500 font-mono">
+                        {book.isPublished && !readyListing(book) && <p className="font-semibold text-rose-700">Hidden from store · Edit to replace the missing PDF link</p>}
                         {book.id} &middot; {book.category} &middot; {book.pages} pp.
                       </div>
                     </td>
@@ -278,7 +280,7 @@ export const AdminCatalogDirectory: React.FC<AdminCatalogTableProps> = ({
                           isPublished ? 'text-emerald-700' : 'text-slate-500'
                         }`}
                       >
-                        {isPublished ? 'Published' : 'Draft'}
+                        {!isPublished ? 'Draft' : !readyListing(book) ? 'Hidden' : 'Published'}
                       </span>
                     </td>
                     <td className="py-2.5 px-4 text-right whitespace-nowrap">
@@ -406,7 +408,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
       ? book.pdfUrl
       : existing?.driveWebViewLink || existing?.pdfUrl || book.pdfUrl;
     setActiveAttachBookId(activeAttachBookId === book.id ? null : book.id);
-    setAttachPdfUrlDraft(drivePdfViewUrl(currentLink || ''));
+    setAttachPdfUrlDraft(placeholder(currentLink) ? '' : drivePdfViewUrl(currentLink || ''));
     setSharingConfirmed(false);
     setAttachError(null);
   };
@@ -414,7 +416,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
   const handleSaveInlineAsset = async (book: BookItem) => {
     if (savingAssetBookId) return;
     const driveUrl = drivePdfViewUrl(attachPdfUrlDraft);
-    if (!driveUrl) {
+    if (!driveUrl || placeholder(driveUrl)) {
       setAttachError('Paste a Google Drive link to the PDF file.');
       return;
     }
@@ -659,7 +661,9 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="space-y-1">
-                        {driveUrl ? (
+                        {placeholder(driveUrl) ? (
+                          <span className="font-semibold text-rose-700">Example link · Attach the actual PDF</span>
+                        ) : driveUrl ? (
                           <a href={driveUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-700 underline">Google Drive PDF</a>
                         ) : hasPrivateStorage || asset?.firebaseStoragePath ? (
                           <div className="space-y-0.5">

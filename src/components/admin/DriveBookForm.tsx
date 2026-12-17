@@ -1,3 +1,4 @@
+import { placeholder } from '../../utils/pdfDelivery';
 import { useState, type FormEvent } from 'react';
 import { BLUEPRINT_LIMITS, type BookAssetRecord, type BookItem } from '../../data/storeData';
 import { drivePdfViewUrl, isInlineBookCover } from '../../utils/driveBookFiles';
@@ -25,7 +26,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
   const [samplePages, setSamplePages] = useState(book?.previewPageCount || 0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [fullLink, setFullLink] = useState(asset?.driveWebViewLink || book?.pdfUrl || '');
+  const [fullLink, setFullLink] = useState(placeholder(book?.pdfUrl) ? '' : asset?.driveWebViewLink || book?.pdfUrl || '');
   const [previewLink, setPreviewLink] = useState(book?.previewPdfUrl || '');
   const [sharingConfirmed, setSharingConfirmed] = useState(false);
 
@@ -78,6 +79,10 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
     const description = String(data.get('description') || '').trim();
     const category = String(data.get('category'));
     const price = access === 'paid' ? Number(data.get('price')) : 0;
+    if (placeholder(fullLink) || placeholder(previewLink)) {
+      setStatus('Replace YOUR_FILE_ID with a real Drive file link.');
+      return;
+    }
     const deliveryUrl = drivePdfViewUrl(fullLink);
     const previewUrl = access === 'paid' ? drivePdfViewUrl(previewLink) : '';
     if (title.length < 2 || description.length < 4 || !pages || !deliveryUrl) {

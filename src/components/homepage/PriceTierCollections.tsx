@@ -8,6 +8,7 @@ import { ProductSliderStrip, SliderStripTone } from './ProductSliderStrip';
 interface PriceTierCollectionsProps {
   collections: PriceTierCollection[];
   paymentSettings?: PaymentSettings;
+  ownedBookIds?: Set<string>;
   wishlistIds: Set<string>;
   reviewStatsByBookId?: Record<string, { count: number; avgRating: number }>;
   downloadingFreeBookId?: string | null;
@@ -23,6 +24,7 @@ interface PriceTierCollectionsProps {
 export const PriceTierCollections: React.FC<PriceTierCollectionsProps> = ({
   collections,
   paymentSettings = DEFAULT_PAYMENT_SETTINGS,
+  ownedBookIds,
   wishlistIds,
   reviewStatsByBookId,
   downloadingFreeBookId = null,
@@ -96,6 +98,7 @@ export const PriceTierCollections: React.FC<PriceTierCollectionsProps> = ({
               paymentSettings={paymentSettings}
               viewAllLabel={`View Up to ₹${tierCol.tier}`}
               onViewAll={() => onViewAllTier(tierCol.preset)}
+              ownedBookIds={ownedBookIds}
               wishlistIds={wishlistIds}
               reviewStatsByBookId={reviewStatsByBookId}
               downloadingFreeBookId={downloadingFreeBookId}

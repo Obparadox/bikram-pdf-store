@@ -358,7 +358,7 @@ export const AdminOrdersSection: React.FC<AdminOrdersProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-1">
                   <div className="sm:col-span-2">
                     <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                      PDF Delivery URL Override (https://)
+                      {order.items.length > 1 ? 'Order folder URL · Include every purchased PDF' : 'PDF delivery URL (https://)'}
                     </label>
                     {order.items.some((item) => drivePdfViewUrl(bookAssets[item.id]?.driveWebViewLink || '')) && (
                       <p className="mb-1 text-sm text-slate-600">
@@ -584,9 +584,10 @@ export const AdminPaymentVerificationSection: React.FC<AdminPaymentVerificationP
     order: OrderRecord,
     action: 'approve' | 'reject'
   ) => {
-    const needsDriveSharing = order.items.some((item) =>
-      Boolean(drivePdfViewUrl(bookAssets[item.id]?.driveWebViewLink || ''))
-    );
+    const asset = bookAssets[order.items[0]?.id];
+    const needsDriveSharing = order.items.length !== 1 || Boolean(asset?.driveWebViewLink) ||
+      !asset?.alternativeUrlVerified || asset.deliveryStatus !== 'verified' ||
+      !(asset.alternativeDeliveryUrl || asset.pdfUrl);
     setBusyOrderId(order.orderId);
     const note =
       (noteByOrderId[order.orderId] || '').trim() ||
@@ -603,7 +604,7 @@ export const AdminPaymentVerificationSection: React.FC<AdminPaymentVerificationP
       onNotify(
         action === 'approve'
           ? needsDriveSharing
-            ? `${order.orderId} payment verified. Share the files in Drive and complete delivery in Orders.`
+            ? `${order.orderId} payment verified. Attach the buyer’s delivery link in Orders.`
             : `${order.orderId} payment verified & unlocked for PDF download.`
           : `${order.orderId} marked payment failed.`
       );
@@ -755,7 +756,7 @@ export const AdminPaymentVerificationSection: React.FC<AdminPaymentVerificationP
                     className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 inline-flex items-center gap-1.5 disabled:opacity-60"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{isBusy ? 'Saving...' : 'Approve & Deliver'}</span>
+                    <span>{isBusy ? 'Saving...' : 'Verify payment'}</span>
                   </button>
                   {order.paymentStatus !== 'failed' && (
                     <button

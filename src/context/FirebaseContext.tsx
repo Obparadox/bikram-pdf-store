@@ -1,3 +1,4 @@
+import { orderAddress, downloadAddress, placeholder } from '../utils/pdfDelivery';
 import { drivePdfViewUrl, isInlineBookCover } from '../utils/driveBookFiles';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
@@ -738,6 +739,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const unsubscribe = onSnapshot(
       booksQuery,
+      { includeMetadataChanges: true },
       (snapshot) => {
         const loaded: BookItem[] = snapshot.docs.map((docSnap) => {
           const d = docSnap.data();
@@ -842,8 +844,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           };
         });
         loaded.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        if (!loaded.length && snapshot.metadata.fromCache) return;
         setFirestoreBooks(loaded);
-        if (loaded.length > 0) {
+        if (loaded.length > 0 || !snapshot.metadata.fromCache) {
           const publicCached = loaded
             .filter((b) => b.isPublished !== false)
             .map(sanitizeBookForPublicCache);
@@ -852,7 +855,11 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
         setCatalogLoaded(true);
       },
-      (err) => reportListenerError(err, OperationType.LIST, booksPath)
+      (err) => {
+        setCatalogLoaded(true);
+        setFirestoreBooks(cachedBooks);
+        reportListenerError(err, OperationType.LIST, booksPath);
+      }
     );
 
     return () => unsubscribe();
@@ -1547,10 +1554,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const isCatalogSeeded = firestoreBooks.length > 0;
   const books = useMemo(() => {
-    if (firestoreBooks.length > 0) return firestoreBooks;
-    if (cachedBooks.length > 0) return cachedBooks;
-    return DEFAULT_BOOKS;
-  }, [firestoreBooks, cachedBooks]);
+    return catalogLoaded ? firestoreBooks : cachedBooks;
+  }, [catalogLoaded, firestoreBooks, cachedBooks]);
 
   const wishlistIds = useMemo(() => {
     const ids = user && user.emailVerified ? cloudWishlistIds : localWishlistIds;
@@ -2067,6 +2072,13 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       : '';
     const cleanDesc = entry.description.trim().slice(0, BLUEPRINT_LIMITS.book.descriptionMax);
     const resolvedAccessType = resolveBookAccessType(entry);
+    if ([entry.pdfUrl, asset?.driveWebViewLink, asset?.pdfUrl, asset?.alternativeDeliveryUrl,
+         entry.previewPdfUrl, entry.samplePdfUrl].some(url => placeholder(url || ''))) {
+      throw new Error('Replace the sample YOUR_FILE_ID with a real PDF link.');
+    }
+    if (resolvedAccessType === 'free' && entry.isPublished !== false && !cleanPdfUrl && !cleanSampleStoragePath) {
+      throw new Error('Add a public PDF link before publishing this free edition.');
+    }
     const numPrice =
       resolvedAccessType === 'free'
         ? 0
@@ -2334,7 +2346,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       .trim()
       .replace(/[^a-zA-Z0-9_\-]/g, '-')
       .slice(0, BLUEPRINT_LIMITS.book.idMax);
-    const rawPdfUrl = normalizeHttpsUrl(asset.pdfUrl || '').slice(0, BLUEPRINT_LIMITS.bookAsset.pdfUrlMax);
+    const rawPdfUrl = (downloadAddress(asset.pdfUrl || '') || normalizeHttpsUrl(asset.pdfUrl || '')).slice(0, BLUEPRINT_LIMITS.bookAsset.pdfUrlMax);
     const cleanPdfUrl = BLUEPRINT_LIMITS.bookAsset.pdfUrlPattern.test(rawPdfUrl) ? rawPdfUrl : '';
     const rawStoragePath = (asset.storagePath || '').trim().slice(0, BLUEPRINT_LIMITS.bookAsset.storagePathMax);
     const cleanStoragePath = BLUEPRINT_LIMITS.bookAsset.storagePathPattern.test(rawStoragePath)
@@ -2371,7 +2383,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ? asset.driveWebViewLink.trim().slice(0, 500)
         : '';
 
-    const rawAltUrl = normalizeHttpsUrl(asset.alternativeDeliveryUrl || '').slice(
+    const rawAltUrl = (downloadAddress(asset.alternativeDeliveryUrl || '') || normalizeHttpsUrl(asset.alternativeDeliveryUrl || '')).slice(
       0,
       BLUEPRINT_LIMITS.bookAsset.pdfUrlMax
     );
@@ -2634,33 +2646,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       throw new Error(eligibility.reason || 'Order is not eligible for PDF download.');
     }
 
-    const targetBookId = eligibility.targetBookId || matchingOrder.items[0]?.id || '';
-    const targetAsset = targetBookId ? bookAssets[targetBookId] : undefined;
-    const fallbackAssetUrl = targetBookId
-      ? (targetAsset?.pdfUrl ||
-          targetAsset?.alternativeDeliveryUrl ||
-          books.find((b) => b.id === targetBookId)?.pdfUrl ||
-          '')
-      : '';
-    const orderUrl = (matchingOrder.pdfDeliveryLink || '').trim() || fallbackAssetUrl;
-    let cleanUrl = drivePdfViewUrl(orderUrl) || normalizeHttpsUrl(orderUrl);
-
-    if (!cleanUrl && targetAsset?.storagePath) {
-      try {
-        cleanUrl = await getDownloadURL(ref(storage, targetAsset.storagePath));
-      } catch {
-        // Storage file may require admin delivery link attachment on the order
-      }
-    }
-
+    const cleanUrl = orderAddress(matchingOrder.pdfDeliveryLink || '', matchingOrder.items.length);
     if (!cleanUrl) {
-      throw new Error('Protected download link is not attached to this order yet.');
-    }
-
-    for (const item of matchingOrder.items) {
-      if (!bookId || item.id === bookId) {
-        await incrementBookDownloadCount(item.id);
-      }
+      throw new Error('Delivery link missing. Contact support with order ' + orderId + ' for the complete order link.');
     }
 
     return {
@@ -2679,12 +2667,11 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       throw new Error('Paid PDFs require verified purchase before downloading.');
     }
 
-    const asset = bookAssets[book.id];
-    const sourceUrl = book.pdfUrl || asset?.pdfUrl || asset?.alternativeDeliveryUrl || book.samplePdfUrl || '';
-    let downloadUrl = drivePdfViewUrl(sourceUrl) || normalizeHttpsUrl(sourceUrl);
+    const sourceUrl = book.pdfUrl || '';
+    let downloadUrl = downloadAddress(sourceUrl);
 
     if (!downloadUrl) {
-      const storagePath = (asset?.storagePath || book.sampleStoragePath || '').trim();
+      const storagePath = (book.sampleStoragePath || '').trim();
       if (storagePath) {
         try {
           downloadUrl = await getDownloadURL(ref(storage, storagePath));
@@ -2721,6 +2708,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const catalogSource = firestoreBooks.length > 0 ? firestoreBooks : books;
     for (const item of order.items) {
       const catalogBook = catalogSource.find((b) => b.id === item.id);
+      if (catalogBook && catalogBook.hasDigitalFile === false && !catalogBook.pdfUrl) {
+        throw new Error('This PDF is pending. Please remove it before checkout.');
+      }
       if (catalogBook && resolveBookAccessType(catalogBook) === 'free') {
         throw new Error(
           `"${catalogBook.title}" is a Free PDF and cannot be purchased through paid checkout. Use Download Free PDF instead.`
@@ -2891,10 +2881,6 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       maxDownloads?: number;
     }
   ) => {
-    let cleanLink = (drivePdfViewUrl(payload.pdfDeliveryLink) || normalizeHttpsUrl(payload.pdfDeliveryLink)).slice(
-      0,
-      BLUEPRINT_LIMITS.order.pdfDeliveryLinkMax
-    );
     const cleanNote = payload.adminNote
       .trim()
       .slice(0, BLUEPRINT_LIMITS.order.adminNoteMax);
@@ -2907,37 +2893,21 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         : 'submitted');
 
     const targetOrder = orders.find((order) => order.orderId === orderId);
-    const requiresDriveSharing = targetOrder?.items.some((item) =>
-      Boolean(drivePdfViewUrl(bookAssets[item.id]?.driveWebViewLink || ''))
-    );
-    if (requiresDriveSharing) {
-      if (payload.status === 'verified_delivered' && resolvedPaymentStatus === 'verified') {
-        if (!cleanLink) {
-          throw new Error('Share the files with the buyer in Drive, then enter the delivery link before marking this order delivered.');
-        }
-      } else {
-        cleanLink = '';
+    let cleanLink = '';
+    if (payload.status === 'verified_delivered') {
+      if (!targetOrder?.items.length || resolvedPaymentStatus !== 'verified') {
+        throw new Error('Verify payment and reload the order before delivery.');
       }
-    }
-
-    if (
-      !cleanLink &&
-      payload.status === 'verified_delivered' &&
-      resolvedPaymentStatus === 'verified'
-    ) {
-      if (targetOrder) {
-        for (const item of targetOrder.items) {
-          const candidateUrl = normalizeHttpsUrl(
-            bookAssets[item.id]?.pdfUrl ||
-              books.find((b) => b.id === item.id)?.pdfUrl ||
-              ''
-          );
-          if (candidateUrl) {
-            cleanLink = candidateUrl.slice(0, BLUEPRINT_LIMITS.order.pdfDeliveryLinkMax);
-            break;
-          }
-        }
-      }
+      const count = targetOrder.items.length;
+      const asset = bookAssets[targetOrder.items[0].id];
+      const explicit = payload.pdfDeliveryLink.trim();
+      // A single order URL must cover every item. Never substitute the first book of a bundle.
+      const automatic = count === 1 && !asset?.driveWebViewLink && asset?.alternativeUrlVerified &&
+        asset.deliveryStatus === 'verified' ? asset.alternativeDeliveryUrl || asset.pdfUrl : '';
+      cleanLink = orderAddress(explicit || automatic || '', count);
+      if (!cleanLink) throw new Error(count > 1
+        ? 'Share one folder containing all purchased PDFs with the buyer and paste its HTTPS folder link.'
+        : 'Share the PDF with the buyer and paste the real delivery URL before marking it delivered.');
     }
 
     const orderPath = `orders/${orderId}`;

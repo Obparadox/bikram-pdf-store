@@ -44,6 +44,7 @@ interface ProductSliderStripProps {
   tone?: SliderStripTone;
   viewAllLabel?: string;
   onViewAll?: () => void;
+  ownedBookIds?: Set<string>;
   wishlistIds: Set<string>;
   reviewStatsByBookId?: Record<string, { count: number; avgRating: number }>;
   downloadingFreeBookId?: string | null;
@@ -72,6 +73,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
   tone = 'neutral',
   viewAllLabel = 'View All',
   onViewAll,
+  ownedBookIds,
   wishlistIds,
   reviewStatsByBookId,
   downloadingFreeBookId = null,
@@ -360,10 +362,13 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                           <span>{effectiveOptions.unavailableMessage}</span>
                         </div>
                       )
+                    ) : ownedBookIds?.has(book.id) ? (
+                      <button type="button" className="w-full rounded-lg bg-indigo-600 text-white font-semibold text-xs py-2"
+                        onClick={e => { e.stopPropagation(); onBuyNow(book); }}>Open My PDF Library</button>
                     ) : effectiveOptions.unavailable ? (
                       <div className="min-h-[34px] px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold flex items-center justify-center gap-1 text-center">
                         <Ban className="w-3 h-3 shrink-0 text-slate-400" aria-hidden="true" />
-                        <span>Currently unavailable</span>
+                        <span>{effectiveOptions.unavailableMessage}</span>
                       </div>
                     ) : effectiveOptions.buyNowEnabled && effectiveOptions.whatsappBookingEnabled ? (
                       <div className="space-y-1.5">
