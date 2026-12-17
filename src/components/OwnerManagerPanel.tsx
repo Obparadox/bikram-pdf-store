@@ -90,6 +90,7 @@ import {
   validateAlternativeDeliveryUrlSyntax,
 } from '../utils/storePurchaseControls';
 import { PdfPreviewModal } from './PdfPreviewModal';
+import { QuickBookEdit } from './admin/QuickBookEdit';
 import { DriveBookForm } from './admin/DriveBookForm';
 import { drivePdfViewUrl } from '../utils/driveBookFiles';
 import { ADMIN_INPUT_CLASS } from './admin/AdminSharedUi';
@@ -284,6 +285,8 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
   const [localEditingBook, setLocalEditingBook] = useState<BookItem | null>(editingBook);
 
   const resolvedEditingBook = localEditingBook ?? editingBook;
+  const [fullEditorId, setFullEditorId] = useState('');
+  useEffect(() => { if (!resolvedEditingBook) setFullEditorId(''); }, [resolvedEditingBook]);
 
   // Book editor state
   const [draftBookId, setDraftBookId] = useState<string>(() => `book-${Date.now()}`);
@@ -523,6 +526,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
   }
 
   const handleSelectBookForEdit = (book: BookItem) => {
+    setFullEditorId(activeTab === 'files' ? book.id : '');
     setLocalEditingBook(book);
     onSelectEditBook?.(book);
     setActiveTab('books');
@@ -1552,7 +1556,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
             <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-950">
               <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">
-                Delegated admin mode active: Store catalog and configuration updates sync directly with Firestore. Team role delegation remains scoped to the primary owner account.
+                Use Quick Edit in Books & Catalogue to update prices and details without Google Drive. Only the primary owner can add or remove admins.
               </p>
             </div>
           )}
@@ -1652,7 +1656,17 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
                   </option>)}
                 </select>
               </label>
-              {!resolvedEditingBook ||
+              {resolvedEditingBook && fullEditorId !== resolvedEditingBook.id ? (
+                <QuickBookEdit
+                  key={resolvedEditingBook.id}
+                  book={resolvedEditingBook}
+                  onNotify={onNotify}
+                  onClose={() => { setLocalEditingBook(null); onCancelEdit(); }}
+                  onFullEdit={!isBootstrappedAdmin && resolvedEditingBook.hasDigitalFile &&
+                    resolvedEditingBook.accessType !== 'free' && !bookAssets[resolvedEditingBook.id]
+                    ? undefined : () => setFullEditorId(resolvedEditingBook.id)}
+                />
+              ) : !resolvedEditingBook ||
               (!resolvedEditingBook.hasDigitalFile && !resolvedEditingBook.pdfUrl && !bookAssets[resolvedEditingBook.id]) ||
               (resolvedEditingBook.firebaseDeliveryEnabled === false &&
                 (drivePdfViewUrl(resolvedEditingBook.pdfUrl || '') ||

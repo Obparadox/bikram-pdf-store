@@ -1,3 +1,4 @@
+import { listingPatch, priceTier, ListingError, type ListingDetails } from '../utils/catalogEdit';
 import { orderAddress, downloadAddress, placeholder } from '../utils/pdfDelivery';
 import { drivePdfViewUrl, isInlineBookCover } from '../utils/driveBookFiles';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
@@ -12,6 +13,7 @@ import {
   increment,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -149,6 +151,7 @@ interface FirebaseContextValue {
   savePromoCode: (promo: PromoCodeRecord, isEdit: boolean) => Promise<void>;
   deletePromoCode: (code: string) => Promise<void>;
   seedDefaultPromoCodes: () => Promise<number>;
+  saveListingDetails: (book: BookItem, changes: ListingDetails) => Promise<void>;
   saveBook: (entry: BookItem, isEdit: boolean, asset?: BookAssetRecord) => Promise<void>;
   toggleBookPublished: (book: BookItem) => Promise<void>;
   saveBookAsset: (asset: BookAssetRecord) => Promise<void>;
@@ -2035,6 +2038,24 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return count;
   };
 
+  const saveListingDetails = async (book: BookItem, changes: ListingDetails) => {
+    if (!user?.emailVerified || !isAdmin) throw new ListingError('Sign in with a verified store admin account.');
+    const ref = doc(db, 'books', book.id);
+    try {
+      await runTransaction(db, async transaction => {
+        const snapshot = await transaction.get(ref);
+        if (!snapshot.exists()) throw new ListingError('This listing no longer exists. Refresh the catalogue.');
+        const patch = listingPatch(book, changes, snapshot.data());
+        if (Object.keys(patch).length) transaction.update(ref, { ...patch, updatedAt: serverTimestamp() });
+      });
+    } catch (err) {
+      if (err instanceof ListingError) throw err;
+      if ((err as {code?:string})?.code === 'permission-denied')
+        throw new ListingError('Save denied. Check your store admin access and sign in again.');
+      throw new ListingError('Could not save. Check your connection and retry.');
+    }
+  };
+
   const saveBook = async (entry: BookItem, isEdit: boolean, asset?: BookAssetRecord) => {
     if (!user || !user.emailVerified) {
       throw new Error('Please sign in with a verified admin account.');
@@ -2088,16 +2109,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       resolvedAccessType === 'free'
         ? 0
         : Math.min(100000, Math.max(1, rawMrp > numPrice ? rawMrp : Math.round(numPrice * 1.8)));
-    const resolvedPaymentTier: BookItem['paymentTier'] =
-      resolvedAccessType === 'free'
-        ? 'free'
-        : numPrice <= 9
-        ? 'under_9'
-        : numPrice <= 29
-        ? 'under_29'
-        : numPrice <= 49
-        ? 'under_49'
-        : 'standard';
+    const resolvedPaymentTier = priceTier(numPrice);
     const numRating = Math.min(5, Math.max(1, Number(entry.rating) || 4.8));
     const numPages = Math.min(20000, Math.max(1, Math.round(Number(entry.pages) || 1)));
     const existingAsset = bookAssets[cleanId];
@@ -3441,6 +3453,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         savePromoCode,
         deletePromoCode,
         seedDefaultPromoCodes,
+        saveListingDetails,
         saveBook,
         toggleBookPublished,
         saveBookAsset,
