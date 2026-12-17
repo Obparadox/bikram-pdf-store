@@ -1,3 +1,4 @@
+import { resolveBookPreviewUrl } from './storePurchaseControls';
 import { BookItem } from '../data/storeData';
 import { buildBookSearchHaystack, doesBookMatchNavCategory } from './homepageCatalog';
 
@@ -112,7 +113,7 @@ export function filterAndSortBooks(
       return false;
     }
 
-    const hasSample = Boolean(b.samplePdfUrl?.trim() || b.sampleThumbnailUrl?.trim());
+    const hasSample = Boolean(resolveBookPreviewUrl(b));
     if (options.onlyWithSample && !hasSample) {
       return false;
     }

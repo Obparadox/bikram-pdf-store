@@ -1,3 +1,4 @@
+import { drivePdfViewUrl } from './driveBookFiles';
 import {
   BookAccessType,
   BookItem,
@@ -29,12 +30,22 @@ export function resolveBookAccessType(
   return book?.accessType === 'free' ? 'free' : 'paid';
 }
 
-export function resolveBookPreviewUrl(
-  book: Pick<BookItem, 'previewPdfUrl' | 'samplePdfUrl'> | null | undefined
-): string {
-  const dedicated = String(book?.previewPdfUrl || '').trim();
-  if (dedicated) return dedicated;
-  return String(book?.samplePdfUrl || '').trim();
+export function resolveBookPreviewUrl(book?: Partial<BookItem> | null): string {
+  if (!book || book.accessType === 'free' || book.pages === 1 ||
+      (book.pages && book.previewPageCount && book.previewPageCount >= book.pages)) return '';
+  const original = drivePdfViewUrl(book.pdfUrl || '') || book.pdfUrl?.trim();
+  for (const raw of [book.previewPdfUrl, book.samplePdfUrl]) {
+    if (!raw) continue;
+    try {
+      const drive = drivePdfViewUrl(raw);
+      const url = new URL(drive || raw);
+      if (url.protocol !== 'https:' || url.username || url.password ||
+          (url.hostname === 'drive.google.com' && !drive)) continue;
+      if (original && original.split(/[?#]/)[0] === url.origin + url.pathname) continue;
+      return drive || raw.trim();
+    } catch { continue; }
+  }
+  return '';
 }
 
 export interface EffectivePurchaseOptions {

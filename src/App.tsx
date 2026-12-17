@@ -1,7 +1,6 @@
 import { useTranslate } from './language';
 import { hasVerifiedBookDeliverySource } from './utils/storePurchaseControls';
 import { ownedIds, readyListing } from './utils/pdfDelivery';
-import { drivePdfViewUrl } from './utils/driveBookFiles';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -785,12 +784,7 @@ export default function App() {
   );
 
   const openPdfPreview = (book: BookItem) => {
-    const driveSample = drivePdfViewUrl(resolveBookPreviewUrl(book));
-    if (driveSample) {
-      window.open(driveSample, '_blank', 'noopener,noreferrer');
-    } else {
-      setPdfPreviewModalBook(book);
-    }
+    if (resolveBookPreviewUrl(book)) setPdfPreviewModalBook(book);
   };
 
   const handleOpenBookPreview = (id: string) => {

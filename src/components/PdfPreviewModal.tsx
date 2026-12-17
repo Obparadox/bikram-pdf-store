@@ -1,3 +1,4 @@
+import { drivePdfEmbedUrl, drivePdfViewUrl } from '../utils/driveBookFiles';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -60,11 +61,12 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
   const renderTaskRef = useRef<pdfjsLib.RenderTask | null>(null);
 
   const previewUrl = book ? overridePreviewUrl || resolveBookPreviewUrl(book) : '';
+  const driveEmbed = overridePreviewBytes ? '' : drivePdfEmbedUrl(previewUrl);
   const hasSource = Boolean(overridePreviewBytes || previewUrl);
 
   // Load ONLY the standalone preview PDF (never the full private paid PDF)
   useEffect(() => {
-    if (!book || !hasSource) {
+    if (!book || !hasSource || driveEmbed) {
       setPdfDoc(null);
       setNumPages(0);
       setCurrentPage(1);
@@ -129,7 +131,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
         activeTask.destroy().catch(() => {});
       }
     };
-  }, [book?.id, previewUrl, overridePreviewBytes, hasSource]);
+  }, [book?.id, previewUrl, overridePreviewBytes, hasSource, driveEmbed]);
 
   // Render active page to canvas
   useEffect(() => {
@@ -198,7 +200,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [pdfDoc, currentPage, numPages, zoom]);
+  }, [pdfDoc, currentPage, numPages, zoom, loadingDoc]);
 
   const handlePrev = useCallback(() => {
     setCurrentPage((p) => Math.max(1, p - 1));
@@ -226,7 +228,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
   if (!book) return null;
 
   const effectiveOptions = resolveEffectivePaymentOptions(book, paymentSettings);
-  const previewPct = book.previewPercentage && book.previewPercentage > 0 ? book.previewPercentage : 10;
+  const count = driveEmbed ? book.previewPageCount : numPages;
   const totalBookPages = book.totalPages || book.pages;
   const isLastPreviewPage = numPages > 0 && currentPage >= numPages;
   const whatsappUrl = effectiveOptions.whatsappBookingEnabled
@@ -235,7 +237,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Free Preview of ${book.title}`}
@@ -247,7 +249,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-indigo-600 text-white">
                 <Eye className="w-3 h-3" />
-                Free Preview: First {previewPct}% of this PDF
+                Free preview {count ? ' · ' + count + (count === 1 ? ' page' : ' pages') : ''}
               </span>
               {totalBookPages > 0 && (
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -270,6 +272,16 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
           </button>
         </div>
 
+        {driveEmbed ? (
+          <div className="flex min-h-0 flex-col">
+            <iframe key={driveEmbed} src={driveEmbed} title={book.title + ' sample'}
+              referrerPolicy="no-referrer" className="w-full h-[66dvh] min-h-0 bg-slate-800" />
+            <a href={drivePdfViewUrl(previewUrl)} target="_blank" rel="noopener noreferrer"
+              className="py-2 text-center text-sm underline text-indigo-700 dark:text-indigo-300">
+              Open sample in a new tab
+            </a>
+          </div>
+        ) : <>
         {/* Controls Bar: Page Nav + Zoom */}
         <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-1.5">
@@ -338,7 +350,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
           {loadingDoc ? (
             <div className="my-auto py-16 flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
               <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-              <p className="text-sm font-semibold">Loading standalone {previewPct}% preview PDF...</p>
+              <p className="text-sm font-semibold">Loading sample…</p>
             </div>
           ) : errorMessage ? (
             <div className="my-auto max-w-md text-center bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-xl p-6">
@@ -355,7 +367,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
                 Preview PDF not available yet
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                A standalone 10% preview has not been attached to this edition yet.
+                A sample has not been attached to this edition yet.
               </p>
             </div>
           ) : (
@@ -374,7 +386,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
                 <div className="mt-6 w-full max-w-2xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/70 rounded-xl p-5 shadow-md text-center">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold mb-2">
                     <Lock className="w-3.5 h-3.5" />
-                    End of Free {previewPct}% Preview ({numPages} of {totalBookPages} pages shown)
+                    End of preview ({numPages} of {totalBookPages} pages shown)
                   </div>
                   <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
                     Enjoying this book? Purchase the complete PDF to access all pages.
@@ -427,6 +439,7 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
           )}
         </div>
 
+        </>}
         {/* Compact Persistent Footer Bar */}
         {!isAdminPreview && !effectiveOptions.isFreePdf && (
           <div className="px-4 py-3 sm:px-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3">

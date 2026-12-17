@@ -1,3 +1,4 @@
+import { PaidSamples } from './PaidSamples';
 import { drivePdfViewUrl } from '../../utils/driveBookFiles';
 import { placeholder, readyListing } from '../../utils/pdfDelivery';
 import React, { useMemo, useState } from 'react';
@@ -147,6 +148,7 @@ export const AdminCatalogDirectory: React.FC<AdminCatalogTableProps> = ({
           </button>
         </div>
       </div>
+      <PaidSamples books={books} bookAssets={bookAssets} />
 
       <div className="flex flex-wrap items-center gap-2">
         <AdminSearchInput
@@ -692,7 +694,7 @@ export const AdminPdfFilesSection: React.FC<AdminPdfFilesProps> = ({
                       ) : book.previewPdfUrl ? (
                         <div className="space-y-0.5">
                           <span className="text-emerald-700 font-semibold">
-                            {book.previewPercentage ?? 10}% Preview
+                            Preview
                             {book.previewPageCount ? ` (${book.previewPageCount}p)` : ''}
                           </span>
                           {book.sampleThumbnailUrl && (

@@ -72,12 +72,7 @@ export const BookCard: React.FC<BookCardProps> = ({
       ? Math.round((priceDropAlert.priceAtAlert - book.price) * 100) / 100
       : 0;
   const isDownloadingFree = downloadingFreeBookId === book.id;
-  const hasSample = Boolean(
-    effectiveOptions.hasPreviewPdf ||
-      book.samplePdfUrl ||
-      book.sampleThumbnailUrl ||
-      book.sampleStoragePath
-  );
+  const hasSample = effectiveOptions.hasPreviewPdf;
   const displayRating =
     reviewSummary && reviewSummary.count > 0
       ? reviewSummary.avgRating ?? reviewSummary.avg ?? 0

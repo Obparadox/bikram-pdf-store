@@ -108,7 +108,7 @@ export const BookModal: React.FC<BookModalProps> = ({
     priceDropAlert && priceDropAlert.priceAtAlert > book.price
       ? Math.round((priceDropAlert.priceAtAlert - book.price) * 100) / 100
       : 0;
-  const sampleUrl = book.samplePdfUrl?.trim() || '';
+  const sampleUrl = effectiveOptions.previewPdfUrl;
   const displayRating =
     reviewSummary && reviewSummary.count > 0
       ? reviewSummary.avgRating ?? reviewSummary.avg ?? 0
@@ -162,7 +162,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                   <Eye className="w-4 h-4" />
                   <span>
                     {onOpenPdfPreview
-                      ? `Preview PDF (First ${book.previewPercentage || 10}%)`
+                      ? tr("Preview PDF") + (book.previewPageCount ? " · " + book.previewPageCount + " " + tr("pages") : "")
                       : showSamplePreview
                       ? 'Hide Sample PDF Preview'
                       : 'Read Free Sample Preview'}

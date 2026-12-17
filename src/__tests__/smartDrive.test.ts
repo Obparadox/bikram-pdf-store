@@ -117,3 +117,26 @@ it('accepts a restricted file and leaves individual buyers in place', async () =
   expect(fn).toHaveBeenCalledTimes(2);
   expect(fn.mock.calls[1][0]).toContain('/files/'+meta.id+'?');
 });
+
+import { readPreviewSource } from '../utils/smartDrive';
+import { resolveBookPreviewUrl } from '../utils/storePurchaseControls';
+it('loads an existing owned original for local rendering with read requests only',async()=>{
+  const fn=mock(Response.json({...meta,size:'3',mimeType:'application/pdf'}),new Response('abc'));
+  expect(await (await readPreviewSource('token',meta.webViewLink)).text()).toBe('abc');
+  expect(fn.mock.calls[1][0]).toBe('https://www.googleapis.com/drive/v3/files/'+meta.id+'?alt=media');
+  expect(fn.mock.calls.every(([,init])=>!init.method)).toBe(true);
+});
+it('rejects an inaccessible original before downloading',async()=>{
+  const fn=mock(Response.json({...meta,ownedByMe:false,size:'3',mimeType:'application/pdf'}));
+  await expect(readPreviewSource('token',meta.webViewLink)).rejects.toThrow(/owner/);
+  expect(fn).toHaveBeenCalledTimes(1);
+});
+it('requires a separate sample and ignores covers, whole books and alternate original links',()=>{
+  const previewPdfUrl=meta.webViewLink;
+  expect(resolveBookPreviewUrl({sampleThumbnailUrl:previewPdfUrl})).toBe('');
+  expect(resolveBookPreviewUrl({previewPdfUrl,pdfUrl:'https://drive.google.com/open?id='+meta.id})).toBe('');
+  expect(resolveBookPreviewUrl({previewPdfUrl,pages:3,previewPageCount:3})).toBe('');
+  expect(resolveBookPreviewUrl({previewPdfUrl,pages:1})).toBe('');
+  expect(resolveBookPreviewUrl({previewPdfUrl,pages:226,previewPageCount:3})).toBe(previewPdfUrl);
+  expect(resolveBookPreviewUrl({samplePdfUrl:previewPdfUrl})).toBe(previewPdfUrl);
+});
