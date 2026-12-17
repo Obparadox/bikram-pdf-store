@@ -316,6 +316,6 @@ export function largePdfSample(file: File) {
       canvas.width = canvas.height = 0;
     }
     const bytes = await output.save();
-    return {count, file:new File([new Uint8Array(bytes)], 'sample.pdf', {type:'application/pdf'})};
+    return {total:pdf.numPages, count, file:new File([new Uint8Array(bytes)], 'sample.pdf', {type:'application/pdf'})};
   });
 }

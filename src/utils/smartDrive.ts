@@ -163,3 +163,17 @@ export async function verifyRestrictedOriginal(token:string, link:string) {
     throw new Error('This PDF may still be public. In Drive, set General access to Restricted, remove broad sharing and try again. Individual buyers can keep access.');
   }
 }
+
+export async function readPreviewSource(token:string, link:string) {
+  const id = drivePdfViewUrl(link).split('/')[5];
+  if (!id) throw new Error('Enter a valid Drive link.');
+  const url = api + '/' + id;
+  const item = await metadata(url + '?fields=id,ownedByMe,trashed,size,mimeType',token);
+  const size = Number(item.size);
+  if (item.id !== id || item.trashed || !item.ownedByMe || item.mimeType !== 'application/pdf' ||
+      !(size > 0 && size <= MAX_DRIVE_BYTES)) throw new Error('Use the Drive owner account and a PDF up to 500 MB.');
+  const response = await request(url + '?alt=media',token);
+  const data = await response.blob();
+  if (data.size !== size) throw new Error('Incomplete PDF. Retry the download.');
+  return new File([data], 'original.pdf', {type:'application/pdf'});
+}

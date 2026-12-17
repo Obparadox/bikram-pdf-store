@@ -1,11 +1,11 @@
 import { placeholder } from '../../utils/pdfDelivery';
-import { GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth';
+import { connectBookDrive } from './connectBookDrive';
 import { auth } from '../../firebase';
-import { MAX_DRIVE_BYTES, LARGE_PDF_THRESHOLD, DriveAuthError, verifyRestrictedOriginal, shareViewer, suggestTitle, uploadPdf, type Upload } from '../../utils/smartDrive';
+import { readPreviewSource, MAX_DRIVE_BYTES, LARGE_PDF_THRESHOLD, DriveAuthError, verifyRestrictedOriginal, shareViewer, suggestTitle, uploadPdf, type Upload } from '../../utils/smartDrive';
 import { useRef, useState, type FormEvent } from 'react';
 import { BLUEPRINT_LIMITS, type BookAssetRecord, type BookItem } from '../../data/storeData';
 import { bookSaveError, drivePdfViewUrl, isInlineBookCover } from '../../utils/driveBookFiles';
-import { generateStandalonePdfPreview, verifyPdfPageCount } from '../../utils/pdfPreviewGenerator';
+import { verifyPdfPageCount } from '../../utils/pdfPreviewGenerator';
 import { inspectLargePdf, largePdfSample, renderPdfFirstPageToThumbnail } from '../../utils/pdfThumbnailGenerator';
 import { ADMIN_INPUT_CLASS } from './AdminSharedUi';
 
@@ -83,13 +83,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
     setStatus('');
     setProgress('Waiting for Google…');
     try {
-      const provider = new GoogleAuthProvider();
-      provider.addScope('https://www.googleapis.com/auth/drive.file');
-      provider.setCustomParameters({ login_hint:user.email || '', prompt:'consent' });
-      const result = await reauthenticateWithPopup(user, provider);
-      const accessToken = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
-      if (!accessToken || result.user.uid !== user.uid) throw new Error('Reconnect with the same Google account.');
-      session.current = { token:accessToken, uid:user.uid };
+      session.current = await connectBookDrive();
       setConnected(true);
       setStatus(fullLink ? 'Drive connected. Review sharing and save your changes.' : source ? 'Drive connected. Click Upload privately to Drive.' : 'Drive connected. Choose a PDF to upload it privately.');
     } catch (err) { failure(err); }
@@ -125,7 +119,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
       item = await uploadPdf(token(),sample,'sample',id,pct => setProgress('Uploading sample · ' + pct + '%'));
       setSampleUpload(item);
     }
-    if (!item || item.kind !== kind || (kind === 'sample' && (!uploaded || item.id === uploaded.id))) {
+    if (!item || item.kind !== kind || (kind === 'sample' && (!fileId(fullLink) || item.id === fileId(fullLink) || access !== 'paid'))) {
       throw new Error('Select and upload the PDF again.');
     }
     setProgress('Setting viewer access…');
@@ -177,9 +171,9 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
       }
       if (bytes && access === 'paid' && count > 1) {
         try {
-          const preview = await generateStandalonePdfPreview(bytes, { fileNamePrefix:id, createObjectUrl:false });
+          const preview = await largePdfSample(file);
           setSample(preview.file);
-          setSamplePages(preview.previewPageCount);
+          setSamplePages(preview.count);
         } catch { setSample(undefined); }
       }
       if (connected) await sendOriginal(file);
@@ -266,7 +260,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         thumbnailSource: includeCover && showCover ? 'pdf_first_page' : 'none',
         samplePdfUrl: previewUrl,
         previewPdfUrl: previewUrl,
-        previewPercentage: previewUrl ? (large ? Math.min(10, Math.ceil(100 * samplePages / pages)) : 10) : 0,
+        previewPercentage: previewUrl ? (Math.min(10, Math.ceil(100 * samplePages / pages))) : 0,
         previewPageCount: previewUrl ? samplePages : 0,
       }, Boolean(book), privateAsset);
       if (book) {
@@ -396,6 +390,12 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
           <input type="url" value={fullLink} required onChange={(event) => {
             setUploaded(undefined);
             setSampleUpload(undefined);
+            if (fileId(fullLink) !== fileId(event.target.value)) {
+              setSource(undefined);
+              setSample(undefined);
+              setSamplePages(0);
+              setPreviewLink('');
+            }
             setFullLink(event.target.value);
             setRetry(false);
             setPercent(undefined);
@@ -407,20 +407,24 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         </label>
         {access === 'paid' && pages > 1 && (
           <div className="space-y-2 sm:col-span-2">
-            {source && !sample && !previewLink && <button type="button" className="rounded border px-3 py-2"
+            <h4 className="font-bold">Paid PDF preview</h4>
+            {!connected && !previewLink && <p>Connect Google Drive above to create and publish a separate sample.</p>}
+            {(source || (connected && fileId(fullLink))) && !sample && !previewLink && <button type="button" className="rounded border px-3 py-2"
               onClick={() => run(async () => {
                 setProgress('Creating a separate sample locally…');
-                const result = await largePdfSample(source);
+                const result = await largePdfSample(source || await readPreviewSource(token(),fullLink));
+                if (result.total !== pages) throw new Error('Check the page count against the linked PDF.');
                 setSample(result.file);
                 setSamplePages(result.count);
                 setStatus('Sample ready to review. It stays local until you choose to share it.');
               })}>Generate optional sample · first {Math.min(3, Math.ceil(pages / 10))} page(s)</button>}
-            {sample && uploaded && connected && !previewLink && <button type="button"
+            {sample && fileId(fullLink) && connected && !previewLink && <button type="button"
               className="rounded-lg bg-emerald-800 px-3 py-2 text-sm text-white mr-2"
               onClick={() => run(() => shareFile('sample'))}>Upload and share {samplePages} sample page(s) with anyone via link</button>}
             {sample && <button type="button" onClick={downloadSample} className="rounded border px-3 py-2">Review sample ({samplePages} pages)</button>}
             <label className="grid gap-1">Public sample Drive link (optional)
               <input type="url" value={previewLink} onChange={(event) => {
+                setSamplePages(0);
                 setPreviewLink(event.target.value);
                 setSharingConfirmed(false);
               }} className={ADMIN_INPUT_CLASS} />
