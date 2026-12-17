@@ -41,3 +41,14 @@ export function freePdfOpenUrl(book: { pdfUrl?: string }): string {
     return '';
   }
 }
+
+/** Preserve the form on failure without displaying Firebase account diagnostics. */
+export function bookSaveError(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  if (/permission.denied|insufficient permissions/i.test(message)) {
+    return 'Firestore denied the listing save. Keep this form open and check admin access and catalog rules. Reuse the existing Drive link when retrying.';
+  }
+  return message && !message.trimStart().startsWith('{')
+    ? message
+    : 'Could not save the book. Keep this form open and retry with the same Drive link.';
+}

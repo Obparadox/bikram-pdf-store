@@ -4,7 +4,7 @@ import { auth } from '../../firebase';
 import { DriveAuthError, shareViewer, suggestTitle, uploadPdf, type Upload } from '../../utils/smartDrive';
 import { useRef, useState, type FormEvent } from 'react';
 import { BLUEPRINT_LIMITS, type BookAssetRecord, type BookItem } from '../../data/storeData';
-import { drivePdfViewUrl, isInlineBookCover } from '../../utils/driveBookFiles';
+import { bookSaveError, drivePdfViewUrl, isInlineBookCover } from '../../utils/driveBookFiles';
 import { generateStandalonePdfPreview, verifyPdfPageCount } from '../../utils/pdfPreviewGenerator';
 import { renderPdfFirstPageToThumbnail } from '../../utils/pdfThumbnailGenerator';
 import { ADMIN_INPUT_CLASS } from './AdminSharedUi';
@@ -249,7 +249,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         setStatus(publish ? 'Book published.' : 'Draft saved.');
       }
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not save the book.');
+      setStatus(bookSaveError(error));
     } finally {
       setBusy(false);
     }

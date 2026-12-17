@@ -1,3 +1,4 @@
+import { bookSaveError } from '../utils/driveBookFiles';
 import { it, expect, afterEach, vi } from 'vitest';
 import { DriveAuthError, shareViewer, suggestTitle, uploadPdf } from '../utils/smartDrive';
 import { PDFDocument } from 'pdf-lib';
@@ -51,4 +52,14 @@ it('requests non-indexed viewer access only for an explicitly shared sample',asy
   const link=await shareViewer('test',{id:meta.id,link:meta.webViewLink,kind:'sample'});
   expect(JSON.parse(String(fn.mock.calls[0][1].body))).toEqual({type:'anyone',role:'reader',allowFileDiscovery:false});
   expect(link).toContain('resourcekey=0-sample');
+});
+
+it('keeps account details out of listing errors and recommends reusing the upload', () => {
+  const error = new Error(JSON.stringify({
+    error: 'Missing or insufficient permissions.',
+    authInfo: { email: 'admin@example.com', userId: 'private-id' },
+  }));
+  expect(bookSaveError(error)).toContain('Reuse the existing Drive link');
+  expect(bookSaveError(error)).not.toMatch(/admin@example|private-id/);
+  expect(bookSaveError(new Error('Invalid price'))).toBe('Invalid price');
 });
