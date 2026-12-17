@@ -1,9 +1,14 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Passport Photo Print</title>
+<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fast Xerox • Photo Studio</title>
 <style>
+*{box-sizing:border-box}body{margin:auto;max-width:1050px;background:#eef3f7;color:#132846;font:16px/1.55 system-ui}header{display:flex;align-items:center;justify-content:space-between;padding:19px;background:#102642;color:white;letter-spacing:1px}b{color:#61e5ca}main{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:15px}section,details{background:white;border:1px solid #dae1ec;border-radius:17px;padding:16px;margin-bottom:12px}h3{margin:0 0 10px}button,select,input{font:inherit;accent-color:#0867cb}button,select,.btn,input[type=search]{display:inline-block;cursor:pointer;border:1px solid #cadaee;background:#f0f6ff;color:#123b71;padding:8px 13px;border-radius:10px;margin:3px 1px}[hidden]{display:none!important}button:disabled{opacity:.4}.primary{background:#065cc1;color:white;border-color:#065cc1}summary{font-weight:650;cursor:pointer}canvas{display:block;margin:12px auto;max-width:100%;box-shadow:0 2px 13px #0d335523}#portrait{width:270px;touch-action:none}#sheet{width:225px}small,output{color:#47617e}input[type=range]{width:52%}.slider{display:flex;justify-content:space-between;margin:7px 0}.slider span{min-width:95px}output{width:42px;text-align:right}#results img{width:75px;display:block}#results button{overflow-wrap:anywhere;max-width:140px;font-size:12px}#status{color:#994306}#printout{display:none}aside{padding:10px 18px;background:#def4f1} @media(max-width:680px){main{display:block;padding:9px}header{font-size:14px}}@page{size:4in 6in;margin:0}@media print{body>*{display:none!important}body{margin:0;background:white}#printout{display:block!important;margin:0;width:4in;height:6in;box-shadow:none}}
+button.pv{background:#006b60;color:white;font-weight:bold;border:0}#viewer{border:none;background:#edf2f8;border-radius:15px;color:#132846;width:min(95vw,780px);padding:10px;max-height:96dvh}#viewer::backdrop{background:#071933d9}#bar,#foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px}#window{overflow:auto;height:65vh;height:65dvh;background:#263c54;border-radius:8px;margin:7px 0}#large{margin:0 auto;max-width:none;box-shadow:none}#viewer button{padding:6px 10px}#foot small{font-size:13px}#live{background:#edf6f7;border:1px solid #c9e5e3;border-radius:14px;padding:7px 12px;margin:10px 0}#live .livebar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;color:#09585a}#hint{padding:16px 0;text-align:center;color:#3e5a69}#sheet{width:clamp(190px,31vh,285px);margin:7px auto;cursor:zoom-in}#live button{font-size:14px;padding:6px 9px}#copies{padding:4px 10px;font-weight:700;background:white}</style>
+<nav style="padding:8px;background:#102642;position:sticky;top:0;z-index:5"><button id="studioMode" class="pv">AI Studio</button> <button id="originalMode">Classic • Mixed / JPG</button></nav>
+<iframe hidden id="classic" title="Passport Photo Print Classic" style="width:100%;height:calc(100dvh - 70px);border:none" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Passport Photo Print&lt;/title&gt;
+&lt;style&gt;
 :root{color-scheme:light;--ink:#16283e;--muted:#4f6173;--navy:#12385b;--line:#dbe4ec;--accent:#096e63;--paper:#fff;--back:#eff4f7}
 *{box-sizing:border-box}body{margin:0;background:var(--back);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 main{max-width:1000px;margin:auto;padding:22px 15px 36px}header{background:var(--navy);color:white;padding:22px;border-radius:18px;margin-bottom:16px}
@@ -12,12 +17,12 @@ section{background:var(--paper);border:1px solid var(--line);padding:18px;border
 .actions,.fields{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fields{justify-content:space-between;margin-top:12px}
 button,.upload,select{font:inherit;color:inherit;border:1px solid #bccbd8;background:white;border-radius:9px;padding:8px 12px;min-height:42px}
 button,.upload{cursor:pointer;font-weight:650}.primary{background:var(--accent);border-color:var(--accent);color:white}.upload{position:relative}.upload input{position:absolute;opacity:0;inset:0;width:100%;cursor:pointer}.upload:focus-within,button:focus-visible{outline:3px solid #51a8ed;outline-offset:2px}
-button:disabled{opacity:.47;cursor:default}button[aria-pressed="true"]{background:#d9eee9;border-color:#079180}
+button:disabled{opacity:.47;cursor:default}button[aria-pressed=&quot;true&quot;]{background:#d9eee9;border-color:#079180}
 .photo-wrap{margin:13px 0;background:#e7eef4;border-radius:11px;display:grid;place-items:center;padding:12px}canvas{display:block}
 .photo-stage{position:relative;width:min(100%,246px)}
 #portrait{width:100%;height:auto;border:1px solid #a3b7c8;touch-action:none;background:#dbe7f1;cursor:grab}
 .guide{position:absolute;inset:0;pointer-events:none}
-.guide::before,.guide::after{content:"";position:absolute;filter:drop-shadow(0 1px 1px #000)}
+.guide::before,.guide::after{content:&quot;&quot;;position:absolute;filter:drop-shadow(0 1px 1px #000)}
 .guide::before{inset:10% 21% 19%;border:1px dashed #fff;border-radius:47% 47% 44% 44%}
 .guide::after{top:43%;left:23%;right:23%;border-top:1px dashed #fff}
 #sheet{width:min(100%,320px);height:auto;margin:12px auto;background:white;box-shadow:0 2px 12px #26374c25;border:1px solid #d2dde6}
@@ -30,98 +35,98 @@ label.check{display:flex;align-items:center;gap:6px}input[type=checkbox]{width:1
 .queue canvas{width:32px;height:auto;border-radius:4px}
 .queue select,.queue button{padding:6px 8px;min-height:38px;font-size:.89rem}
 @media(max-width:710px){.columns{grid-template-columns:1fr}}
-</style>
-<main>
-<header><h1>Passport Photo Print</h1><p>1.1″ × 1.2″ photos on 4″ × 6″ paper</p></header>
-<div class="columns">
-<section aria-labelledby="edit-title">
-<h2 id="edit-title">Edit photo</h2>
-<div class="actions">
-<label class="upload primary">Take photo<input id="camera" type="file" accept="image/*" capture="environment" aria-label="Take photo"></label>
-<label class="upload">Choose photo<input id="upload" type="file" accept="image/*" aria-label="Choose photo"></label>
-</div>
-<div class="photo-wrap"><div class="photo-stage">
-<canvas id="portrait" width="330" height="360" aria-label="Cropped portrait preview"></canvas>
-<span id="guide-overlay" class="guide" aria-hidden="true" hidden></span>
-</div></div>
-<div class="actions">
-<button id="auto" disabled>Remove background</button>
-<select id="background-preset" aria-label="Background preset">
-<option value="#477fa8">Shop blue</option>
-<option value="#b7d9f3">Light blue</option>
-<option value="#ffffff">White</option>
-<option value="custom">Custom</option>
-</select>
-<input id="blue" type="color" value="#477fa8" aria-label="Background colour">
-</div>
-<p id="status" role="status">Choose a photo to begin.</p>
-<div class="actions" aria-label="Editing tools">
-<button id="pan" data-mode="pan" aria-pressed="true" disabled>Move crop</button>
-<button data-mode="erase" aria-pressed="false" disabled>Paint background</button>
-<button data-mode="restore" aria-pressed="false" disabled>Restore photo</button>
-<button id="undo" disabled>Undo</button>
-<button id="reset" disabled>Reset background</button>
-</div>
-<label class="control">Brush size<input id="brush" type="range" min="4" max="90" value="34" aria-label="Brush size"></label>
-<label class="control">Edge smoothing<input id="feather" type="range" min="0" max="6" value="2" aria-label="Cutout edge smoothing"></label>
-<label class="control">Zoom<input id="zoom" type="range" min="1" max="4" step=".01" value="1.35" aria-label="Zoom"></label>
-<p class="note">In Move crop mode, drag with one finger or pinch with two fingers to zoom.</p>
-<label class="control">Brightness<input id="brightness" type="range" min="65" max="155" value="100" aria-label="Brightness"></label>
-<label class="control">Contrast<input id="contrast" type="range" min="70" max="135" value="100" aria-label="Contrast"></label>
-<label class="control">Sharpness<input id="sharpness" type="range" min="0" max="100" value="0" aria-label="Sharpness"></label>
-<div class="actions">
-<button id="enhance" class="primary" disabled>Auto enhance</button>
-<button id="light" disabled>Auto lighting</button>
-<button id="reset-enhance" disabled>Reset adjustments</button>
-<label class="check"><input id="guide" type="checkbox"> Framing guide</label>
-</div>
-</section>
-<section aria-labelledby="print-title">
-<h2 id="print-title">Print sheet</h2>
-<div class="fields">
-<label><span id="copies-label">Copies</span> <select id="copies"></select></label>
-<label class="check"><input id="border" type="checkbox" checked> Thin black border</label>
-</div>
-<div class="fields">
-<button id="add" disabled>Add photo to mixed sheet</button>
-<span id="sheet-count" class="note" aria-live="polite">0 / 12 photos</span>
-</div>
-<p id="queue-help" class="note" hidden></p>
-<ul id="queue" class="queue" aria-label="Photos on the mixed sheet"></ul>
-<canvas id="sheet" width="1200" height="1800" aria-label="Four by six inch print preview"></canvas>
-<div class="actions downloads">
-<button id="share" class="primary" disabled>Share PDF to print</button>
-<button id="pdf" disabled>Save PDF</button>
-<button id="jpg" disabled>Save JPG</button>
-</div>
-<p class="note">In your print app, select 4″ × 6″ and Actual size or 100%. Use the PDF for exact photo dimensions.</p>
-</section>
-</div>
-</main>
-<script>
-"use strict";
-const element = id => document.getElementById(id);
-const portrait = element("portrait");
-const sheet = element("sheet");
-const portraitContext = portrait.getContext("2d");
-const sheetContext = sheet.getContext("2d");
-const controls = Object.fromEntries(["auto","blue","status","undo","reset","brush","feather","zoom","brightness","contrast","sharpness","copies","border","share","pdf","jpg","light","enhance","reset-enhance","guide","add"].map(id => [id, element(id)]));
-const modes = [...document.querySelectorAll("[data-mode]")];
-const photo = document.createElement("canvas");
-const mask = document.createElement("canvas");
-const layer = document.createElement("canvas");
+&lt;/style&gt;
+&lt;main&gt;
+&lt;header&gt;&lt;h1&gt;Passport Photo Print&lt;/h1&gt;&lt;p&gt;1.1″ × 1.2″ photos on 4″ × 6″ paper&lt;/p&gt;&lt;/header&gt;
+&lt;div class=&quot;columns&quot;&gt;
+&lt;section aria-labelledby=&quot;edit-title&quot;&gt;
+&lt;h2 id=&quot;edit-title&quot;&gt;Edit photo&lt;/h2&gt;
+&lt;div class=&quot;actions&quot;&gt;
+&lt;label class=&quot;upload primary&quot;&gt;Take photo&lt;input id=&quot;camera&quot; type=&quot;file&quot; accept=&quot;image/*&quot; capture=&quot;environment&quot; aria-label=&quot;Take photo&quot;&gt;&lt;/label&gt;
+&lt;label class=&quot;upload&quot;&gt;Choose photo&lt;input id=&quot;upload&quot; type=&quot;file&quot; accept=&quot;image/*&quot; aria-label=&quot;Choose photo&quot;&gt;&lt;/label&gt;
+&lt;/div&gt;
+&lt;div class=&quot;photo-wrap&quot;&gt;&lt;div class=&quot;photo-stage&quot;&gt;
+&lt;canvas id=&quot;portrait&quot; width=&quot;330&quot; height=&quot;360&quot; aria-label=&quot;Cropped portrait preview&quot;&gt;&lt;/canvas&gt;
+&lt;span id=&quot;guide-overlay&quot; class=&quot;guide&quot; aria-hidden=&quot;true&quot; hidden&gt;&lt;/span&gt;
+&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;actions&quot;&gt;
+&lt;button id=&quot;auto&quot; disabled&gt;Remove background&lt;/button&gt;
+&lt;select id=&quot;background-preset&quot; aria-label=&quot;Background preset&quot;&gt;
+&lt;option value=&quot;#477fa8&quot;&gt;Shop blue&lt;/option&gt;
+&lt;option value=&quot;#b7d9f3&quot;&gt;Light blue&lt;/option&gt;
+&lt;option value=&quot;#ffffff&quot;&gt;White&lt;/option&gt;
+&lt;option value=&quot;custom&quot;&gt;Custom&lt;/option&gt;
+&lt;/select&gt;
+&lt;input id=&quot;blue&quot; type=&quot;color&quot; value=&quot;#477fa8&quot; aria-label=&quot;Background colour&quot;&gt;
+&lt;/div&gt;
+&lt;p id=&quot;status&quot; role=&quot;status&quot;&gt;Choose a photo to begin.&lt;/p&gt;
+&lt;div class=&quot;actions&quot; aria-label=&quot;Editing tools&quot;&gt;
+&lt;button id=&quot;pan&quot; data-mode=&quot;pan&quot; aria-pressed=&quot;true&quot; disabled&gt;Move crop&lt;/button&gt;
+&lt;button data-mode=&quot;erase&quot; aria-pressed=&quot;false&quot; disabled&gt;Paint background&lt;/button&gt;
+&lt;button data-mode=&quot;restore&quot; aria-pressed=&quot;false&quot; disabled&gt;Restore photo&lt;/button&gt;
+&lt;button id=&quot;undo&quot; disabled&gt;Undo&lt;/button&gt;
+&lt;button id=&quot;reset&quot; disabled&gt;Reset background&lt;/button&gt;
+&lt;/div&gt;
+&lt;label class=&quot;control&quot;&gt;Brush size&lt;input id=&quot;brush&quot; type=&quot;range&quot; min=&quot;4&quot; max=&quot;90&quot; value=&quot;34&quot; aria-label=&quot;Brush size&quot;&gt;&lt;/label&gt;
+&lt;label class=&quot;control&quot;&gt;Edge smoothing&lt;input id=&quot;feather&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;6&quot; value=&quot;2&quot; aria-label=&quot;Cutout edge smoothing&quot;&gt;&lt;/label&gt;
+&lt;label class=&quot;control&quot;&gt;Zoom&lt;input id=&quot;zoom&quot; type=&quot;range&quot; min=&quot;1&quot; max=&quot;4&quot; step=&quot;.01&quot; value=&quot;1.35&quot; aria-label=&quot;Zoom&quot;&gt;&lt;/label&gt;
+&lt;p class=&quot;note&quot;&gt;In Move crop mode, drag with one finger or pinch with two fingers to zoom.&lt;/p&gt;
+&lt;label class=&quot;control&quot;&gt;Brightness&lt;input id=&quot;brightness&quot; type=&quot;range&quot; min=&quot;65&quot; max=&quot;155&quot; value=&quot;100&quot; aria-label=&quot;Brightness&quot;&gt;&lt;/label&gt;
+&lt;label class=&quot;control&quot;&gt;Contrast&lt;input id=&quot;contrast&quot; type=&quot;range&quot; min=&quot;70&quot; max=&quot;135&quot; value=&quot;100&quot; aria-label=&quot;Contrast&quot;&gt;&lt;/label&gt;
+&lt;label class=&quot;control&quot;&gt;Sharpness&lt;input id=&quot;sharpness&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;0&quot; aria-label=&quot;Sharpness&quot;&gt;&lt;/label&gt;
+&lt;div class=&quot;actions&quot;&gt;
+&lt;button id=&quot;enhance&quot; class=&quot;primary&quot; disabled&gt;Auto enhance&lt;/button&gt;
+&lt;button id=&quot;light&quot; disabled&gt;Auto lighting&lt;/button&gt;
+&lt;button id=&quot;reset-enhance&quot; disabled&gt;Reset adjustments&lt;/button&gt;
+&lt;label class=&quot;check&quot;&gt;&lt;input id=&quot;guide&quot; type=&quot;checkbox&quot;&gt; Framing guide&lt;/label&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section aria-labelledby=&quot;print-title&quot;&gt;
+&lt;h2 id=&quot;print-title&quot;&gt;Print sheet&lt;/h2&gt;
+&lt;div class=&quot;fields&quot;&gt;
+&lt;label&gt;&lt;span id=&quot;copies-label&quot;&gt;Copies&lt;/span&gt; &lt;select id=&quot;copies&quot;&gt;&lt;/select&gt;&lt;/label&gt;
+&lt;label class=&quot;check&quot;&gt;&lt;input id=&quot;border&quot; type=&quot;checkbox&quot; checked&gt; Thin black border&lt;/label&gt;
+&lt;/div&gt;
+&lt;div class=&quot;fields&quot;&gt;
+&lt;button id=&quot;add&quot; disabled&gt;Add photo to mixed sheet&lt;/button&gt;
+&lt;span id=&quot;sheet-count&quot; class=&quot;note&quot; aria-live=&quot;polite&quot;&gt;0 / 12 photos&lt;/span&gt;
+&lt;/div&gt;
+&lt;p id=&quot;queue-help&quot; class=&quot;note&quot; hidden&gt;&lt;/p&gt;
+&lt;ul id=&quot;queue&quot; class=&quot;queue&quot; aria-label=&quot;Photos on the mixed sheet&quot;&gt;&lt;/ul&gt;
+&lt;canvas id=&quot;sheet&quot; width=&quot;1200&quot; height=&quot;1800&quot; aria-label=&quot;Four by six inch print preview&quot;&gt;&lt;/canvas&gt;
+&lt;div class=&quot;actions downloads&quot;&gt;
+&lt;button id=&quot;share&quot; class=&quot;primary&quot; disabled&gt;Share PDF to print&lt;/button&gt;
+&lt;button id=&quot;pdf&quot; disabled&gt;Save PDF&lt;/button&gt;
+&lt;button id=&quot;jpg&quot; disabled&gt;Save JPG&lt;/button&gt;
+&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;In your print app, select 4″ × 6″ and Actual size or 100%. Use the PDF for exact photo dimensions.&lt;/p&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;/main&gt;
+&lt;script&gt;
+&quot;use strict&quot;;
+const element = id =&gt; document.getElementById(id);
+const portrait = element(&quot;portrait&quot;);
+const sheet = element(&quot;sheet&quot;);
+const portraitContext = portrait.getContext(&quot;2d&quot;);
+const sheetContext = sheet.getContext(&quot;2d&quot;);
+const controls = Object.fromEntries([&quot;auto&quot;,&quot;blue&quot;,&quot;status&quot;,&quot;undo&quot;,&quot;reset&quot;,&quot;brush&quot;,&quot;feather&quot;,&quot;zoom&quot;,&quot;brightness&quot;,&quot;contrast&quot;,&quot;sharpness&quot;,&quot;copies&quot;,&quot;border&quot;,&quot;share&quot;,&quot;pdf&quot;,&quot;jpg&quot;,&quot;light&quot;,&quot;enhance&quot;,&quot;reset-enhance&quot;,&quot;guide&quot;,&quot;add&quot;].map(id =&gt; [id, element(id)]));
+const modes = [...document.querySelectorAll(&quot;[data-mode]&quot;)];
+const photo = document.createElement(&quot;canvas&quot;);
+const mask = document.createElement(&quot;canvas&quot;);
+const layer = document.createElement(&quot;canvas&quot;);
 layer.width = portrait.width;
 layer.height = portrait.height;
-const photoContext = photo.getContext("2d");
-const maskContext = mask.getContext("2d",{willReadFrequently:true});
-const layerContext = layer.getContext("2d",{willReadFrequently:true});
+const photoContext = photo.getContext(&quot;2d&quot;);
+const maskContext = mask.getContext(&quot;2d&quot;,{willReadFrequently:true});
+const layerContext = layer.getContext(&quot;2d&quot;,{willReadFrequently:true});
 const paperWidth = 1200;
 const photoWidth = 330;
 const photoHeight = 360;
-const previewMask = document.createElement("canvas");
+const previewMask = document.createElement(&quot;canvas&quot;);
 previewMask.width = photoWidth;
 previewMask.height = photoHeight;
-const previewMaskContext = previewMask.getContext("2d",{willReadFrequently:true});
+const previewMaskContext = previewMask.getContext(&quot;2d&quot;,{willReadFrequently:true});
 const featherRows = new Float32Array(photoWidth * photoHeight);
 const horizontalGap = 52;
 const verticalGap = 48;
@@ -134,7 +139,7 @@ let hasPhoto = false;
 let maskEdited = false;
 let importing = false;
 let segmenting = false;
-let mode = "pan";
+let mode = &quot;pan&quot;;
 let offsetX = 0;
 let offsetY = 0;
 const photoPointers = new Map();
@@ -143,7 +148,7 @@ let framePending = false;
 let modelPromise;
 let documentPromise;
 
-for (let count = 1; count <= maximumCopies; count++) controls.copies.add(new Option(count, count));
+for (let count = 1; count &lt;= maximumCopies; count++) controls.copies.add(new Option(count, count));
 controls.copies.value = 3;
 
 function announce(message) {
@@ -151,61 +156,61 @@ function announce(message) {
 }
 
 function updateButtons() {
-  [...modes,controls.auto,controls.reset,controls.light,controls.enhance,controls["reset-enhance"]].forEach(button => {
+  [...modes,controls.auto,controls.reset,controls.light,controls.enhance,controls[&quot;reset-enhance&quot;]].forEach(button =&gt; {
     button.disabled = !hasPhoto || segmenting || importing;
   });
-  [controls.share,controls.pdf,controls.jpg].forEach(button => {
-    button.disabled = (!hasPhoto && queue.length === 0) || importing || segmenting;
+  [controls.share,controls.pdf,controls.jpg].forEach(button =&gt; {
+    button.disabled = (!hasPhoto &amp;&amp; queue.length === 0) || importing || segmenting;
   });
   const remaining = maximumCopies - queuedCopies();
-  controls.add.disabled = !hasPhoto || importing || segmenting || Number(controls.copies.value) > remaining;
-  const help = element("queue-help");
+  controls.add.disabled = !hasPhoto || importing || segmenting || Number(controls.copies.value) &gt; remaining;
+  const help = element(&quot;queue-help&quot;);
   if (queue.length) {
-    if (remaining === 0) help.textContent = "This sheet is full. Reduce copies or remove a photo to make room.";
-    else if (Number(controls.copies.value) > remaining) help.textContent = "Select " + remaining + " copies or fewer to add another photo.";
-    else help.textContent = "Choose and edit your next photo, then add it to this sheet.";
+    if (remaining === 0) help.textContent = &quot;This sheet is full. Reduce copies or remove a photo to make room.&quot;;
+    else if (Number(controls.copies.value) &gt; remaining) help.textContent = &quot;Select &quot; + remaining + &quot; copies or fewer to add another photo.&quot;;
+    else help.textContent = &quot;Choose and edit your next photo, then add it to this sheet.&quot;;
   }
   controls.undo.disabled = history.length === 0 || segmenting || importing;
 }
 
 function queuedCopies() {
-  return queue.reduce((total,entry) => total + entry.copies,0);
+  return queue.reduce((total,entry) =&gt; total + entry.copies,0);
 }
 
 function updateSheetCount() {
   const count = queue.length ? queuedCopies() : hasPhoto ? Number(controls.copies.value) : 0;
-  const label = count + " / " + maximumCopies + " photos";
-  const counter = element("sheet-count");
+  const label = count + &quot; / &quot; + maximumCopies + &quot; photos&quot;;
+  const counter = element(&quot;sheet-count&quot;);
   if (counter.textContent !== label) counter.textContent = label;
 }
 
 function updateQueue() {
-  const list = element("queue");
+  const list = element(&quot;queue&quot;);
   list.replaceChildren();
-  element("queue-help").hidden = queue.length === 0;
-  element("copies-label").textContent = queue.length ? "Copies to add" : "Copies";
+  element(&quot;queue-help&quot;).hidden = queue.length === 0;
+  element(&quot;copies-label&quot;).textContent = queue.length ? &quot;Copies to add&quot; : &quot;Copies&quot;;
   for (const entry of queue) {
-    const row = document.createElement("li");
-    const thumbnail = document.createElement("canvas");
+    const row = document.createElement(&quot;li&quot;);
+    const thumbnail = document.createElement(&quot;canvas&quot;);
     thumbnail.width = 32;
     thumbnail.height = 35;
-    thumbnail.getContext("2d").drawImage(entry.image,0,0,thumbnail.width,thumbnail.height);
-    const name = document.createElement("span");
-    name.textContent = "Photo " + entry.number;
-    const count = document.createElement("select");
-    count.setAttribute("aria-label","Copies of " + name.textContent);
+    thumbnail.getContext(&quot;2d&quot;).drawImage(entry.image,0,0,thumbnail.width,thumbnail.height);
+    const name = document.createElement(&quot;span&quot;);
+    name.textContent = &quot;Photo &quot; + entry.number;
+    const count = document.createElement(&quot;select&quot;);
+    count.setAttribute(&quot;aria-label&quot;,&quot;Copies of &quot; + name.textContent);
     const maximum = maximumCopies - queuedCopies() + entry.copies;
-    for (let i = 1; i <= maximum; i++) count.add(new Option(i,i));
+    for (let i = 1; i &lt;= maximum; i++) count.add(new Option(i,i));
     count.value = entry.copies;
-    count.addEventListener("change",() => {
+    count.addEventListener(&quot;change&quot;,() =&gt; {
       entry.copies = Number(count.value);
       updateQueue();
-      list.querySelector('[aria-label="' + count.getAttribute("aria-label") + '"]')?.focus();
+      list.querySelector(&#x27;[aria-label=&quot;&#x27; + count.getAttribute(&quot;aria-label&quot;) + &#x27;&quot;]&#x27;)?.focus();
     });
-    const remove = document.createElement("button");
-    remove.textContent = "Remove";
-    remove.setAttribute("aria-label","Remove " + name.textContent);
-    remove.addEventListener("click",() => {
+    const remove = document.createElement(&quot;button&quot;);
+    remove.textContent = &quot;Remove&quot;;
+    remove.setAttribute(&quot;aria-label&quot;,&quot;Remove &quot; + name.textContent);
+    remove.addEventListener(&quot;click&quot;,() =&gt; {
       queue.splice(queue.indexOf(entry),1);
       if (!queue.length) nextPhotoNumber = 1;
       updateQueue();
@@ -220,34 +225,34 @@ function updateQueue() {
 
 function addToSheet() {
   const copies = Number(controls.copies.value);
-  if (!hasPhoto || queuedCopies() + copies > maximumCopies) return;
+  if (!hasPhoto || queuedCopies() + copies &gt; maximumCopies) return;
   render();
-  const snapshot = document.createElement("canvas");
+  const snapshot = document.createElement(&quot;canvas&quot;);
   snapshot.width = photoWidth;
   snapshot.height = photoHeight;
-  snapshot.getContext("2d").drawImage(portrait,0,0);
+  snapshot.getContext(&quot;2d&quot;).drawImage(portrait,0,0);
   queue.push({image:snapshot,copies,number:nextPhotoNumber++});
   updateQueue();
-  announce("Photo added to the mixed sheet.");
+  announce(&quot;Photo added to the mixed sheet.&quot;);
 }
 
 function selectMode(nextMode) {
   photoPointers.clear();
   pinch = null;
   mode = nextMode;
-  modes.forEach(button => button.setAttribute("aria-pressed", button.dataset.mode === mode));
-  portrait.style.cursor = mode === "pan" ? "grab" : "crosshair";
+  modes.forEach(button =&gt; button.setAttribute(&quot;aria-pressed&quot;, button.dataset.mode === mode));
+  portrait.style.cursor = mode === &quot;pan&quot; ? &quot;grab&quot; : &quot;crosshair&quot;;
 }
 
 function fillMask() {
   maskEdited = false;
-  maskContext.globalCompositeOperation = "source-over";
-  maskContext.fillStyle = "#fff";
+  maskContext.globalCompositeOperation = &quot;source-over&quot;;
+  maskContext.fillStyle = &quot;#fff&quot;;
   maskContext.fillRect(0,0,mask.width,mask.height);
 }
 
 function rememberMask() {
-  if (history.length >= 6) history.shift();
+  if (history.length &gt;= 6) history.shift();
   history.push({pixels:maskContext.getImageData(0,0,mask.width,mask.height),edited:maskEdited});
   updateButtons();
 }
@@ -268,9 +273,9 @@ function luminance(pixels,index) {
 function sharpenPixels(image,amount) {
   const {width,height,data} = image;
   const levels = new Float32Array(width * height);
-  for (let i = 0; i < levels.length; i++) levels[i] = luminance(data,i * 4);
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
+  for (let i = 0; i &lt; levels.length; i++) levels[i] = luminance(data,i * 4);
+  for (let y = 1; y &lt; height - 1; y++) {
+    for (let x = 1; x &lt; width - 1; x++) {
       const pixel = y * width + x;
       const adjacent = (levels[pixel-1] + levels[pixel+1] + levels[pixel-width] + levels[pixel+width]) / 4;
       const detail = levels[pixel] - adjacent;
@@ -289,19 +294,19 @@ function featherAlpha(image,radius,scratch) {
   const span = radius * 2 + 1;
 
   // Average the alpha channel at print resolution, extending the crop edges.
-  for (let y = 0; y < height; y++) {
+  for (let y = 0; y &lt; height; y++) {
     const row = y * width;
     let sum = 0;
-    for (let x = -radius; x <= radius; x++) sum += data[(row+Math.max(0,Math.min(width-1,x)))*4+3];
-    for (let x = 0; x < width; x++) {
+    for (let x = -radius; x &lt;= radius; x++) sum += data[(row+Math.max(0,Math.min(width-1,x)))*4+3];
+    for (let x = 0; x &lt; width; x++) {
       scratch[row+x] = sum / span;
       sum += data[(row+Math.min(width-1,x+radius+1))*4+3] - data[(row+Math.max(0,x-radius))*4+3];
     }
   }
-  for (let x = 0; x < width; x++) {
+  for (let x = 0; x &lt; width; x++) {
     let sum = 0;
-    for (let y = -radius; y <= radius; y++) sum += scratch[Math.max(0,Math.min(height-1,y))*width+x];
-    for (let y = 0; y < height; y++) {
+    for (let y = -radius; y &lt;= radius; y++) sum += scratch[Math.max(0,Math.min(height-1,y))*width+x];
+    for (let y = 0; y &lt; height; y++) {
       // Tuck the faintest fringe inward to reduce bleed from the old background.
       data[(y*width+x)*4+3] = Math.max(0,(sum / span - 12) * 255 / 243);
       sum += scratch[Math.min(height-1,y+radius+1)*width+x] - scratch[Math.max(0,y-radius)*width+x];
@@ -314,19 +319,19 @@ function render() {
   if (hasPhoto) {
     const {x,y,width,height} = framing();
     layerContext.clearRect(0,0,photoWidth,photoHeight);
-    layerContext.filter = "brightness(" + controls.brightness.value + "%) contrast(" + controls.contrast.value + "%)";
+    layerContext.filter = &quot;brightness(&quot; + controls.brightness.value + &quot;%) contrast(&quot; + controls.contrast.value + &quot;%)&quot;;
     layerContext.drawImage(photo,x,y,width,height);
-    layerContext.filter = "none";
+    layerContext.filter = &quot;none&quot;;
     const sharpness = Number(controls.sharpness.value);
-    if (sharpness > 0) {
+    if (sharpness &gt; 0) {
       const image = layerContext.getImageData(0,0,photoWidth,photoHeight);
       sharpenPixels(image,sharpness / 100);
       layerContext.putImageData(image,0,0);
     }
     // Apply the mask after sharpening so the replacement background stays flat.
-    layerContext.globalCompositeOperation = "destination-in";
+    layerContext.globalCompositeOperation = &quot;destination-in&quot;;
     const radius = Number(controls.feather.value);
-    if (maskEdited && radius > 0) {
+    if (maskEdited &amp;&amp; radius &gt; 0) {
       previewMaskContext.clearRect(0,0,photoWidth,photoHeight);
       previewMaskContext.drawImage(mask,x,y,width,height);
       const pixels = previewMaskContext.getImageData(0,0,photoWidth,photoHeight);
@@ -336,15 +341,15 @@ function render() {
     } else {
       layerContext.drawImage(mask,x,y,width,height);
     }
-    layerContext.globalCompositeOperation = "source-over";
+    layerContext.globalCompositeOperation = &quot;source-over&quot;;
     portraitContext.fillStyle = controls.blue.value;
     portraitContext.fillRect(0,0,photoWidth,photoHeight);
     portraitContext.drawImage(layer,0,0);
   }
-  sheetContext.fillStyle = "#fff";
+  sheetContext.fillStyle = &quot;#fff&quot;;
   sheetContext.fillRect(0,0,sheet.width,sheet.height);
   const images = queue.length
-    ? queue.flatMap(entry => Array(entry.copies).fill(entry.image))
+    ? queue.flatMap(entry =&gt; Array(entry.copies).fill(entry.image))
     : Array(Number(controls.copies.value)).fill(hasPhoto ? portrait : null);
   const columns = Math.min(3,images.length);
   const left = Math.round((paperWidth - (columns * photoWidth + (columns - 1) * horizontalGap)) / 2);
@@ -355,11 +360,11 @@ function render() {
       sheetContext.drawImage(image,x,y);
       if (controls.border.checked) {
         sheetContext.lineWidth = 2;
-        sheetContext.strokeStyle = "#121212";
+        sheetContext.strokeStyle = &quot;#121212&quot;;
         sheetContext.strokeRect(x+1,y+1,photoWidth-2,photoHeight-2);
       }
     } else {
-      sheetContext.fillStyle = "#eaf0f5";
+      sheetContext.fillStyle = &quot;#eaf0f5&quot;;
       sheetContext.fillRect(x,y,photoWidth,photoHeight);
     }
   }
@@ -396,11 +401,11 @@ async function importPhoto(file) {
     controls.feather.value = 2;
     resetTone();
     hasPhoto = true;
-    selectMode("pan");
+    selectMode(&quot;pan&quot;);
     invalidate();
-    announce("Drag to frame the face. Tap Remove background to apply your selected colour.");
+    announce(&quot;Drag to frame the face. Tap Remove background to apply your selected colour.&quot;);
   } catch {
-    announce("This image could not be opened. Try a JPG or PNG.");
+    announce(&quot;This image could not be opened. Try a JPG or PNG.&quot;);
   } finally {
     importing = false;
     URL.revokeObjectURL(url);
@@ -410,36 +415,36 @@ async function importPhoto(file) {
 
 function loadModel() {
   if (modelPromise) return modelPromise;
-  const base = "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/";
-  modelPromise = new Promise((resolve,reject) => {
-    const script = document.createElement("script");
-    script.crossOrigin = "anonymous";
-    const timeout = setTimeout(() => {
+  const base = &quot;https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/&quot;;
+  modelPromise = new Promise((resolve,reject) =&gt; {
+    const script = document.createElement(&quot;script&quot;);
+    script.crossOrigin = &quot;anonymous&quot;;
+    const timeout = setTimeout(() =&gt; {
       script.remove();
-      reject(new Error("Model download timed out"));
+      reject(new Error(&quot;Model download timed out&quot;));
     },12000);
-    script.onload = () => {
+    script.onload = () =&gt; {
       clearTimeout(timeout);
       if (!window.SelfieSegmentation) {
-        reject(new Error("Model did not load"));
+        reject(new Error(&quot;Model did not load&quot;));
         return;
       }
       try {
-        const model = new window.SelfieSegmentation({locateFile: file => base + file});
+        const model = new window.SelfieSegmentation({locateFile: file =&gt; base + file});
         model.setOptions({modelSelection:0,selfieMode:false});
         resolve(model);
       } catch (error) {
         reject(error);
       }
     };
-    script.onerror = () => {
+    script.onerror = () =&gt; {
       clearTimeout(timeout);
       script.remove();
-      reject(new Error("Model could not be downloaded"));
+      reject(new Error(&quot;Model could not be downloaded&quot;));
     };
-    script.src = base + "selfie_segmentation.js";
+    script.src = base + &quot;selfie_segmentation.js&quot;;
     document.head.append(script);
-  }).catch(error => {
+  }).catch(error =&gt; {
     modelPromise = undefined;
     throw error;
   });
@@ -447,16 +452,16 @@ function loadModel() {
 }
 
 function segment(model) {
-  return new Promise((resolve,reject) => {
-    const timeout = setTimeout(() => {
+  return new Promise((resolve,reject) =&gt; {
+    const timeout = setTimeout(() =&gt; {
       modelPromise = undefined;
-      reject(new Error("Segmentation timed out"));
+      reject(new Error(&quot;Segmentation timed out&quot;));
     },20000);
-    model.onResults(result => {
+    model.onResults(result =&gt; {
       clearTimeout(timeout);
       resolve(result.segmentationMask);
     });
-    Promise.resolve().then(() => model.send({image:photo})).catch(error => {
+    Promise.resolve().then(() =&gt; model.send({image:photo})).catch(error =&gt; {
       clearTimeout(timeout);
       modelPromise = undefined;
       reject(error);
@@ -467,29 +472,29 @@ function segment(model) {
 async function autoBackground() {
   segmenting = true;
   updateButtons();
-  announce("Preparing automatic background removal…");
+  announce(&quot;Preparing automatic background removal…&quot;);
   try {
     const model = await loadModel();
     const result = await segment(model);
-    const map = document.createElement("canvas");
+    const map = document.createElement(&quot;canvas&quot;);
     map.width = mask.width;
     map.height = mask.height;
-    const mapContext = map.getContext("2d");
+    const mapContext = map.getContext(&quot;2d&quot;);
     mapContext.drawImage(result,0,0,map.width,map.height);
     const pixels = mapContext.getImageData(0,0,map.width,map.height);
     let lowestAlpha = 255;
-    for (let i = 3; i < pixels.data.length; i += 4) lowestAlpha = Math.min(lowestAlpha,pixels.data[i]);
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const probability = lowestAlpha < 250 ? pixels.data[i+3] : pixels.data[i];
+    for (let i = 3; i &lt; pixels.data.length; i += 4) lowestAlpha = Math.min(lowestAlpha,pixels.data[i]);
+    for (let i = 0; i &lt; pixels.data.length; i += 4) {
+      const probability = lowestAlpha &lt; 250 ? pixels.data[i+3] : pixels.data[i];
       pixels.data[i+3] = Math.max(0,Math.min(255,(probability - 94) * 255 / 96));
     }
     rememberMask();
     maskContext.putImageData(pixels,0,0);
     maskEdited = true;
     invalidate();
-    announce("New background applied. Adjust Edge smoothing or use the brush to tidy the cutout.");
+    announce(&quot;New background applied. Adjust Edge smoothing or use the brush to tidy the cutout.&quot;);
   } catch {
-    announce("Automatic removal could not load. Check your connection or use Paint background and Restore photo.");
+    announce(&quot;Automatic removal could not load. Check your connection or use Paint background and Restore photo.&quot;);
   } finally {
     segmenting = false;
     updateButtons();
@@ -503,18 +508,18 @@ function resetTone() {
 
 function measureTone() {
   const frame = framing();
-  const sample = document.createElement("canvas");
+  const sample = document.createElement(&quot;canvas&quot;);
   sample.width = sample.height = 32;
-  const context = sample.getContext("2d",{willReadFrequently:true});
+  const context = sample.getContext(&quot;2d&quot;,{willReadFrequently:true});
   const left = (photoWidth * .36 - frame.x) / frame.scale;
   const top = (photoHeight * .32 - frame.y) / frame.scale;
   context.drawImage(photo,left,top,photoWidth * .28 / frame.scale,photoHeight * .28 / frame.scale,0,0,32,32);
   const pixels = context.getImageData(0,0,32,32).data;
   const levels = [];
-  for (let i = 0; i < pixels.length; i += 4) {
+  for (let i = 0; i &lt; pixels.length; i += 4) {
     levels.push(luminance(pixels,i));
   }
-  levels.sort((a,b) => a-b);
+  levels.sort((a,b) =&gt; a-b);
   const typical = levels[Math.floor(levels.length * .68)];
   const highlight = levels[Math.floor(levels.length * .97)];
   const gain = Math.max(1,Math.min(1.35,137 / Math.max(1,typical),244 / Math.max(1,highlight)));
@@ -526,16 +531,16 @@ function autoLighting() {
   const {gain} = measureTone();
   controls.brightness.value = Math.round(100 * gain);
   invalidate();
-  announce(gain > 1.01 ? "Lighting adjusted. Fine-tune with Brightness if needed." : "Lighting looks balanced for the current crop.");
+  announce(gain &gt; 1.01 ? &quot;Lighting adjusted. Fine-tune with Brightness if needed.&quot; : &quot;Lighting looks balanced for the current crop.&quot;);
 }
 
 function autoEnhance() {
   const {gain,spread,highlight} = measureTone();
   controls.brightness.value = Math.round(100 * gain);
-  controls.contrast.value = spread < 55 && highlight * gain < 225 ? 106 : 100;
+  controls.contrast.value = spread &lt; 55 &amp;&amp; highlight * gain &lt; 225 ? 106 : 100;
   controls.sharpness.value = 30;
   invalidate();
-  announce("Auto enhance applied. Fine-tune Brightness, Contrast, or Sharpness below the crop.");
+  announce(&quot;Auto enhance applied. Fine-tune Brightness, Contrast, or Sharpness below the crop.&quot;);
 }
 
 function pointerPoint(event) {
@@ -579,10 +584,10 @@ function paint(from,to) {
   const {x,y,scale} = framing();
   const radius = Number(controls.brush.value) / (2 * scale);
   maskContext.save();
-  maskContext.globalCompositeOperation = mode === "erase" ? "destination-out" : "source-over";
-  maskContext.strokeStyle = maskContext.fillStyle = "#fff";
+  maskContext.globalCompositeOperation = mode === &quot;erase&quot; ? &quot;destination-out&quot; : &quot;source-over&quot;;
+  maskContext.strokeStyle = maskContext.fillStyle = &quot;#fff&quot;;
   maskContext.lineWidth = radius * 2;
-  maskContext.lineCap = "round";
+  maskContext.lineCap = &quot;round&quot;;
   const startX = (from.x-x)/scale;
   const startY = (from.y-y)/scale;
   const endX = (to.x-x)/scale;
@@ -599,23 +604,23 @@ function paint(from,to) {
   maskContext.restore();
 }
 
-portrait.addEventListener("pointerdown",event => {
+portrait.addEventListener(&quot;pointerdown&quot;,event =&gt; {
   if (!hasPhoto || importing || segmenting || event.button !== 0) return;
   if (photoPointers.size) {
     const [first] = photoPointers.values();
-    if (photoPointers.size !== 1 || mode !== "pan" || first.type !== "touch" || event.pointerType !== "touch") return;
+    if (photoPointers.size !== 1 || mode !== &quot;pan&quot; || first.type !== &quot;touch&quot; || event.pointerType !== &quot;touch&quot;) return;
   }
   const point = pointerPoint(event);
   photoPointers.set(event.pointerId,{point,type:event.pointerType});
   portrait.setPointerCapture(event.pointerId);
   if (photoPointers.size === 2) startPinch();
-  else if (mode !== "pan") {
+  else if (mode !== &quot;pan&quot;) {
     rememberMask();
     paint(point,point);
     invalidate();
   }
 });
-portrait.addEventListener("pointermove",event => {
+portrait.addEventListener(&quot;pointermove&quot;,event =&gt; {
   const pointer = photoPointers.get(event.pointerId);
   if (!pointer || importing || segmenting) return;
   const point = pointerPoint(event);
@@ -623,7 +628,7 @@ portrait.addEventListener("pointermove",event => {
   pointer.point = point;
   if (pinch) {
     movePinch();
-  } else if (mode === "pan") {
+  } else if (mode === &quot;pan&quot;) {
     const frame = framing();
     offsetX = frame.x - (photoWidth-frame.width)/2 + point.x-previous.x;
     offsetY = frame.y - (photoHeight-frame.height)/2 + point.y-previous.y;
@@ -632,26 +637,26 @@ portrait.addEventListener("pointermove",event => {
   }
   invalidate();
 });
-for (const name of ["pointerup","pointercancel","lostpointercapture"]) {
-  portrait.addEventListener(name,event => {
+for (const name of [&quot;pointerup&quot;,&quot;pointercancel&quot;,&quot;lostpointercapture&quot;]) {
+  portrait.addEventListener(name,event =&gt; {
     if (photoPointers.delete(event.pointerId)) pinch = null;
   });
 }
 
 function jpegBlob() {
   render();
-  return new Promise((resolve,reject) => {
-    sheet.toBlob(blob => blob ? resolve(blob) : reject(new Error("JPG export failed")),"image/jpeg",.96);
+  return new Promise((resolve,reject) =&gt; {
+    sheet.toBlob(blob =&gt; blob ? resolve(blob) : reject(new Error(&quot;JPG export failed&quot;)),&quot;image/jpeg&quot;,.96);
   });
 }
 
 async function printJpeg() {
   const bytes = new Uint8Array(await (await jpegBlob()).arrayBuffer());
   // Store 300 DPI in the JFIF density record when the browser emits it.
-  if (bytes[2] === 255 && bytes[3] === 224 && String.fromCharCode(...bytes.subarray(6,11)) === "JFIF\0") {
+  if (bytes[2] === 255 &amp;&amp; bytes[3] === 224 &amp;&amp; String.fromCharCode(...bytes.subarray(6,11)) === &quot;JFIF\0&quot;) {
     bytes.set([1,1,44,1,44],13);
   }
-  return new Blob([bytes],{type:"image/jpeg"});
+  return new Blob([bytes],{type:&quot;image/jpeg&quot;});
 }
 
 function buildPdf(jpeg) {
@@ -659,34 +664,34 @@ function buildPdf(jpeg) {
   const parts = [];
   const offsets = [0];
   let length = 0;
-  const add = value => {
-    const bytes = typeof value === "string" ? encoder.encode(value) : value;
+  const add = value =&gt; {
+    const bytes = typeof value === &quot;string&quot; ? encoder.encode(value) : value;
     parts.push(bytes);
     length += bytes.length;
   };
-  const object = (number,...sections) => {
+  const object = (number,...sections) =&gt; {
     offsets[number] = length;
-    add(number + " 0 obj\n");
+    add(number + &quot; 0 obj\n&quot;);
     sections.forEach(add);
-    add("\nendobj\n");
+    add(&quot;\nendobj\n&quot;);
   };
-  const drawImage = "q 288 0 0 432 0 0 cm /PhotoSheet Do Q\n";
-  add("%PDF-1.4\n");
-  object(1,"<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>");
-  object(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  object(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 288 432] /Resources << /XObject << /PhotoSheet 4 0 R >> >> /Contents 5 0 R >>");
-  object(4,"<< /Type /XObject /Subtype /Image /Width 1200 /Height 1800 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpeg.length + " >>\nstream\n",jpeg,"\nendstream");
-  object(5,"<< /Length " + drawImage.length + " >>\nstream\n" + drawImage + "endstream");
+  const drawImage = &quot;q 288 0 0 432 0 0 cm /PhotoSheet Do Q\n&quot;;
+  add(&quot;%PDF-1.4\n&quot;);
+  object(1,&quot;&lt;&lt; /Type /Catalog /Pages 2 0 R /ViewerPreferences &lt;&lt; /PrintScaling /None &gt;&gt; &gt;&gt;&quot;);
+  object(2,&quot;&lt;&lt; /Type /Pages /Kids [3 0 R] /Count 1 &gt;&gt;&quot;);
+  object(3,&quot;&lt;&lt; /Type /Page /Parent 2 0 R /MediaBox [0 0 288 432] /Resources &lt;&lt; /XObject &lt;&lt; /PhotoSheet 4 0 R &gt;&gt; &gt;&gt; /Contents 5 0 R &gt;&gt;&quot;);
+  object(4,&quot;&lt;&lt; /Type /XObject /Subtype /Image /Width 1200 /Height 1800 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length &quot; + jpeg.length + &quot; &gt;&gt;\nstream\n&quot;,jpeg,&quot;\nendstream&quot;);
+  object(5,&quot;&lt;&lt; /Length &quot; + drawImage.length + &quot; &gt;&gt;\nstream\n&quot; + drawImage + &quot;endstream&quot;);
   const xref = length;
-  add("xref\n0 6\n0000000000 65535 f \n");
-  offsets.slice(1).forEach(offset => add(String(offset).padStart(10,"0") + " 00000 n \n"));
-  add("trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n" + xref + "\n%%EOF\n");
-  return new Blob(parts,{type:"application/pdf"});
+  add(&quot;xref\n0 6\n0000000000 65535 f \n&quot;);
+  offsets.slice(1).forEach(offset =&gt; add(String(offset).padStart(10,&quot;0&quot;) + &quot; 00000 n \n&quot;));
+  add(&quot;trailer\n&lt;&lt; /Root 1 0 R /Size 6 &gt;&gt;\nstartxref\n&quot; + xref + &quot;\n%%EOF\n&quot;);
+  return new Blob(parts,{type:&quot;application/pdf&quot;});
 }
 
 function getPdf() {
   if (!documentPromise) {
-    documentPromise = jpegBlob().then(blob => blob.arrayBuffer()).then(bytes => buildPdf(new Uint8Array(bytes))).catch(error => {
+    documentPromise = jpegBlob().then(blob =&gt; blob.arrayBuffer()).then(bytes =&gt; buildPdf(new Uint8Array(bytes))).catch(error =&gt; {
       documentPromise = undefined;
       throw error;
     });
@@ -696,76 +701,76 @@ function getPdf() {
 
 function save(file) {
   const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
+  const link = document.createElement(&quot;a&quot;);
   link.href = url;
   link.download = file.name;
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url),30000);
+  setTimeout(() =&gt; URL.revokeObjectURL(url),30000);
 }
 
 function exportFileName(extension,exportedAt) {
-  const pad = value => String(value).padStart(2,"0");
-  const date = [exportedAt.getFullYear(),pad(exportedAt.getMonth()+1),pad(exportedAt.getDate())].join("-");
-  const time = [exportedAt.getHours(),exportedAt.getMinutes(),exportedAt.getSeconds()].map(pad).join("-");
+  const pad = value =&gt; String(value).padStart(2,&quot;0&quot;);
+  const date = [exportedAt.getFullYear(),pad(exportedAt.getMonth()+1),pad(exportedAt.getDate())].join(&quot;-&quot;);
+  const time = [exportedAt.getHours(),exportedAt.getMinutes(),exportedAt.getSeconds()].map(pad).join(&quot;-&quot;);
   return `passport-photos-4x6-${date}_${time}.${extension}`;
 }
 
 async function exportSheet(kind) {
   const exportedAt = new Date();
   try {
-    const isJpeg = kind === "jpg";
+    const isJpeg = kind === &quot;jpg&quot;;
     const blob = isJpeg ? await printJpeg() : await getPdf();
-    const file = new File([blob],exportFileName(isJpeg ? "jpg" : "pdf",exportedAt),{
+    const file = new File([blob],exportFileName(isJpeg ? &quot;jpg&quot; : &quot;pdf&quot;,exportedAt),{
       type:blob.type,
       lastModified:exportedAt.getTime()
     });
-    if (kind === "share" && navigator.canShare?.({files:[file]})) {
+    if (kind === &quot;share&quot; &amp;&amp; navigator.canShare?.({files:[file]})) {
       try {
         await navigator.share({files:[file]});
         return;
       } catch (error) {
-        if (error.name === "AbortError") return;
+        if (error.name === &quot;AbortError&quot;) return;
       }
     }
     save(file);
-    if (kind === "share") announce(`PDF saved. Open NokoPrint and select ${file.name}.`);
+    if (kind === &quot;share&quot;) announce(`PDF saved. Open NokoPrint and select ${file.name}.`);
   } catch {
-    announce("The sheet could not be exported. Try again.");
+    announce(&quot;The sheet could not be exported. Try again.&quot;);
   }
 }
 
-for (const id of ["camera","upload"]) {
-  element(id).addEventListener("change",event => {
+for (const id of [&quot;camera&quot;,&quot;upload&quot;]) {
+  element(id).addEventListener(&quot;change&quot;,event =&gt; {
     importPhoto(event.target.files[0]);
-    event.target.value = "";
+    event.target.value = &quot;&quot;;
   });
 }
-for (const id of ["blue","zoom","brightness","contrast","sharpness","feather","copies","border"]) controls[id].addEventListener("input",invalidate);
-controls.copies.addEventListener("input",updateButtons);
-const preset = element("background-preset");
-preset.addEventListener("change",() => {
-  if (preset.value === "custom") {
+for (const id of [&quot;blue&quot;,&quot;zoom&quot;,&quot;brightness&quot;,&quot;contrast&quot;,&quot;sharpness&quot;,&quot;feather&quot;,&quot;copies&quot;,&quot;border&quot;]) controls[id].addEventListener(&quot;input&quot;,invalidate);
+controls.copies.addEventListener(&quot;input&quot;,updateButtons);
+const preset = element(&quot;background-preset&quot;);
+preset.addEventListener(&quot;change&quot;,() =&gt; {
+  if (preset.value === &quot;custom&quot;) {
     controls.blue.focus();
     return;
   }
   controls.blue.value = preset.value;
   invalidate();
 });
-controls.blue.addEventListener("input",() => { preset.value = "custom"; });
-controls.guide.addEventListener("change",() => { element("guide-overlay").hidden = !controls.guide.checked; });
-controls.light.addEventListener("click",autoLighting);
-controls.enhance.addEventListener("click",autoEnhance);
-controls["reset-enhance"].addEventListener("click",() => {
+controls.blue.addEventListener(&quot;input&quot;,() =&gt; { preset.value = &quot;custom&quot;; });
+controls.guide.addEventListener(&quot;change&quot;,() =&gt; { element(&quot;guide-overlay&quot;).hidden = !controls.guide.checked; });
+controls.light.addEventListener(&quot;click&quot;,autoLighting);
+controls.enhance.addEventListener(&quot;click&quot;,autoEnhance);
+controls[&quot;reset-enhance&quot;].addEventListener(&quot;click&quot;,() =&gt; {
   resetTone();
   invalidate();
-  announce("Brightness, Contrast, and Sharpness reset.");
+  announce(&quot;Brightness, Contrast, and Sharpness reset.&quot;);
 });
-controls.add.addEventListener("click",addToSheet);
-modes.forEach(button => button.addEventListener("click",() => selectMode(button.dataset.mode)));
-controls.auto.addEventListener("click",autoBackground);
-controls.undo.addEventListener("click",() => {
+controls.add.addEventListener(&quot;click&quot;,addToSheet);
+modes.forEach(button =&gt; button.addEventListener(&quot;click&quot;,() =&gt; selectMode(button.dataset.mode)));
+controls.auto.addEventListener(&quot;click&quot;,autoBackground);
+controls.undo.addEventListener(&quot;click&quot;,() =&gt; {
   if (!history.length) return;
   const {pixels,edited} = history.pop();
   maskContext.putImageData(pixels,0,0);
@@ -773,13 +778,275 @@ controls.undo.addEventListener("click",() => {
   updateButtons();
   invalidate();
 });
-controls.reset.addEventListener("click",() => {
+controls.reset.addEventListener(&quot;click&quot;,() =&gt; {
   rememberMask();
   fillMask();
   invalidate();
-  announce("Original background restored.");
+  announce(&quot;Original background restored.&quot;);
 });
-for (const kind of ["share","pdf","jpg"]) controls[kind].addEventListener("click",() => exportSheet(kind));
+for (const kind of [&quot;share&quot;,&quot;pdf&quot;,&quot;jpg&quot;]) controls[kind].addEventListener(&quot;click&quot;,() =&gt; exportSheet(kind));
+window.addFromStudio=(source,count,border)=&gt;{
+ if(count+queuedCopies()&gt;maximumCopies||segmenting||importing)return false
+ const image=document.createElement(&#x27;canvas&#x27;);image.width=photoWidth;image.height=photoHeight
+ image.getContext(&#x27;2d&#x27;).drawImage(source,0,0,photoWidth,photoHeight)
+ controls.border.checked=border
+ queue.push({image,copies:count,number:nextPhotoNumber++})
+ updateQueue();render();announce(&#x27;Studio photo added. Check the sheet before saving.&#x27;);sheet.scrollIntoView({block:&#x27;center&#x27;})
+ return true
+}
 render();
-</script>
-</html>
+&lt;/script&gt;
+&lt;/html&gt;
+
+"></iframe><header><strong>FAST <b>XEROX</b></strong> PHOTO STUDIO</header><aside id="notice">লাইভ প্রিভিউ • অটো ব্যাকগ্রাউন্ডের মডেল লোড করতে ইন্টারনেট লাগে।</aside>
+<main><div>
+
+<section><h3>০১ &nbsp; ছবি বাছুন</h3><label class="btn primary">ফটো খুলুন<input id="upload" hidden type="file" accept="image/*"></label>
+<button id="reset">রিসেট</button><button id="before">আগে দেখুন</button>
+<div><button id="undo" disabled>↶ Undo</button> <button id="redo" disabled>↷ Redo</button> <small id="steps"></small></div><canvas id="portrait" width="330" height="360"></canvas>
+<small>ছবি সরাতে টানুন। দুই আঙুলে জুম করুন।</small>
+<div id="live"><div class="livebar"><strong>লাইভ প্রিভিউ</strong><span><select id="copies"><option>3</option><option selected>6</option><option>9</option><option>12</option></select> কপি
+</span></div><div id="hint">ফটো খুললেই এখানে ৬ কপি দেখাবে</div><canvas id="sheet" hidden></canvas><div class="livebar"><small id="infoCopies">৪ × ৬ ইঞ্চি</small><button class="pv" id="preview">বড় করে দেখুন</button></div></div><div><button id="leftTurn">↶ ০.৫°</button><button id="straight">০°</button><button id="rightTurn">↷ ০.৫°</button><label><input type="checkbox" id="grid">গাইড</label></div><div id="sliders"></div><div style="background:#edf7f6;padding:9px;border-radius:12px"><strong>ফেস স্মুথ</strong> <button id="natural">হালকা ২৫</button> <button id="medium">মাঝারি ৫০</button> <button id="offSmooth">বন্ধ</button><br><small>মুখ মাঝখানে রাখুন। ত্বকের রঙের কাছাকাছি অংশে কাজ করে।</small></div><button id="auto">অটো এনহ্যান্স</button><button id="save">সেটিংস সেভ</button><button id="load">প্রিসেট</button></section>
+</div><div>
+<section><h3>০২ &nbsp; ব্যাকগ্রাউন্ড</h3>
+<button id="cut" class="primary">AI দিয়ে সরান</button><label id="enable"><input type="checkbox" id="automatic" checked>অটো</label>
+<button id="orig">আসল</button><br>
+<input type="color" id="color" value="#477fa8"><button id="blue">নীল</button><button id="white">সাদা</button><button id="set">ডিফল্ট করুন</button>
+<div><small>রং বদলাতে স্বচ্ছ PNG, AI কাটআউট বা ব্রাশ ব্যবহার করুন।</small></div>
+<select id="mode"><option value="move">ছবি সরান</option><option value="erase">মুছুন</option><option value="restore">ফেরান</option></select> ব্রাশ <input id="brush" style="width:27%" type="range" min="2" max="65" value="16"><div id="status" role="status"></div></section>
+<section><h3>০৩ &nbsp; প্রিন্ট • ৪ × ৬ ইঞ্চি</h3>
+<select id="ppi"><option>300</option><option>600</option></select> PPI<br>
+<label>কালো বর্ডার <input id="border" type="range" min="0" max="6" value="2"><output id="bv"></output></label>
+<small id="quality"></small><br>
+<button class="pv" id="preview2">প্রিভিউ</button><button class="primary" id="printBtn">প্রিন্ট / PDF</button><button id="download">PNG নামান</button><button id="mix">মিক্সড শিটে যোগ করুন</button><small> Classic-এ ৩০০ PPI • সর্বোচ্চ ১২ কপি • PDF / JPG</small>
+<button id="transfer" hidden></button><p><small>প্রতি ছবি ১.১ × ১.২ ইঞ্চি। প্রিন্টে 4×6, Actual size / 100%, Margins None রাখুন।</small></p></section></div></main><dialog id="viewer" aria-label="প্রিন্ট প্রিভিউ"><div id="bar"><strong id="caption"></strong><button id="back">ফিরে যান ✕</button></div><div id="window"><canvas id="large"></canvas></div><div id="foot"><div><button id="less">−</button><button id="fit">পুরো পাতা</button><button id="more">+</button></div><button class="primary" id="pvPrint">প্রিন্ট / PDF</button></div></dialog><canvas id="printout"></canvas>
+<script>
+const $=id=>document.getElementById(id),canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),ctx=c=>c.getContext('2d',{willReadFrequently:true}),p=$('portrait'),s=$('sheet'),msg=t=>$('status').textContent=t
+let img,layer,x=0,y=0,old=false,seq=0,frame,online=true
+function get(k,d){try{return localStorage.getItem(k)||d}catch{return d}}
+function put(k,v){try{localStorage.setItem(k,v);msg('সেভ হয়েছে')}catch{msg('এই ব্রাউজারে সেভ করা যাচ্ছে না')}}
+$('color').value=get('fxBlue','#477fa8')
+const defs={zoom:['জুম',100,400,100],angle:['সোজা করুন',-30,30,0],smooth:['ফেস স্মুথ',0,100,0],light:['ব্রাইটনেস',-60,60,0],sharp:['শার্পনেস',-100,100,0],contrast:['কনট্রাস্ট',-60,60,0],sat:['রং',-100,100,0],high:['হাইলাইট',-60,60,0],shadow:['শ্যাডো',-60,60,0],noise:['নয়েজ কমান',0,100,0]}
+for(let [id,[name,min,max,v]] of Object.entries(defs))$('sliders').insertAdjacentHTML('beforeend','<label class="slider"><span>'+name+'</span><input type="range" id="'+id+'" step="'+(id==='angle'?0.1:1)+'" min="'+min+'" max="'+max+'" value="'+v+'"><output id="'+id+'V"></output></label>')
+const val=id=>+$(id).value, theta=()=>val('angle')*Math.PI/180,rot=(u,v)=>[u*Math.cos(theta())+v*Math.sin(theta()),v*Math.cos(theta())-u*Math.sin(theta())],span=(u,v)=>u*Math.abs(Math.cos(theta()))+v*Math.abs(Math.sin(theta())),scale=()=>Math.max(span(330,360)/img.width,span(360,330)/img.height)*val('zoom')/100
+function turn(v){$('angle').value=v;old=false;$('before').textContent='আগে দেখুন';record();draw()}
+$('leftTurn').onclick=()=>turn(val('angle')-.5)
+$('rightTurn').onclick=()=>turn(val('angle')+.5)
+$('straight').onclick=()=>turn(0)
+function guides(){if(!$('grid').checked&&document.activeElement!==$('angle'))return
+ let a=ctx(p);a.save();a.beginPath();for(let i=1;i<8;i++){a.moveTo(0,i*45);a.lineTo(330,i*45)}a.moveTo(165,0);a.lineTo(165,360);a.strokeStyle='#0008';a.lineWidth=2;a.stroke();a.strokeStyle='#fff';a.lineWidth=1;a.setLineDash([5,3]);a.stroke();a.restore()}
+$('angle').onblur=draw;$('angle').onfocus=draw
+function reset(){seq++;msg('');x=y=0;old=false;$('before').textContent='আগে দেখুন';$('mode').value='move';for(let k in defs)$(k).value=defs[k][3];layer=null;draw()}
+$('natural').onclick=()=>smoothSet(25)
+$('medium').onclick=()=>smoothSet(50)
+$('offSmooth').onclick=()=>smoothSet(0)
+function smoothSet(v){$('smooth').value=v;old=false;$('before').textContent='আগে দেখুন';draw()}
+$('smooth').addEventListener('input',()=>{old=false;$('before').textContent='আগে দেখুন'})
+function skinSmooth(d,w,h,f,strength){
+ // Local luminance variance gates detail smoothing. Keep the original colour differences.
+ const stride=w+1, A=new Float64Array(stride*(h+1)),B=new Float64Array(A.length),Y=new Float32Array(w*h)
+ for(let y=0;y<h;y++){
+  let sum=0,sq=0
+  for(let x=0;x<w;x++){
+   let i=y*w+x,k=i*4,p=(y+1)*stride+x+1,L=.299*d[k]+.587*d[k+1]+.114*d[k+2]
+   Y[i]=L;sum+=L;sq+=L*L;A[p]=A[p-stride]+sum;B[p]=B[p-stride]+sq
+  }
+ }
+ const r=4*f,clamp=t=>Math.min(1,Math.max(0,t))
+ for(let y=r;y<h-r;y++)for(let x=r;x<w-r;x++){
+  let i=y*w+x,k=i*4,L=Y[i],cb=128+.564*(d[k+2]-L),cr=128+.713*(d[k]-L)
+  let face=clamp((1-((x/w-.5)/.42)**2-((y/h-.422)/.482)**2)*3)
+  let skin=face*clamp((cr-127)/11)*clamp((181-cr)/18)*clamp((cb-70)/17)*clamp((137-cb)/13)*clamp((L-22)/32)*clamp((252-L)/20)
+  if(skin<=0)continue
+  let a=(y-r)*stride+x-r,b=a+2*r+1,c=a+(2*r+1)*stride,e=c+2*r+1,N=(2*r+1)**2
+  let mu=(A[e]-A[b]-A[c]+A[a])/N,variance=Math.max(0,(B[e]-B[b]-B[c]+B[a])/N-mu*mu)
+  let delta=(mu-L)*skin*strength*320/(320+variance)/(1+((L-mu)/30)**2)
+  for(let j=k;j<k+3;j++)d[j]+=delta
+ }
+}
+function render(w){
+let f=w/330,c=canvas(w,360*f),a=ctx(c);a.fillStyle=$('color').value;a.fillRect(0,0,w,c.height)
+if(!img){a.fillStyle='white';a.font='20px sans-serif';a.textAlign='center';a.fillText('১.১ × ১.২ ইঞ্চি',165,184);return c}
+let z=scale(),dx=Math.max(0,(img.width*z-span(330,360))/2),dy=Math.max(0,(img.height*z-span(360,330))/2)
+x=Math.max(-dx,Math.min(dx,x));y=Math.max(-dy,Math.min(dy,y));a.imageSmoothingQuality='high'
+a.save();a.translate(165*f,180*f);a.rotate(theta());a.drawImage(old?img:layer||img,(x-img.width*z/2)*f,(y-img.height*z/2)*f,img.width*z*f,img.height*z*f);a.restore()
+if(old)return c
+let data=a.getImageData(0,0,w,c.height),d=data.data,raw=d.slice(),sh=val('sharp')/100,n=val('noise')/100
+if(val('smooth')){skinSmooth(raw,w,c.height,f,val('smooth')/100);d.set(raw);a.putImageData(data,0,0)}
+let blur=canvas(w,c.height),b=ctx(blur);b.filter='blur('+f+'px)';b.drawImage(c,0,0);let soft=b.getImageData(0,0,w,c.height).data
+for(let i=0;i<d.length;i+=4){let l=(raw[i]*.299+raw[i+1]*.587+raw[i+2]*.114),u=l/255,add=val('light')+val('high')*u*u+val('shadow')*(1-u)**2
+for(let j=i;j<i+3;j++){let v=raw[j]+(raw[j]-l)*val('sat')/100+(raw[j]-soft[j])*(sh-n*.8);d[j]=(v-128)*(1+val('contrast')/100)+128+add}}
+a.putImageData(data,0,0);return c}
+function draw(){cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
+function paint(){
+for(let k in defs)$(k+'V').value=val(k)+(k==='angle'?'°':'');$('bv').value=val('border')+' px'
+let c=render(330);ctx(p).drawImage(c,0,0);guides();if(old&&img){old=false;c=render(330);old=true}if(!img){s.hidden=true;s.style.display='none';return}
+s.hidden=false;$('hint').hidden=true;$('infoCopies').textContent='৪ × ৬ ইঞ্চি • '+val('copies').toLocaleString('bn-IN')+' কপি';s.style.display='block';let dpi=val('ppi'),f=dpi/300,g=52*f,w=330*f,h=360*f,r=val('copies')/3
+s.width=dpi*4;s.height=dpi*6;let a=ctx(s);a.fillStyle='white';a.fillRect(0,0,s.width,s.height)
+let photo=f===1?c:render(w),t=val('border')*f
+for(let i=0;i<r;i++)for(let j=0;j<3;j++){let X=Math.round((s.width-3*w-2*g)/2)+j*(w+g),Y=48*f+i*(h+48*f);a.drawImage(photo,X,Y);if(t){a.lineWidth=t;a.strokeRect(X+t/2,Y+t/2,w-t,h-t)}}
+let eff=Math.floor(300/scale());$('quality').textContent='ক্রপের পরে প্রায় '+eff+' PPI'+(eff<dpi?' • রেজোলিউশন কম, জুম কমান।':'')}
+document.oninput=draw
+$('reset').onclick=reset
+$('before').onclick=()=>{old=!old;$('before').textContent=old?'এডিট দেখুন':'আগে দেখুন';draw()}
+$('save').onclick=()=>put('fxPreset',JSON.stringify(Object.fromEntries(Object.keys(defs).slice(1).filter(k=>k!=='angle').map(k=>[k,val(k)]))))
+$('load').onclick=()=>{for(let [k,v] of Object.entries(JSON.parse(get('fxPreset','{}'))))if(k in defs)$(k).value=v;draw()}
+$('blue').onclick=()=>{$('color').value='#477fa8';draw()};$('white').onclick=()=>{$('color').value='#ffffff';draw()};$('set').onclick=()=>put('fxBlue',$('color').value)
+$('auto').onclick=()=>{if(!img)return;let d=ctx(p).getImageData(95,70,140,180).data,sum=0;for(let i=0;i<d.length;i+=4)sum+=(d[i]+d[i+1]+d[i+2])/3;$('light').value=Math.max(-22,Math.min(22,Math.round(145-sum*4/d.length)));$('contrast').value=6;$('sharp').value=18;draw()}
+function copy(source){layer=canvas(img.width,img.height);ctx(layer).drawImage(source,0,0,img.width,img.height)}
+let touches=new Map(),dist=()=>{let [a,b]=touches.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+function drag(e){let rect=p.getBoundingClientRect(),q={x:(e.clientX-rect.left)*330/rect.width,y:(e.clientY-rect.top)*360/rect.height},last=touches.get(e.pointerId),d=touches.size===2?dist():0;touches.set(e.pointerId,q)
+if(touches.size===2){if(d)$('zoom').value=val('zoom')*dist()/d}
+else if($('mode').value==='move'){if(last){let [u,v]=rot(q.x-last.x,q.y-last.y);x+=u;y+=v}}
+else{if(!layer)copy(img);let a=ctx(layer);a.save();a.beginPath();let [u,v]=rot(q.x-165,q.y-180);a.arc((u-x)/scale()+img.width/2,(v-y)/scale()+img.height/2,val('brush')/scale(),0,7);a.clip();if($('mode').value==='erase')a.clearRect(0,0,img.width,img.height);else a.drawImage(img,0,0);a.restore()}draw()}
+p.onpointerdown=e=>{if(img&&!old){if(!touches.size&&layer&&$('mode').value!=='move')copy(layer);p.setPointerCapture(e.pointerId);drag(e)}};p.onpointermove=e=>{if(touches.has(e.pointerId))drag(e)};p.onlostpointercapture=e=>{touches.delete(e.pointerId);if(!touches.size)record()}
+function ready(){if(!img){alert('আগে ছবি খুলুন');return false}old=false;$('before').textContent='আগে দেখুন';paint();return true}
+$('printBtn').onclick=()=>{if(!ready())return;let o=$('printout');o.width=s.width;o.height=s.height;ctx(o).drawImage(s,0,0);window.print()}
+$('download').onclick=()=>{if(!ready())return;let a=document.createElement('a');a.download='FastXerox-4x6-'+val('ppi')+'.png';a.href=s.toDataURL();a.click()}
+async function openPhoto(blob){if(!blob)return;let id=++seq;try{let im=await createImageBitmap(blob);if(id!==seq)return;img=im;$('copies').value='6';reset();initHistory();msg('');if(online&&$('automatic').checked)cut()}catch{alert('JPG বা PNG ফাইল দিন')}}
+$('upload').onchange=e=>{let file=e.target.files[0];e.target.value='';openPhoto(file)};$('orig').onclick=()=>{seq++;layer=null;msg('আসল ব্যাকগ্রাউন্ড');draw()}
+draw()
+let session, busy=0
+let modelPromise;
+function loadModel() {
+  if (modelPromise) return modelPromise;
+  const base = "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/";
+  modelPromise = new Promise((resolve,reject) => {
+    const script = document.createElement("script");
+    script.crossOrigin = "anonymous";
+    const timeout = setTimeout(() => {
+      script.remove();
+      reject(new Error("Model download timed out"));
+    },12000);
+    script.onload = () => {
+      clearTimeout(timeout);
+      if (!window.SelfieSegmentation) {
+        reject(new Error("Model did not load"));
+        return;
+      }
+      try {
+        const model = new window.SelfieSegmentation({locateFile: file => base + file});
+        model.setOptions({modelSelection:0,selfieMode:false});
+        resolve(model);
+      } catch (error) {
+        reject(error);
+      }
+    };
+    script.onerror = () => {
+      clearTimeout(timeout);
+      script.remove();
+      reject(new Error("Model could not be downloaded"));
+    };
+    script.src = base + "selfie_segmentation.js";
+    document.head.append(script);
+  }).catch(error => {
+    modelPromise = undefined;
+    throw error;
+  });
+  return modelPromise;
+}
+
+function segment(model,photo) {
+  return new Promise((resolve,reject) => {
+    const timeout = setTimeout(() => {
+      modelPromise = undefined;
+      reject(new Error("Segmentation timed out"));
+    },20000);
+    model.onResults(result => {
+      clearTimeout(timeout);
+      const saved=canvas(photo.width,photo.height);ctx(saved).drawImage(result.segmentationMask,0,0,saved.width,saved.height);resolve(saved);
+    });
+    Promise.resolve().then(() => model.send({image:photo})).catch(error => {
+      clearTimeout(timeout);
+      modelPromise = undefined;
+      reject(error);
+    });
+  });
+}
+
+function working(i){busy=i;controls();for(let k of ['cut','printBtn','download','preview','preview2','mix'])$(k).disabled=!!i}
+async function cut(){
+ if(!img)return msg('আগে ফটো খুলুন')
+ let id=++seq;working(id);msg('AI ব্যাকগ্রাউন্ড সরাচ্ছে…');$('notice').textContent='ছবির কাজ চলছে…'
+ try{
+ await new Promise(r=>setTimeout(r,60))
+ const model=await loadModel();if(seq!==id)return
+ let k=Math.min(1,1280/Math.max(img.width,img.height)),source=canvas(Math.round(img.width*k),Math.round(img.height*k))
+ ctx(source).drawImage(img,0,0,source.width,source.height)
+ const c=await segment(model,source);if(seq!==id)return
+ copy(img);let b=ctx(layer);b.save();b.globalCompositeOperation='destination-in';b.imageSmoothingQuality='high';b.drawImage(c,0,0,img.width,img.height);b.restore()
+ old=false;$('before').textContent='আগে দেখুন';msg('ব্যাকগ্রাউন্ড সরানো হয়েছে। চুলের ধার দেখে নিন।');draw()
+ }catch(e){console.error(e);session=null;if(seq===id)msg('AI লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন বা ব্রাশ ব্যবহার করুন।')}
+ finally{if(busy===id){working(0);record();$('notice').textContent='ছবি ব্রাউজারেই প্রসেস হয়।'}}
+}
+$('cut').onclick=cut
+$('automatic').onchange=()=>{if($('automatic').checked&&img)cut()}
+const dlg=$('viewer'),big=$('large'),pane=$('window')
+let magnify=1
+function resizePreview(z){
+ magnify=Math.min(5,Math.max(1,z));big.style.width=Math.floor(Math.min(pane.clientWidth,pane.clientHeight*2/3)*magnify)+'px'
+ $('less').disabled=magnify<=1;$('more').disabled=magnify>=5
+ if(magnify===1)pane.scrollTo(0,0)
+}
+$('preview').onclick=$('preview2').onclick=()=>{
+ if(!ready())return
+ big.width=s.width;big.height=s.height;ctx(big).drawImage(s,0,0)
+ $('caption').textContent='প্রিভিউ • '+val('copies')+' কপি • ৪×৬ ইঞ্চি'
+ dlg.showModal();resizePreview(1)
+}
+$('more').onclick=()=>resizePreview(magnify+.5)
+$('less').onclick=()=>resizePreview(magnify-.5)
+$('fit').onclick=()=>resizePreview(1)
+$('back').onclick=()=>dlg.close()
+dlg.onclose=()=>{big.width=big.height=1}
+$('pvPrint').onclick=()=>{dlg.close();$('printBtn').click()}
+window.addEventListener('resize',()=>{if(dlg.open)resizePreview(magnify)})
+
+const fields=[...Object.keys(defs),'color','border','copies','ppi']
+let timeline=[],cursor=-1
+function controls(){
+ $('undo').disabled=cursor<=0||!!busy
+ $('redo').disabled=cursor>=timeline.length-1||!!busy
+ $('steps').textContent=cursor>0?cursor+' ধাপ':''
+}
+function initHistory(){timeline=[];cursor=-1;record()}
+function record(){
+ if(!img)return
+ const z=scale(),dx=Math.max(0,(img.width*z-span(330,360))/2),dy=Math.max(0,(img.height*z-span(360,330))/2)
+ x=Math.max(-dx,Math.min(dx,x));y=Math.max(-dy,Math.min(dy,y))
+ const state=JSON.stringify([x,y,...fields.map(k=>$(k).value)])
+ if(cursor>=0&&timeline[cursor].state===state&&timeline[cursor].layer===layer){controls();return}
+ timeline.splice(cursor+1);timeline.push({state,layer})
+ const costs=()=>new Set(timeline.map(t=>t.layer).filter(Boolean)).size*img.width*img.height*4
+ while(timeline.length>31||(timeline.length>2&&costs()>112000000))timeline.shift()
+ cursor=timeline.length-1;controls()
+}
+function step(delta){
+ if(busy||touches.size||!timeline[cursor+delta])return
+ cursor+=delta
+ let snap=timeline[cursor],v=JSON.parse(snap.state)
+ x=v[0];y=v[1];fields.forEach((k,i)=>$(k).value=v[i+2]);layer=snap.layer
+ old=false;$('before').textContent='আগে দেখুন';msg('');controls();draw()
+}
+$('undo').onclick=()=>step(-1);$('redo').onclick=()=>step(1)
+document.addEventListener('change',e=>{if(fields.includes(e.target.id))record()})
+document.addEventListener('click',e=>{if(['natural','medium','offSmooth','reset','orig','blue','white','auto','load'].includes(e.target.id))record()})
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||dlg.open)return
+ const k=e.key.toLowerCase();if(k==='z'||k==='y'){e.preventDefault();step(k==='y'||e.shiftKey?1:-1)}})
+s.onclick=()=>$('preview').click();$('copies').onchange=draw;function chooseClassic(active){
+ for(let el of document.querySelectorAll('body > header,body > main,body > aside'))el.hidden=active
+ $('classic').hidden=!active
+ $('studioMode').classList.toggle('pv',!active);$('originalMode').classList.toggle('pv',active)
+ window.scrollTo(0,0)
+}
+$('studioMode').onclick=()=>chooseClassic(false)
+$('originalMode').onclick=()=>chooseClassic(true)
+$('mix').onclick=()=>{
+ if(!ready())return
+ const win=$('classic').contentWindow
+ if(!win.addFromStudio)return alert('Classic লোড হচ্ছে। আবার চেষ্টা করুন।')
+ if(!win.addFromStudio(render(330),val('copies'),val('border')>0))return alert('১২ কপির সীমা দেখুন অথবা Classic-এর কাজ শেষ হলে আবার চেষ্টা করুন।')
+ chooseClassic(true)
+ win.document.getElementById('sheet').scrollIntoView({block:'center'})
+}
+</script></html>
