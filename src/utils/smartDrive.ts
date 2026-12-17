@@ -168,12 +168,34 @@ export async function readPreviewSource(token:string, link:string) {
   const id = drivePdfViewUrl(link).split('/')[5];
   if (!id) throw new Error('Enter a valid Drive link.');
   const url = api + '/' + id;
-  const item = await metadata(url + '?fields=id,ownedByMe,trashed,size,mimeType',token);
+  const item = await metadata(url + '?fields=id,ownedByMe,trashed,size,mimeType,modifiedTime',token);
   const size = Number(item.size);
   if (item.id !== id || item.trashed || !item.ownedByMe || item.mimeType !== 'application/pdf' ||
       !(size > 0 && size <= MAX_DRIVE_BYTES)) throw new Error('Use the Drive owner account and a PDF up to 500 MB.');
-  const response = await request(url + '?alt=media',token);
-  const data = await response.blob();
-  if (data.size !== size) throw new Error('Incomplete PDF. Retry the download.');
-  return new File([data], 'original.pdf', {type:'application/pdf'});
+  // PDF.js requests only the blocks needed for the cover and opening pages.
+  return {size,modifiedTime:item.modifiedTime as string,slice(begin:number,end:number) {
+    const stop = Math.min(end,size);
+    return {async arrayBuffer() {
+      const response = await request(url + '?alt=media',token,{headers:{Range:'bytes=' + begin + '-' + (stop-1)}});
+      if (response.status !== 206 && (begin !== 0 || stop !== size)) throw new Error('Drive did not return a PDF range.');
+      const data = await response.arrayBuffer();
+      if (data.byteLength !== stop-begin) throw new Error('Incomplete PDF. Retry the download.');
+      return data;
+    }};
+  }};
+}
+
+// Recover only a public, app-generated batch sample belonging to this book.
+export async function publishedSample(token:string,bookId:string,modifiedTime:string,original:string) {
+  if (!/^[\w-]{1,64}$/.test(bookId) || !Date.parse(modifiedTime)) return '';
+  const query = "trashed=false and name='" + bookId + "-sample.pdf' and appProperties has { key='bookId' and value='" + bookId + "' }";
+  const result = await metadata(api + '?fields=files(id,webViewLink,ownedByMe,createdTime,appProperties,permissions(type,role))&q=' + encodeURIComponent(query),token);
+  for (const item of result.files) {
+    const link = drivePdfViewUrl(item.webViewLink || '');
+    if (link && link.split('/')[5] === item.id && item.id !== original.split('/')[5] &&
+        item.ownedByMe && Date.parse(item.createdTime) >= Date.parse(modifiedTime) &&
+        item.appProperties?.pdfHash?.startsWith('sample-') &&
+        item.permissions?.some((p:{type:string;role:string})=>p.type === 'anyone' && p.role === 'reader')) return link;
+  }
+  return '';
 }

@@ -254,7 +254,9 @@ async function renderCover(pdfDoc: pdfjsLib.PDFDocumentProxy, options: PdfThumbn
 }
 
 // Keep the source on disk. PDF.js requests just the ranges it needs for the page tree and cover.
-async function withLocalPdf<T>(file: File, read: (pdf: pdfjsLib.PDFDocumentProxy) => Promise<T>) {
+type PdfSource = {size:number; slice:(begin:number,end:number)=>{arrayBuffer:()=>Promise<ArrayBuffer>}};
+
+async function withLocalPdf<T>(file: PdfSource, read: (pdf: pdfjsLib.PDFDocumentProxy) => Promise<T>) {
   const block = 256 * 1024;
   const first = new Uint8Array(await file.slice(0, block).arrayBuffer());
   if (!new TextDecoder().decode(first.subarray(0,1024)).includes('%PDF-')) throw new Error('Choose a valid PDF.');
@@ -294,7 +296,11 @@ export function inspectLargePdf(file: File, paid: boolean) {
 }
 
 // Flatten only the first few pages. Never embed the source document in a public sample.
-export function largePdfSample(file: File) {
+export function sampleLength(file: PdfSource) {
+  return withLocalPdf(file, async pdf => pdf.numPages);
+}
+
+export function largePdfSample(file: PdfSource) {
   return withLocalPdf(file, async pdf => {
     if (pdf.numPages < 2) throw new Error('A paid single-page PDF cannot have a public sample.');
     const count = Math.min(3, Math.ceil(pdf.numPages / 10));

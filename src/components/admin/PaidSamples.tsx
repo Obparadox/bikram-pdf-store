@@ -3,8 +3,8 @@ import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../firebase';
 import type { BookAssetRecord, BookItem } from '../../data/storeData';
 import { drivePdfViewUrl } from '../../utils/driveBookFiles';
-import { largePdfSample } from '../../utils/pdfThumbnailGenerator';
-import { readPreviewSource, uploadPdf, shareViewer } from '../../utils/smartDrive';
+import { largePdfSample, sampleLength } from '../../utils/pdfThumbnailGenerator';
+import { publishedSample, readPreviewSource, uploadPdf, shareViewer } from '../../utils/smartDrive';
 import { connectBookDrive } from './connectBookDrive';
 
 function eligible(book:Partial<BookItem>) {
@@ -34,11 +34,9 @@ export function PaidSamples({books,bookAssets}:{books:BookItem[],bookAssets:Reco
         let sampleUrl = '';
         try {
           setStatus('Reading ' + book.title + '…');
-          const sample = await largePdfSample(await readPreviewSource(token,original));
-          if (sample.total !== book.pages) throw new Error('Check the listed page count.');
-          const file = new File([sample.file],book.id + '-sample.pdf',{type:'application/pdf'});
-          const item = await uploadPdf(token,file,'sample',book.id,pct=>setStatus(book.title + ' · ' + pct + '%'));
-          if (item.kind !== 'sample' || original.split('/')[5] === item.id) throw new Error('Separate sample required.');
+          const pdf = await readPreviewSource(token,original);
+          const prior = await publishedSample(token,book.id,pdf.modifiedTime,original);
+          const count = Math.min(3,Math.ceil(book.pages/10));
           const ref = doc(db,'books',book.id);
           const asset = doc(db,'book_assets',book.id);
           async function checkAndSave(url?:string) {
@@ -46,17 +44,28 @@ export function PaidSamples({books,bookAssets}:{books:BookItem[],bookAssets:Reco
               const current = (await tx.get(ref)).data();
               const source = (await tx.get(asset)).data();
               if (auth.currentUser?.uid !== uid || !current || !eligible(current) ||
-                  current.pages !== sample.total || drivePdfViewUrl(source?.driveWebViewLink || '') !== original)
+                  current.pages !== book.pages || drivePdfViewUrl(source?.driveWebViewLink || '') !== original)
                 throw new Error('Listing changed. Check the book before retrying.');
-              if (url) tx.update(ref,{samplePdfUrl:url,previewPdfUrl:url,previewPageCount:sample.count,
-                previewPercentage:Math.min(10,Math.ceil(100*sample.count/sample.total)),updatedAt:serverTimestamp()});
+              if (url) tx.update(ref,{samplePdfUrl:url,previewPdfUrl:url,previewPageCount:count,
+                previewPercentage:Math.min(10,Math.ceil(100*count/book.pages)),updatedAt:serverTimestamp()});
             });
           }
           await checkAndSave();
-          sampleUrl = await shareViewer(token,item);
+          if (prior && await sampleLength(await readPreviewSource(token,prior)) === count &&
+              await sampleLength(pdf) === book.pages) {
+            sampleUrl = prior;
+          } else {
+            const sample = await largePdfSample(pdf);
+            if (sample.total !== book.pages || sample.count !== count) throw new Error('Check the listed page count.');
+            const file = new File([sample.file],book.id + '-sample.pdf',{type:'application/pdf'});
+            const item = await uploadPdf(token,file,'sample',book.id,pct=>setStatus(book.title + ' · ' + pct + '%'));
+            if (item.kind !== 'sample' || original.split('/')[5] === item.id) throw new Error('Separate sample required.');
+            await checkAndSave();
+            sampleUrl = await shareViewer(token,item);
+          }
           await checkAndSave(sampleUrl);
           saved++;
-          setResults(list=>[...list,book.title + ' · ' + sample.count + ' sample page(s) published']);
+          setResults(list=>[...list,book.title + ' · ' + count + ' sample page(s) published']);
         } catch (err) {
           const message = err instanceof Error ? err.message : 'Try the Drive owner account.';
           setResults(list=>[...list,book.title + ' · ' + message + (sampleUrl ? ' Separate sample shared. Reuse this link in the full editor: ' + sampleUrl : '')]);
