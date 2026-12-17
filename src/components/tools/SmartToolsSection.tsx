@@ -295,8 +295,10 @@ const ImageResizerTool: React.FC = () => {
 
 /** Quick table of all official limits. "Use" loads the preset into the tool above. */
 const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse }) => (
-  <div className="mt-6 border-t border-slate-200 dark:border-slate-800 pt-4">
-    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Document presets · Quick guide</h4>
+  <details className="mt-5 rounded-xl border border-slate-200 dark:border-slate-700 px-4 open:pb-4">
+    <summary className="cursor-pointer py-3 text-sm font-bold text-slate-900 dark:text-slate-100 marker:text-indigo-500 focus-visible:outline-indigo-500">
+      Document presets · Quick guide
+    </summary>
     <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
       Collected from exam notices and trusted summaries. Notices change every year, so confirm on your own form before you upload.
     </p>
@@ -322,7 +324,12 @@ const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse 
                     <td className="py-1.5 pr-3 whitespace-nowrap">{p.width}×{p.height}{p.cm ? ` (${p.cm})` : ''}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap">{p.minKb ? `${p.minKb}-${p.maxKb} KB` : `up to ${p.maxKb} KB`}</td>
                     <td className="py-1.5 text-right">
-                      <button type="button" className="text-indigo-700 dark:text-indigo-300 font-semibold underline" onClick={() => onUse(p.id)}>
+                      <button type="button" className="text-indigo-700 dark:text-indigo-300 font-semibold underline" onClick={(event) => {
+                        const guide = event.currentTarget.closest('details');
+                        if (guide) guide.open = false;
+                        onUse(p.id);
+                        document.getElementById('imgPreset')?.focus({ preventScroll: true });
+                      }}>
                         Use
                       </button>
                     </td>
@@ -334,7 +341,7 @@ const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse 
         </div>
       ))}
     </div>
-  </div>
+  </details>
 );
 
 /* ------------------------------- PDF tool ------------------------------- */
