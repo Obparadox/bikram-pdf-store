@@ -1,3 +1,4 @@
+import { useTranslate } from '../language';
 import React, { useState } from 'react';
 import { OpenFreePdfLink } from './OpenFreePdfLink';
 import { User } from 'firebase/auth';
@@ -95,6 +96,7 @@ export const BookModal: React.FC<BookModalProps> = ({
   onDeleteReview,
   onNotify,
 }) => {
+  const tr = useTranslate();
   const [showSamplePreview, setShowSamplePreview] = useState(false);
 
   if (!book) return null;
@@ -129,7 +131,7 @@ export const BookModal: React.FC<BookModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close book details"
+          aria-label={tr("Close book details")}
           className="absolute top-4 right-4 z-20 w-10 h-10 bg-white/90 dark:bg-slate-800/90 hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-full flex items-center justify-center shadow-xs border border-slate-200/70 dark:border-slate-700 transition-all cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -182,14 +184,14 @@ export const BookModal: React.FC<BookModalProps> = ({
                     <>
                       <BellRing className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                       <span>
-                        Price Alert Active
+                        {tr("Price Alert Active")}
                         {priceDropAlert ? ` (Saved at ₹${priceDropAlert.priceAtAlert})` : ''}
                       </span>
                     </>
                   ) : (
                     <>
                       <Bell className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                      <span>Notify Me on Price Drop</span>
+                      <span>{tr("Notify Me on Price Drop")}</span>
                     </>
                   )}
                 </button>
@@ -203,10 +205,10 @@ export const BookModal: React.FC<BookModalProps> = ({
               {/* Unboxed Metadata Breadcrumb */}
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5">
                 <span className="uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
-                  {book.category}
+                  {tr(book.category)}
                 </span>
                 <span>·</span>
-                <span className="font-mono tabular-nums">{book.pages} Pages</span>
+                <span className="font-mono tabular-nums">{book.pages} {tr("Pages")}</span>
                 {displayRating > 0 && (
                   <>
                     <span>·</span>
@@ -245,7 +247,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                 <span>
                   {book.author ? (
                     <>
-                      By <strong className="font-semibold text-slate-800 dark:text-slate-200">{book.author}</strong> ·{' '}
+                      {tr("By")} <strong className="font-semibold text-slate-800 dark:text-slate-200">{book.author}</strong> ·{' '}
                     </>
                   ) : (
                     <>
@@ -266,13 +268,13 @@ export const BookModal: React.FC<BookModalProps> = ({
                 {effectiveOptions.isFreePdf ? (
                   <>
                     <span className="text-3xl font-extrabold text-emerald-700 dark:text-emerald-400">
-                      FREE
+                      {tr("FREE")}
                     </span>
                     <span className="text-base font-mono tabular-nums text-slate-400 dark:text-slate-500">
                       ₹0
                     </span>
                     <span className="px-2.5 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg">
-                      Free Study Material · No Payment Required
+                      {tr("Free Study Material · No Payment Required")}
                     </span>
                   </>
                 ) : (
@@ -287,7 +289,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                     )}
                     {discount > 0 && (
                       <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-bold font-mono rounded-lg">
-                        Save {discount}% (₹{book.mrp - book.price} OFF)
+                        {tr("Save")} {discount}% (₹{book.mrp - book.price} OFF)
                       </span>
                     )}
                   </>
@@ -298,7 +300,7 @@ export const BookModal: React.FC<BookModalProps> = ({
               <div className="mb-5 space-y-3">
                 <div>
                   <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                    Edition Overview
+                    {tr("Edition Overview")}
                   </h4>
                   <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed whitespace-pre-line">
                     {book.description}
@@ -307,7 +309,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                 {book.learningOutcomes && book.learningOutcomes.length > 0 && (
                   <div>
                     <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                      Key Highlights
+                      {tr("Key Highlights")}
                     </h4>
                     <ul className="list-disc pl-4 space-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                       {book.learningOutcomes.slice(0, 6).map((item, idx) => (
@@ -323,16 +325,16 @@ export const BookModal: React.FC<BookModalProps> = ({
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
                   <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                   <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Extent</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">{tr("Extent")}</div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white font-mono tabular-nums">
-                      {book.pages} Pages
+                      {book.pages} {tr("Pages")}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
                   <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                   <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Format</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">{tr("Format")}</div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
                       High-Res Searchable PDF
                     </div>
@@ -341,18 +343,18 @@ export const BookModal: React.FC<BookModalProps> = ({
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
                   <Zap className="w-4 h-4 text-amber-500 shrink-0" />
                   <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Delivery</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">{tr("Delivery")}</div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      {effectiveOptions.isFreePdf ? 'Free download' : !effectiveOptions.hasValidDeliverySource ? 'PDF pending' : 'After payment verification'}
+                      {effectiveOptions.isFreePdf ? tr("Free download") : !effectiveOptions.hasValidDeliverySource ? 'PDF pending' : 'After payment verification'}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Access</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">{tr("Access")}</div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      Multi-Device Sync
+                      {tr("Multi-Device Sync")}
                     </div>
                   </div>
                 </div>
@@ -379,10 +381,10 @@ export const BookModal: React.FC<BookModalProps> = ({
                       <span>
                         {downloadingFreeBookId === book.id
                           ? 'Preparing Free PDF...'
-                          : 'Download Free PDF (Complete Edition)'}
+                          : tr("Download Free PDF (Complete Edition)")}
                       </span>
                     </button>
-                    <OpenFreePdfLink book={book} className="py-3 px-5 text-sm" label="Open PDF (read online)" />
+                    <OpenFreePdfLink book={book} className="py-3 px-5 text-sm" label={tr("Open PDF (read online)")} />
                     </>
                   ) : (
                     <div className="flex-1 py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold flex items-center justify-center gap-2">
@@ -400,7 +402,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                     className="flex-1 py-3 px-4 rounded-xl font-semibold text-sm bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center gap-2 transition-all cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Open in My PDF Library</span>
+                    <span>{tr("Open in My PDF Library")}</span>
                   </button>
                 ) : effectiveOptions.unavailable ? (
                   <div className="flex-1 py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold flex items-center justify-center gap-2">
@@ -423,12 +425,12 @@ export const BookModal: React.FC<BookModalProps> = ({
                           {isInCart ? (
                             <>
                               <CheckCircle2 className="w-4 h-4" />
-                              <span>Added to Cart</span>
+                              <span>{tr("Added to Cart")}</span>
                             </>
                           ) : (
                             <>
                               <ShoppingBag className="w-4 h-4" />
-                              <span>Add to Cart</span>
+                              <span>{tr("Add to Cart")}</span>
                             </>
                           )}
                         </button>
@@ -442,7 +444,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                           className="flex-1 py-3 px-5 rounded-xl font-semibold text-sm bg-slate-900 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
                         >
                           <span>
-                            {quickBuyEnabled ? 'Quick Buy' : 'Buy Now'} · ₹{book.price}
+                            {quickBuyEnabled ? tr("Quick Buy") : tr("Buy Now")} · ₹{book.price}
                           </span>
                           <ArrowUpRight className="w-4 h-4" />
                         </button>
@@ -457,7 +459,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                         className="flex-1 py-3 px-5 rounded-xl font-semibold text-sm bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center gap-2 transition-all shadow-md"
                       >
                         <MessageCircle className="w-4 h-4" />
-                        <span>WhatsApp Booking · ₹{book.price}</span>
+                        <span>{tr("WhatsApp Booking · ₹")}{book.price}</span>
                       </a>
                     )}
                   </>
@@ -468,7 +470,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                     type="button"
                     onClick={() => void onToggleWish(book.id)}
                     aria-label={isWished ? 'Remove from wishlist' : 'Add to wishlist'}
-                    title={isWished ? 'Saved in Wishlist' : 'Save to Wishlist'}
+                    title={isWished ? tr("Saved in Wishlist") : tr("Save to Wishlist")}
                     className={`py-3 px-4 rounded-xl font-semibold text-sm border flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       isWished
                         ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400'
@@ -476,7 +478,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                     }`}
                   >
                     <Heart className={`w-4 h-4 ${isWished ? 'fill-current' : ''}`} />
-                    <span className="sm:hidden">{isWished ? 'Saved' : 'Wishlist'}</span>
+                    <span className="sm:hidden">{isWished ? tr("Saved") : tr("Wishlist")}</span>
                   </button>
                 )}
               </div>
@@ -489,7 +491,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                   className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs sm:text-sm bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>Book via WhatsApp</span>
+                  <span>{tr("Book via WhatsApp")}</span>
                 </a>
               )}
 
@@ -509,7 +511,7 @@ export const BookModal: React.FC<BookModalProps> = ({
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <span>Sample PDF Reader — {book.title}</span>
+                  <span>{tr("Sample PDF Reader —")} {book.title}</span>
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Inspect sample pages before purchasing the complete {book.pages}-page edition
@@ -522,7 +524,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                 className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 inline-flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>Open in New Tab</span>
+                <span>{tr("Open in New Tab")}</span>
               </a>
             </div>
             <div className="w-full h-96 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -541,7 +543,7 @@ export const BookModal: React.FC<BookModalProps> = ({
             <div className="flex items-center justify-between gap-2 mb-4">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Related Books in {book.category} &amp; Similar Subjects
+                  Related Books in {tr(book.category)} &amp; Similar Subjects
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Selected from our catalogue based on subject and reading level

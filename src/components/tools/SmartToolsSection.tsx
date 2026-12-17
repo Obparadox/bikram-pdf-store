@@ -1,3 +1,4 @@
+import { useTranslate } from '../../language';
 import { encodePhoto, frame, initialView, paint, type View } from '../../utils/photoEditor';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -55,9 +56,10 @@ function SizeSuggestions({ sizes, selected, onSelect, disabled }: {
   onSelect: (size: number) => void;
   disabled: boolean;
 }) {
+  const tr = useTranslate();
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label="Suggested maximum file sizes" role="group">
-      <span className={`${labelClass} mb-0`}>Suggested limits</span>
+      <span className={`${labelClass} mb-0`}>{tr("Suggested limits")}</span>
       {sizes.map((size) => (
         <button
           key={size}
@@ -128,6 +130,7 @@ async function fileToJpegBytes(file: File): Promise<Uint8Array> {
 /* ------------------------------ Photo tool ------------------------------ */
 
 const ImageResizerTool: React.FC = () => {
+  const tr = useTranslate();
   const [presetId, setPreset] = useState('pan-photo');
   const preset = IMAGE_PRESETS.find(p => p.id === presetId)!;
   const [unit, setUnit] = useState<'px' | 'cm'>('px');
@@ -209,47 +212,47 @@ const ImageResizerTool: React.FC = () => {
   return <>
     <fieldset disabled={busy} className="grid min-w-0 gap-5 lg:grid-cols-2">
       <div className="min-w-0 space-y-4">
-        <h3 className={title}>1 · Choose a photo, signature or document</h3>
+        <h3 className={title}>{tr("1 · Choose a photo, signature or document")}</h3>
         <input className="hidden" ref={input} type="file" accept="image/jpeg,image/png,image/webp"
           onChange={e => { void open(e.target.files?.[0]); e.target.value = ''; }} />
         <button type="button" onClick={() => input.current?.click()} onDragOver={e => e.preventDefault()}
           onDrop={e => { e.preventDefault(); void open(e.dataTransfer.files[0]); }}
           className="w-full rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/40 p-5 text-center hover:border-indigo-500">
           <ImageDown className="mx-auto mb-2 text-indigo-600 dark:text-indigo-300" />
-          <strong className="block truncate text-sm">{source ? source.file.name : 'Choose image or drop it here'}</strong>
-          <span className="text-xs">{source ? `${source.img.naturalWidth} × ${source.img.naturalHeight} px · ${formatBytes(source.file.size)} · Replace` : 'JPG, PNG or WebP · Up to 20 MB'}</span>
+          <strong className="block truncate text-sm">{source ? source.file.name : tr("Choose image or drop it here")}</strong>
+          <span className="text-xs">{source ? `${source.img.naturalWidth} × ${source.img.naturalHeight} px · ${formatBytes(source.file.size)} · Replace` : tr("JPG, PNG or WebP · Up to 20 MB")}</span>
         </button>
-        <h3 className={title}>2 · Set requirements</h3>
+        <h3 className={title}>{tr("2 · Set requirements")}</h3>
         <div className="flex flex-wrap gap-2">
           {['pan-photo', 'pan-signature', 'custom'].map((id, i) =>
             <button type="button" key={id} className={pill(id === presetId)} aria-pressed={id === presetId}
               onClick={() => choose(id)}>{['PAN photo', 'PAN signature', 'Custom'][i]}</button>)}
         </div>
-        <label className={labelClass}>All presets
+        <label className={labelClass}>{tr("All presets")}
           <select id="imgPreset" className={inputClass + ' mt-1'} value={presetId} onChange={e => choose(e.target.value)}>
             {presetGroups().map(g => <optgroup label={g.group} key={g.group}>
               {g.items.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
             </optgroup>)}
           </select>
         </label>
-        <p className="text-xs text-slate-600 dark:text-slate-300">Check the exact settings on your application form. These presets are editable.</p>
+        <p className="text-xs text-slate-600 dark:text-slate-300">{tr("Check the exact settings on your application form. These presets are editable.")}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <label className={labelClass}>Units<select className={inputClass} value={unit} onChange={e => {
+          <label className={labelClass}>{tr("Units")}<select className={inputClass} value={unit} onChange={e => {
             const cm = e.target.value === 'cm';
             const convert = (n: number) => String(cm ? +(n * 2.54 / (dpi || 300)).toFixed(4) : n);
             setW(convert(width)); setH(convert(height)); setUnit(cm ? 'cm' : 'px'); clear();
-          }}><option value="px">Pixels</option><option value="cm">Centimetres</option></select></label>
-          <label className={labelClass}>Width ({unit})<input className={inputClass} type="number" step="any" value={w} onChange={e => { manual(); setW(e.target.value); }} /></label>
-          <label className={labelClass}>Height ({unit})<input className={inputClass} type="number" step="any" value={h} onChange={e => { manual(); setH(e.target.value); }} /></label>
+          }}><option value="px">{tr("Pixels")}</option><option value="cm">{tr("Centimetres")}</option></select></label>
+          <label className={labelClass}>{tr("Width (")}{unit})<input className={inputClass} type="number" step="any" value={w} onChange={e => { manual(); setW(e.target.value); }} /></label>
+          <label className={labelClass}>{tr("Height (")}{unit})<input className={inputClass} type="number" step="any" value={h} onChange={e => { manual(); setH(e.target.value); }} /></label>
           <label className={labelClass}>DPI<input className={inputClass} type="number" value={dpi || ''} onChange={e => { manual(); setDpi(+e.target.value); }} /></label>
-          <label className={labelClass}>Min KB (JPG)<input className={inputClass} disabled={pdf} type="number" placeholder="0" value={pdf ? '' : min || ''} onChange={e => { clear(); setMin(+e.target.value); }} /></label>
-          <label className={labelClass}>Max KB<input className={inputClass} type="number" value={max || ''} onChange={e => { clear(); setMax(+e.target.value); }} /></label>
+          <label className={labelClass}>{tr("Min KB (JPG)")}<input className={inputClass} disabled={pdf} type="number" placeholder="0" value={pdf ? '' : min || ''} onChange={e => { clear(); setMin(+e.target.value); }} /></label>
+          <label className={labelClass}>{tr("Max KB")}<input className={inputClass} type="number" value={max || ''} onChange={e => { clear(); setMax(+e.target.value); }} /></label>
         </div>
         <SizeSuggestions sizes={[20, 30, 50, 100, 200, 500]} selected={max} disabled={busy} onSelect={n => { clear(); setMax(n); if (min >= n) setMin(0); }} />
       </div>
       <div className="min-w-0 space-y-3 rounded-2xl border border-slate-200 dark:border-slate-700 p-3 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className={title}>3 · Edit and download</h3>
+          <h3 className={title}>{tr("3 · Edit and download")}</h3>
           <span className="text-xs tabular-nums">{valid ? `${width} × ${height} px · ${dpi} DPI` : 'Use 20–4000 whole pixels per side'}</span>
         </div>
         <div className="flex min-h-52 justify-center items-center rounded-xl bg-slate-950 p-3 text-slate-300">
@@ -258,14 +261,14 @@ const ImageResizerTool: React.FC = () => {
             onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); points.current.set(e.pointerId, [e.clientX, e.clientY]); }}
             onPointerMove={move} onLostPointerCapture={e => points.current.delete(e.pointerId)}
             onPointerCancel={e => points.current.delete(e.pointerId)} onPointerUp={e => points.current.delete(e.pointerId)} />
-          : <p className="text-center text-sm">{source ? 'Check your dimensions' : 'Choose an image to see your crop here'}</p>}
+          : <p className="text-center text-sm">{source ? 'Check your dimensions' : tr("Choose an image to see your crop here")}</p>}
         </div>
-        <p className="text-xs">Drag to reposition · Pinch to zoom · Fit keeps the whole image</p>
+        <p className="text-xs">{tr("Drag to reposition · Pinch to zoom · Fit keeps the whole image")}</p>
         <div className="flex flex-wrap gap-2">
           {[false, true].map(fit => <button type="button" key={String(fit)} aria-pressed={view.fit === fit} className={pill(view.fit === fit)}
-            onClick={() => edit({ fit, zoom: 1, x: 0, y: 0 })}>{fit ? 'Fit' : 'Fill'}</button>)}
+            onClick={() => edit({ fit, zoom: 1, x: 0, y: 0 })}>{fit ? tr("Fit") : tr("Fill")}</button>)}
           <button type="button" className={secondaryBtn} onClick={() => edit({ turns: (view.turns + 1) % 4, x: 0, y: 0 })}>↻ 90°</button>
-          <button type="button" className={secondaryBtn} onClick={() => edit({ ...initialView, fit: !presetId.includes('photo') })}>Reset</button>
+          <button type="button" className={secondaryBtn} onClick={() => edit({ ...initialView, fit: !presetId.includes('photo') })}>{tr("Reset")}</button>
         </div>
         {(['zoom', 'brightness', 'contrast'] as const).map((key, i) =>
           <label key={key} className="flex items-center gap-2 text-xs font-semibold">
@@ -275,12 +278,12 @@ const ImageResizerTool: React.FC = () => {
             <span className="w-12 text-right tabular-nums">{i ? view[key] + '%' : view[key].toFixed(2) + '×'}</span>
           </label>)}
         <div className="flex flex-wrap gap-2 pt-2">
-          <select aria-label="Output format" className={inputClass + ' max-w-24'} value={format} onChange={e => { clear(); setPdf(e.target.value === 'PDF'); }}>
+          <select aria-label={tr("Output format")} className={inputClass + ' max-w-24'} value={format} onChange={e => { clear(); setPdf(e.target.value === 'PDF'); }}>
             <option>JPG</option><option>PDF</option>
           </select>
           {result ? <button type="button" className={primaryBtn} onClick={() => downloadBlob(result, `${presetId}-${width}x${height}-${Date.now()}.${format.toLowerCase()}`)}>
-            <Download size={16} /> Download {format}</button>
-            : <button type="button" className={primaryBtn} disabled={!source || !valid} onClick={prepare}>{busy ? 'Working…' : 'Prepare ' + format}</button>}
+            <Download size={16} /> {tr("Download")} {format}</button>
+            : <button type="button" className={primaryBtn} disabled={!source || !valid} onClick={prepare}>{busy ? tr("Working…") : 'Prepare ' + format}</button>}
         </div>
         {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{error}</p>}
         {result && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Ready · {formatBytes(result.size)} · {width} × {height} px · {dpi} DPI</p>}
@@ -294,10 +297,12 @@ const ImageResizerTool: React.FC = () => {
 };
 
 /** Quick table of all official limits. "Use" loads the preset into the tool above. */
-const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse }) => (
+const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse }) => {
+  const tr = useTranslate();
+  return (
   <details className="mt-5 rounded-xl border border-slate-200 dark:border-slate-700 px-4 open:pb-4">
     <summary className="cursor-pointer py-3 text-sm font-bold text-slate-900 dark:text-slate-100 marker:text-indigo-500 focus-visible:outline-indigo-500">
-      Document presets · Quick guide
+      {tr("Document presets · Quick guide")}
     </summary>
     <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
       Collected from exam notices and trusted summaries. Notices change every year, so confirm on your own form before you upload.
@@ -311,10 +316,10 @@ const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse 
               <caption className="sr-only">{g.group} document limits</caption>
               <thead>
                 <tr className="text-slate-500 dark:text-slate-400">
-                  <th className="py-1 pr-3 font-semibold">Document</th>
-                  <th className="py-1 pr-3 font-semibold">Pixels</th>
-                  <th className="py-1 pr-3 font-semibold">File size</th>
-                  <th className="py-1 font-semibold"><span className="sr-only">Action</span></th>
+                  <th className="py-1 pr-3 font-semibold">{tr("Document")}</th>
+                  <th className="py-1 pr-3 font-semibold">{tr("Pixels")}</th>
+                  <th className="py-1 pr-3 font-semibold">{tr("File size")}</th>
+                  <th className="py-1 font-semibold"><span className="sr-only">{tr("Action")}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -330,7 +335,7 @@ const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse 
                         onUse(p.id);
                         document.getElementById('imgPreset')?.focus({ preventScroll: true });
                       }}>
-                        Use
+                        {tr("Use")}
                       </button>
                     </td>
                   </tr>
@@ -342,13 +347,15 @@ const OfficialLimitsGuide: React.FC<{ onUse: (id: string) => void }> = ({ onUse 
       ))}
     </div>
   </details>
-);
+  );
+};
 
 /* ------------------------------- PDF tool ------------------------------- */
 
 type PdfMode = 'merge' | 'extract' | 'images' | 'compress';
 
 const PdfTool: React.FC = () => {
+  const tr = useTranslate();
   const [mode, setMode] = useState<PdfMode>('merge');
   const [files, setFiles] = useState<File[]>([]);
   const [pages, setPages] = useState('');
@@ -483,7 +490,7 @@ const PdfTool: React.FC = () => {
   return (
     <div className="space-y-4">
       <p className="text-xs text-slate-600 dark:text-slate-400">
-        Everything happens inside your browser. Your files are never uploaded.
+        {tr("Everything happens inside your browser. Your files are never uploaded.")}
       </p>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="PDF tool type">
         {modes.map((m) => (
@@ -500,14 +507,14 @@ const PdfTool: React.FC = () => {
                 : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
             }`}
           >
-            {m.label}
+            {tr(m.label)}
           </button>
         ))}
       </div>
 
       <div>
         <label htmlFor="pdfFiles" className={labelClass}>
-          {mode === 'images' ? 'Choose images' : singleFile ? 'Choose one PDF' : 'Choose PDFs (in any order)'}
+          {mode === 'images' ? tr("Choose images") : singleFile ? tr("Choose one PDF") : tr("Choose PDFs (in any order)")}
         </label>
         <input
           ref={inputRef}
@@ -550,7 +557,7 @@ const PdfTool: React.FC = () => {
 
       {mode === 'compress' && (
         <div className="space-y-2">
-          <label htmlFor="pdfMaxKb" className={labelClass}>Max size (KB)</label>
+          <label htmlFor="pdfMaxKb" className={labelClass}>{tr("Max size (KB)")}</label>
           <input id="pdfMaxKb" type="number" min={5} max={50000} value={pdfMaxKb} disabled={busy}
             className={`${inputClass} max-w-40`}
             onChange={(e) => {
@@ -578,7 +585,7 @@ const PdfTool: React.FC = () => {
 
       <button type="button" className={primaryBtn} onClick={run} disabled={busy}>
         {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
-        <span>{busy ? 'Working...' : mode === 'merge' ? 'Merge and download' : mode === 'extract' ? 'Extract and download' : mode === 'compress' ? 'Compress and download' : 'Create PDF'}</span>
+        <span>{busy ? tr("Working...") : mode === 'merge' ? tr("Merge and download") : mode === 'extract' ? tr("Extract and download") : mode === 'compress' ? tr("Compress and download") : tr("Create PDF")}</span>
       </button>
       {error && <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">{error}</p>}
       {progress && <p role="status" className="text-xs text-slate-600 dark:text-slate-400">{progress}</p>}
@@ -590,6 +597,7 @@ const PdfTool: React.FC = () => {
 /* ------------------------------ Age tool -------------------------------- */
 
 const AgeTool: React.FC = () => {
+  const tr = useTranslate();
   const [examId, setExamId] = useState('bsf-ro-rm');
   const exam = EXAM_AGE_RULES.find((e) => e.id === examId) ?? EXAM_AGE_RULES[0];
   const [customMin, setCustomMin] = useState(18);
@@ -613,7 +621,7 @@ const AgeTool: React.FC = () => {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div className="space-y-3">
         <div>
-          <label htmlFor="ageExam" className={labelClass}>Exam</label>
+          <label htmlFor="ageExam" className={labelClass}>{tr("Exam")}</label>
           <select id="ageExam" className={inputClass} value={examId} onChange={(e) => setExamId(e.target.value)}>
             {EXAM_AGE_RULES.map((e) => (
               <option key={e.id} value={e.id}>{e.label}</option>
@@ -624,27 +632,27 @@ const AgeTool: React.FC = () => {
         {examId === 'custom' && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="ageMin" className={labelClass}>Minimum age</label>
+              <label htmlFor="ageMin" className={labelClass}>{tr("Minimum age")}</label>
               <input id="ageMin" type="number" className={inputClass} value={customMin} onChange={(e) => setCustomMin(Number(e.target.value))} />
             </div>
             <div>
-              <label htmlFor="ageMax" className={labelClass}>Maximum age</label>
+              <label htmlFor="ageMax" className={labelClass}>{tr("Maximum age")}</label>
               <input id="ageMax" type="number" className={inputClass} value={customMax} onChange={(e) => setCustomMax(Number(e.target.value))} />
             </div>
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="ageDob" className={labelClass}>Date of birth</label>
+            <label htmlFor="ageDob" className={labelClass}>{tr("Date of birth")}</label>
             <input id="ageDob" type="date" className={inputClass} value={dobText} onChange={(e) => setDobText(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="ageRef" className={labelClass}>Age on this date</label>
+            <label htmlFor="ageRef" className={labelClass}>{tr("Age on this date")}</label>
             <input id="ageRef" type="date" className={inputClass} value={refText} onChange={(e) => setRefText(e.target.value)} />
           </div>
         </div>
         <div>
-          <label htmlFor="ageCat" className={labelClass}>Category</label>
+          <label htmlFor="ageCat" className={labelClass}>{tr("Category")}</label>
           <select id="ageCat" className={inputClass} value={category} onChange={(e) => setCategory(e.target.value as AgeCategory)}>
             {(Object.keys(CATEGORY_LABELS) as AgeCategory[]).map((c) => (
               <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
@@ -659,7 +667,7 @@ const AgeTool: React.FC = () => {
 
       <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/60 dark:bg-slate-800/40 text-sm space-y-2 min-h-[160px]">
         {!result ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">Choose your date of birth to see the result.</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{tr("Choose your date of birth to see the result.")}</p>
         ) : result.status === 'invalid' || !result.age ? (
           <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
             The date of birth must be before the chosen date.
@@ -667,10 +675,10 @@ const AgeTool: React.FC = () => {
         ) : (
           <>
             <p className="text-slate-900 dark:text-white">
-              Age: <strong>{result.age.years} years, {result.age.months} months, {result.age.days} days</strong>
+              {tr("Age:")} <strong>{result.age.years} {tr("years,")} {result.age.months} {tr("months,")} {result.age.days} {tr("days")}</strong>
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Allowed range: {minAge} to {maxAge} years
+              {tr("Allowed range:")} {minAge} {tr("to")} {maxAge} {tr("years")}
               {result.relaxation > 0 ? ` (+${result.relaxation} relaxation = up to ${result.effectiveMax})` : ''}
             </p>
             <p
@@ -685,7 +693,7 @@ const AgeTool: React.FC = () => {
               {result.status === 'too_old' && 'Above the maximum age'}
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              This is only a guide. Use the cut-off date and relaxation rules in the official notification.
+              {tr("This is only a guide. Use the cut-off date and relaxation rules in the official notification.")}
             </p>
           </>
         )}
@@ -699,6 +707,7 @@ const AgeTool: React.FC = () => {
 const CHECKLIST_STORAGE_KEY = 'bikram_doc_checklist_v1';
 
 const ChecklistTool: React.FC = () => {
+  const tr = useTranslate();
   const [examId, setExamId] = useState(EXAM_CHECKLISTS[0].id);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
 
@@ -743,7 +752,7 @@ const ChecklistTool: React.FC = () => {
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3 justify-between">
         <div className="min-w-[200px]">
-          <label htmlFor="chkExam" className={labelClass}>Exam</label>
+          <label htmlFor="chkExam" className={labelClass}>{tr("Exam")}</label>
           <select id="chkExam" className={inputClass} value={examId} onChange={(e) => setExamId(e.target.value)}>
             {EXAM_CHECKLISTS.map((g) => (
               <option key={g.id} value={g.id}>{g.label}</option>
@@ -752,9 +761,9 @@ const ChecklistTool: React.FC = () => {
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            {doneCount} of {rows.length} ready
+            {doneCount} of {rows.length} {tr("ready")}
           </span>
-          <button type="button" className={secondaryBtn} onClick={reset}>Reset</button>
+          <button type="button" className={secondaryBtn} onClick={reset}>{tr("Reset")}</button>
         </div>
       </div>
       <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -784,6 +793,7 @@ interface SmartToolsSectionProps {
 export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
   enabledTools = ['image', 'pdf', 'age', 'checklist'],
 }) => {
+  const tr = useTranslate();
   const visibleTabs = TABS.filter((t) => enabledTools.includes(t.id));
   const [selectedTab, setSelectedTab] = useState<ToolTab>('image');
   // If the selected tool was just switched off, fall back to the first tool that is still on.
@@ -804,10 +814,10 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
         <div>
           <h2 id="smartToolsTitle" className="font-editorial text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2">
             <Wrench className="w-5 h-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-            Smart Tools for Exam Forms
+            {tr("Smart Tools for Exam Forms")}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Free tools that run on your device. Nothing you choose is uploaded.
+            {tr("Free tools that run on your device. Nothing you choose is uploaded.")}
           </p>
         </div>
         {enabledTools.includes('image') && (
@@ -826,7 +836,7 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
                 className={secondaryBtn}
               >
                 <Printer className="w-4 h-4" aria-hidden="true" />
-                {label}
+                {tr(label)}
               </a>
             ))}
           </div>
@@ -849,7 +859,7 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
               }`}
             >
               {t.icon}
-              <span>{t.label}</span>
+              <span>{tr(t.label)}</span>
             </button>
           ))}
         </div>

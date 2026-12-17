@@ -1,3 +1,4 @@
+import { useTranslate } from '../language';
 import React from 'react';
 import { BookItem, DEFAULT_PAYMENT_SETTINGS, PaymentSettings } from '../data/storeData';
 import { BookCover } from './BookCover';
@@ -62,6 +63,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   onEditBook,
   onDeleteBook,
 }) => {
+  const tr = useTranslate();
   const effectiveOptions = resolveEffectivePaymentOptions(book, paymentSettings);
   const discount =
     book.mrp > book.price ? Math.round(((book.mrp - book.price) / book.mrp) * 100) : 0;
@@ -93,11 +95,11 @@ export const BookCard: React.FC<BookCardProps> = ({
         <div className="absolute top-3 left-3 z-20 flex flex-col items-start gap-1">
           {effectiveOptions.isFreePdf ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold tracking-wider uppercase shadow-2xs">
-              FREE
+              {tr("FREE")}
             </span>
           ) : isOwned ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold tracking-wide uppercase shadow-2xs">
-              <CheckCircle2 className="w-2.5 h-2.5" /> In Library
+              <CheckCircle2 className="w-2.5 h-2.5" /> {tr("In Library")}
             </span>
           ) : priceDropAmount > 0 ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold tracking-wide uppercase shadow-2xs">
@@ -105,7 +107,7 @@ export const BookCard: React.FC<BookCardProps> = ({
             </span>
           ) : discount >= 35 ? (
             <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-500/12 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300 text-[10px] font-bold tracking-wider uppercase">
-              Save {discount}%
+              {tr("Save")} {discount}%
             </span>
           ) : null}
         </div>
@@ -118,7 +120,7 @@ export const BookCard: React.FC<BookCardProps> = ({
             void onToggleWish(book.id);
           }}
           aria-label={isWished ? `Remove ${book.title} from wishlist` : `Save ${book.title} to wishlist`}
-          title={isWished ? 'Saved in Wishlist' : 'Save to Wishlist'}
+          title={isWished ? tr("Saved in Wishlist") : tr("Save to Wishlist")}
           className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer ${
             isWished
               ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 shadow-2xs'
@@ -136,7 +138,7 @@ export const BookCard: React.FC<BookCardProps> = ({
         {/* Hover Preview Prompt */}
         <div className="absolute bottom-2.5 right-3 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none">
           <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-900/85 dark:bg-slate-950/90 text-white text-[10px] font-medium backdrop-blur-xs shadow-xs">
-            <Eye className="w-3 h-3" /> {hasSample ? 'Sample & Details' : 'Inspect Book'}
+            <Eye className="w-3 h-3" /> {hasSample ? tr("Sample & Details") : tr("Inspect Book")}
           </span>
         </div>
       </div>
@@ -148,7 +150,7 @@ export const BookCard: React.FC<BookCardProps> = ({
           <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">
             <div className="flex items-center gap-1.5 truncate">
               <span className="font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 truncate">
-                {book.category}
+                {tr(book.category)}
               </span>
               <span className="text-slate-300 dark:text-slate-600">·</span>
               <span className="font-mono tabular-nums shrink-0">{book.pages}p</span>
@@ -156,7 +158,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                 <>
                   <span className="text-slate-300 dark:text-slate-600">·</span>
                   <span className="text-emerald-700 dark:text-emerald-400 font-semibold shrink-0">
-                    Sample
+                    {tr("Sample")}
                   </span>
                 </>
               )}
@@ -195,7 +197,7 @@ export const BookCard: React.FC<BookCardProps> = ({
             {effectiveOptions.isFreePdf ? (
               <div className="flex items-baseline gap-2">
                 <span className="text-lg sm:text-xl font-extrabold text-emerald-700 dark:text-emerald-400">
-                  FREE
+                  {tr("FREE")}
                 </span>
                 <span className="text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500">
                   ₹0
@@ -216,7 +218,7 @@ export const BookCard: React.FC<BookCardProps> = ({
 
             {effectiveOptions.isFreePdf ? (
               <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                Direct Download
+                {tr("Direct Download")}
               </span>
             ) : effectiveOptions.hasPreviewPdf && onOpenPdfPreview ? (
               <button
@@ -228,11 +230,11 @@ export const BookCard: React.FC<BookCardProps> = ({
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors cursor-pointer"
               >
                 <Eye className="w-3 h-3 shrink-0" />
-                <span>Preview PDF</span>
+                <span>{tr("Preview PDF")}</span>
               </button>
             ) : discount > 0 ? (
               <span className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                Save {discount}%
+                {tr("Save")} {discount}%
               </span>
             ) : null}
           </div>
@@ -254,9 +256,9 @@ export const BookCard: React.FC<BookCardProps> = ({
                 ) : (
                   <Download className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span>{isDownloadingFree ? 'Preparing PDF...' : 'Download Free PDF'}</span>
+                <span>{isDownloadingFree ? tr("Preparing PDF...") : tr("Download Free PDF")}</span>
               </button>
-              <OpenFreePdfLink book={book} className="w-full min-h-[34px] px-3 text-xs" label="Open PDF (read online)" />
+              <OpenFreePdfLink book={book} className="w-full min-h-[34px] px-3 text-xs" label={tr("Open PDF (read online)")} />
               </div>
             ) : (
               <div className="min-h-[38px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 text-center">
@@ -266,7 +268,7 @@ export const BookCard: React.FC<BookCardProps> = ({
             )
           ) : isOwned ? (
             <button type="button" className="w-full rounded-xl bg-indigo-600 text-white text-sm font-semibold py-3"
-              onClick={e => { e.stopPropagation(); onBuyNow(book); }}>Open My PDF Library</button>
+              onClick={e => { e.stopPropagation(); onBuyNow(book); }}>{tr("Open My PDF Library")}</button>
           ) : effectiveOptions.unavailable ? (
             <div className="min-h-[38px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 text-center">
               <Ban className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -283,7 +285,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                   }}
                   className="flex-1 min-h-[38px] px-2.5 rounded-xl font-semibold text-xs bg-slate-900 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white flex items-center justify-center gap-1 transition-colors shadow-2xs cursor-pointer"
                 >
-                  <span>{quickBuyEnabled ? 'Quick Buy' : 'Buy Now'}</span>
+                  <span>{quickBuyEnabled ? tr("Quick Buy") : tr("Buy Now")}</span>
                   <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
                 <button
@@ -293,7 +295,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                     void onAddToCart(book.id);
                   }}
                   aria-label={isInCart ? `${book.title} is in cart` : `Add ${book.title} to cart`}
-                  title={isInCart ? 'In Cart' : 'Add to Cart'}
+                  title={isInCart ? tr("In Cart") : tr("Add to Cart")}
                   className={`min-h-[38px] w-10 shrink-0 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
                     isInCart
                       ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
@@ -315,7 +317,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                 className="w-full min-h-[34px] px-2.5 rounded-xl font-semibold text-xs bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-500/30 flex items-center justify-center gap-1.5 transition-colors"
               >
                 <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>WhatsApp Booking</span>
+                <span>{tr("WhatsApp Booking")}</span>
               </a>
             </div>
           ) : effectiveOptions.buyNowEnabled ? (
@@ -335,12 +337,12 @@ export const BookCard: React.FC<BookCardProps> = ({
                 {isInCart ? (
                   <>
                     <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>In Cart</span>
+                    <span>{tr("In Cart")}</span>
                   </>
                 ) : (
                   <>
                     <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                    <span>Add to Cart</span>
+                    <span>{tr("Add to Cart")}</span>
                   </>
                 )}
               </button>
@@ -353,7 +355,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                 }}
                 className="min-h-[38px] px-2.5 rounded-xl font-semibold text-xs bg-slate-900 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white flex items-center justify-center gap-1 transition-colors shadow-2xs cursor-pointer"
               >
-                <span>{quickBuyEnabled ? 'Quick Buy' : 'Buy Now'}</span>
+                <span>{quickBuyEnabled ? tr("Quick Buy") : tr("Buy Now")}</span>
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
@@ -366,7 +368,7 @@ export const BookCard: React.FC<BookCardProps> = ({
               className="w-full min-h-[38px] px-3 rounded-xl font-semibold text-xs bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
             >
               <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>WhatsApp Booking</span>
+              <span>{tr("WhatsApp Booking")}</span>
             </a>
           )}
 

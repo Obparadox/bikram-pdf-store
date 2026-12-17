@@ -1,3 +1,4 @@
+import { useTranslate } from '../../language';
 import React from 'react';
 import { ArrowRight, BookOpen, Compass } from 'lucide-react';
 import { BrowseCategoryCardItem } from '../../utils/homepageCatalog';
@@ -20,12 +21,13 @@ export const BrowseByCategorySection: React.FC<BrowseByCategorySectionProps> = (
   cards,
   onSelectCategoryCard,
 }) => {
+  const tr = useTranslate();
   if (cards.length === 0) return null;
 
   return (
     <section
       id="popularCategories"
-      aria-label="Browse by Category"
+      aria-label={tr("Browse by Category")}
       className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-xs transition-colors"
     >
       <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -35,10 +37,10 @@ export const BrowseByCategorySection: React.FC<BrowseByCategorySectionProps> = (
           </div>
           <div>
             <h2 className="font-editorial text-lg sm:text-xl font-semibold text-slate-900 dark:text-white leading-tight">
-              Browse by Category
+              {tr("Browse by Category")}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Jump directly into curated exam, banking, computer, and portal study collections
+              {tr("Jump directly into curated exam, banking, computer, and portal study collections")}
             </p>
           </div>
         </div>
@@ -59,27 +61,27 @@ export const BrowseByCategorySection: React.FC<BrowseByCategorySectionProps> = (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                   <BookOpen className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
                   <span>
-                    {card.bookCount} {card.bookCount === 1 ? 'PDF Edition' : 'PDF Editions'}
+                    {card.bookCount} {card.bookCount === 1 ? tr("PDF Edition") : tr("PDF Editions")}
                   </span>
                 </span>
                 {card.lowestPrice !== null && (
                   <span className="text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300 tabular-nums">
-                    From ₹{card.lowestPrice}
+                    {tr("From ₹")}{card.lowestPrice}
                   </span>
                 )}
               </div>
 
               <h3 className="font-editorial text-base font-semibold text-slate-900 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors">
-                {card.label}
+                {tr(card.label)}
               </h3>
 
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
-                {card.description}
+                {tr(card.description)}
               </p>
             </div>
 
             <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between text-xs font-semibold text-indigo-800 dark:text-indigo-300">
-              <span>Explore Collection</span>
+              <span>{tr("Explore Collection")}</span>
               <ArrowRight
                 className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"

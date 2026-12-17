@@ -1,3 +1,4 @@
+import { useTranslate } from '../language';
 import React from 'react';
 import { BookItem } from '../data/storeData';
 import { BookCover } from './BookCover';
@@ -24,6 +25,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onClearCart,
   onCheckoutAll,
 }) => {
+  const tr = useTranslate();
   if (!isOpen) return null;
 
   const totalMrp = items.reduce((sum, b) => sum + b.mrp, 0);
@@ -34,7 +36,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Shopping cart"
+      aria-label={tr("Shopping cart")}
       className="fixed inset-0 z-50 overflow-hidden"
     >
       <div
@@ -52,10 +54,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
               <div>
                 <h2 className="text-base font-serif font-bold text-slate-900 dark:text-white leading-none">
-                  Shopping Cart
+                  {tr("Shopping Cart")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {items.length} digital {items.length === 1 ? 'edition' : 'editions'} selected
+                  {items.length} {tr("digital")} {items.length === 1 ? tr("edition") : tr("editions")} {tr("selected")}
                   {isSignedIn ? ' · Cloud Synced' : ''}
                 </p>
               </div>
@@ -78,24 +80,24 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <ShoppingBag className="w-7 h-7" />
                 </div>
                 <h3 className="text-base font-serif font-bold text-slate-900 dark:text-white mb-1">
-                  Your cart is empty
+                  {tr("Your cart is empty")}
                 </h3>
                 <p className="text-slate-500 dark:text-slate-400 text-xs max-w-[240px] mb-6 leading-relaxed">
-                  Explore our digital PDF editions and add books to your cart for instant checkout.
+                  {tr("Explore our digital PDF editions and add books to your cart for instant checkout.")}
                 </p>
                 <button
                   type="button"
                   onClick={onClose}
                   className="px-5 py-2.5 bg-slate-900 dark:bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition-colors cursor-pointer"
                 >
-                  Browse Catalogue
+                  {tr("Browse Catalogue")}
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Selected Editions
+                    {tr("Selected Editions")}
                   </span>
                   <button
                     type="button"
@@ -103,7 +105,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Clear Cart</span>
+                    <span>{tr("Clear Cart")}</span>
                   </button>
                 </div>
 
@@ -118,7 +120,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div>
                         <div className="text-[10px] font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider mb-0.5">
-                          {book.category} · {book.pages}p
+                          {tr(book.category)} · {book.pages}p
                         </div>
                         <h4 className="text-sm font-serif font-semibold text-slate-900 dark:text-white truncate">
                           {book.title}
@@ -165,11 +167,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between text-slate-500 dark:text-slate-400 text-xs">
-                  <span>Total MRP ({items.length} items)</span>
+                  <span>{tr("Total MRP (")}{items.length} {tr("items)")}</span>
                   <span className="line-through font-mono tabular-nums">₹{totalMrp}</span>
                 </div>
                 <div className="flex justify-between text-base font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-200/80 dark:border-slate-800">
-                  <span>Payable Total</span>
+                  <span>{tr("Payable Total")}</span>
                   <span className="font-mono tabular-nums text-lg">₹{totalPrice}</span>
                 </div>
               </div>
@@ -180,7 +182,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   onClick={onCheckoutAll}
                   className="w-full py-3.5 px-4 bg-slate-900 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold rounded-xl shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer text-sm"
                 >
-                  <span>Proceed to Secure Checkout</span>
+                  <span>{tr("Proceed to Secure Checkout")}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (

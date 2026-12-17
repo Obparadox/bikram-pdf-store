@@ -1,3 +1,4 @@
+import { useTranslate } from '../../language';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { HomepageBannerRecord } from '../../data/storeData';
@@ -23,6 +24,7 @@ const BannerPanel: React.FC<{
   onActivate: (destination: string) => void;
   compact?: boolean;
 }> = ({ banner, index, onActivate, compact = false }) => {
+  const tr = useTranslate();
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
@@ -71,18 +73,18 @@ const BannerPanel: React.FC<{
           </div>
 
           <h2 className="font-editorial text-xl sm:text-2xl lg:text-[1.7rem] font-semibold text-white leading-[1.16] tracking-tight drop-shadow-xs line-clamp-2">
-            {banner.title}
+            {tr(banner.title)}
           </h2>
 
           {banner.subtitle && (
             <p className="text-xs sm:text-sm font-semibold text-sky-200 leading-snug line-clamp-2">
-              {banner.subtitle}
+              {tr(banner.subtitle)}
             </p>
           )}
 
           {banner.description && (
             <p className="hidden sm:block text-xs text-slate-200/90 leading-relaxed line-clamp-2 max-w-md">
-              {banner.description}
+              {tr(banner.description)}
             </p>
           )}
         </div>
@@ -93,7 +95,7 @@ const BannerPanel: React.FC<{
             onClick={() => onActivate(banner.ctaDestination || '#catalogSection')}
             className="max-w-[calc(100%-1rem)] min-h-[38px] sm:min-h-[40px] px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-200 text-slate-950 hover:bg-amber-300 hover:text-slate-950 inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
           >
-            <span>{banner.ctaLabel || 'Explore Books'}</span>
+            <span>{tr(banner.ctaLabel || "Explore Books")}</span>
             <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
           </button>
         </div>

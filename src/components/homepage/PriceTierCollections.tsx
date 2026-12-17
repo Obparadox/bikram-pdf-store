@@ -1,3 +1,4 @@
+import { useTranslate } from '../../language';
 import React from 'react';
 import { Tag } from 'lucide-react';
 import { BookItem, DEFAULT_PAYMENT_SETTINGS, PaymentSettings } from '../../data/storeData';
@@ -36,6 +37,7 @@ export const PriceTierCollections: React.FC<PriceTierCollectionsProps> = ({
   onViewAllTier,
   onBrowseAllBooks,
 }) => {
+  const tr = useTranslate();
   return (
     <div id="priceTiersSection" className="space-y-4">
       {/* Three-Tier Value Quick-Jump Bar */}
@@ -46,10 +48,10 @@ export const PriceTierCollections: React.FC<PriceTierCollectionsProps> = ({
           </div>
           <div>
             <h2 className="font-editorial text-lg sm:text-xl font-semibold text-slate-900 dark:text-white leading-tight">
-              Shop by Affordable Price Tiers
+              {tr("Shop by Affordable Price Tiers")}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Browse available paid PDFs by budget.
+              {tr("Browse available paid PDFs by budget.")}
             </p>
           </div>
         </div>
@@ -70,7 +72,7 @@ export const PriceTierCollections: React.FC<PriceTierCollectionsProps> = ({
                 onClick={() => onViewAllTier(tierCol.preset)}
                 className={`min-h-[36px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums cursor-pointer ${accent}`}
               >
-                <span>Up to ₹{tierCol.tier}</span>
+                <span>{tr("Up to ₹")}{tierCol.tier}</span>
                 <span className="opacity-70">({tierCol.books.length})</span>
               </button>
             );

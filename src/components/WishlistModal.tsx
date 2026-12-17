@@ -1,3 +1,4 @@
+import { useTranslate } from '../language';
 import React from 'react';
 import { BookItem } from '../data/storeData';
 import { BookCover } from './BookCover';
@@ -24,13 +25,14 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
   onRemoveFromWishlist,
   onMoveAllToCart,
 }) => {
+  const tr = useTranslate();
   if (!isOpen) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Saved Wishlist"
+      aria-label={tr("Saved Wishlist")}
       className="fixed inset-0 z-50 overflow-hidden"
     >
       <div
@@ -48,10 +50,10 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
               </div>
               <div>
                 <h2 className="text-base font-serif font-bold text-slate-900 dark:text-white leading-none">
-                  Saved Wishlist
+                  {tr("Saved Wishlist")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {items.length} {items.length === 1 ? 'edition' : 'editions'} bookmarked
+                  {items.length} {items.length === 1 ? tr("edition") : tr("editions")} bookmarked
                 </p>
               </div>
             </div>
@@ -73,7 +75,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                   <Heart className="w-7 h-7" />
                 </div>
                 <h3 className="text-base font-serif font-bold text-slate-900 dark:text-white mb-1">
-                  Your wishlist is empty
+                  {tr("Your wishlist is empty")}
                 </h3>
                 <p className="text-slate-500 dark:text-slate-400 text-xs max-w-[240px] mb-6 leading-relaxed">
                   Tap the heart icon on any book card to save editions for later reading and price-drop tracking.
@@ -83,7 +85,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                   onClick={onClose}
                   className="px-5 py-2.5 bg-slate-900 dark:bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition-colors cursor-pointer"
                 >
-                  Explore Books
+                  {tr("Explore Books")}
                 </button>
               </div>
             ) : (
@@ -109,7 +111,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                         <div>
                           <div className="flex justify-between items-start gap-2">
                             <div className="text-[10px] font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider mb-0.5">
-                              {book.category} · {book.pages}p
+                              {tr(book.category)} · {book.pages}p
                             </div>
                             <button
                               type="button"
@@ -156,12 +158,12 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                             {inCart ? (
                               <>
                                 <Check className="w-3.5 h-3.5" />
-                                <span>In Cart</span>
+                                <span>{tr("In Cart")}</span>
                               </>
                             ) : (
                               <>
                                 <ShoppingBag className="w-3.5 h-3.5" />
-                                <span>Move to Cart</span>
+                                <span>{tr("Move to Cart")}</span>
                               </>
                             )}
                           </button>
@@ -183,7 +185,7 @@ export const WishlistModal: React.FC<WishlistModalProps> = ({
                 className="w-full py-3.5 px-4 bg-slate-900 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold rounded-xl shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer text-sm"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Add All Saved Books to Cart</span>
+                <span>{tr("Add All Saved Books to Cart")}</span>
               </button>
             </div>
           )}

@@ -1,3 +1,4 @@
+import { useTranslate, LanguageSelector } from '../language';
 import React, { useRef, useEffect } from 'react';
 import {
   ShoppingBag,
@@ -77,6 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSignIn,
   onSignOut,
 }) => {
+  const tr = useTranslate();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -100,22 +102,23 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Editorial Top Strip */}
       <div className="bg-slate-900 dark:bg-slate-950 text-slate-300 text-[11px] py-1.5 px-4 border-b border-slate-800">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 truncate">
+          <div className="flex flex-1 items-center gap-2 truncate">
             <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
             <span className="truncate">
-              PDF delivery after verification · Official IIBF Certified Banking &amp; CSC Centre (Gumki, WB)
+              {tr("PDF delivery after verification · Official IIBF Certified Banking & CSC Centre (Gumki, WB)")}
             </span>
           </div>
+          <LanguageSelector />
           <div className="hidden md:flex items-center gap-4 shrink-0 text-slate-400">
-            <a className="xl:hidden" href="#catalogSection">Catalogue</a>
-            {showCspLink && <a className="xl:hidden" href="#servicesSection">CSP Services</a>}
-            {showSmartToolsLink && <a className="xl:hidden" href="#smartToolsSection">Smart Tools</a>}
+            <a className="xl:hidden" href="#catalogSection">{tr("Catalogue")}</a>
+            {showCspLink && <a className="xl:hidden" href="#servicesSection">{tr("CSP Services")}</a>}
+            {showSmartToolsLink && <a className="xl:hidden" href="#smartToolsSection">{tr("Smart Tools")}</a>}
             <button
               type="button"
               onClick={onOpenDownloads || onOpenOrders}
               className="hover:text-white transition-colors cursor-pointer"
             >
-              My PDF Downloads
+              {tr("My PDF Downloads")}
             </button>
           </div>
         </div>
@@ -126,7 +129,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Brand Logo */}
           <a
             href="#top"
-            aria-label="Bikram PDF Home"
+            aria-label={tr("Bikram PDF Home")}
             className="flex items-center gap-2 min-w-0 group focus:outline-none"
           >
             <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-indigo-600 flex items-center justify-center text-white shadow-xs group-hover:bg-indigo-700 dark:group-hover:bg-indigo-500 transition-colors">
@@ -137,34 +140,34 @@ export const Navbar: React.FC<NavbarProps> = ({
                 Bikram <span className="text-indigo-700 dark:text-indigo-400">PDF</span>
               </div>
               <div className="hidden min-[380px]:block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400 mt-1">
-                Digital Bookstore
+                {tr("Digital Bookstore")}
               </div>
             </div>
           </a>
 
           {/* Primary Navigation Links */}
           <nav
-            aria-label="Main navigation"
+            aria-label={tr("Main navigation")}
             className="hidden xl:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300 shrink-0"
           >
             <a
               href="#catalogSection"
               className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
             >
-              Catalogue
+              {tr("Catalogue")}
             </a>
             <a
               href="#popularCategories"
               className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
             >
-              Subjects
+              {tr("Subjects")}
             </a>
             {showCspLink && (
               <a
                 href="#servicesSection"
                 className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
               >
-                CSP Services
+                {tr("CSP Services")}
               </a>
             )}
             {showSmartToolsLink && (
@@ -172,7 +175,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 href="#smartToolsSection"
                 className="hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
               >
-                Smart Tools
+                {tr("Smart Tools")}
               </a>
             )}
           </nav>
@@ -188,15 +191,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search books, subjects, or exams..."
-                aria-label="Search books by title, category, or keyword"
+                placeholder={tr("Search books, subjects, or exams...")}
+                aria-label={tr("Search books by title, category, or keyword")}
                 className="block w-full pl-10 pr-14 py-2 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 transition-all"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
-                  aria-label="Clear search"
+                  aria-label={tr("Clear search")}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
                   <X className="h-4 w-4" />
@@ -217,7 +220,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onToggleDarkMode}
-              aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={isDarkMode ? tr("Switch to light mode") : tr("Switch to dark mode")}
               title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
               className="p-2.5 text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             >
@@ -232,8 +235,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenWishlist}
-              aria-label="Open wishlist"
-              title="Saved Wishlist"
+              aria-label={tr("Open wishlist")}
+              title={tr("Saved Wishlist")}
               className="relative p-2.5 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             >
               <Heart className="w-4 h-4" />
@@ -252,7 +255,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="relative px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Package className="w-4 h-4" />
-              <span className="hidden xl:inline">Customer Hub</span>
+              <span className="hidden xl:inline">{tr("Customer Hub")}</span>
               {ordersCount > 0 && (
                 <span className="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums">
                   {ordersCount}
@@ -265,7 +268,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={onToggleManager}
-                title="Owner & Admin Console"
+                title={tr("Owner & Admin Console")}
                 className={`px-3 py-2 text-xs font-semibold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer border ${
                   isManagerOpen
                     ? 'bg-amber-500 text-slate-950 border-amber-400'
@@ -273,7 +276,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               >
                 <Shield className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline">Admin</span>
+                <span className="hidden xl:inline">{tr("Admin")}</span>
               </button>
             )}
 
@@ -281,11 +284,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenCart}
-              aria-label="Open shopping cart"
+              aria-label={tr("Open shopping cart")}
               className="flex items-center gap-2 bg-slate-900 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>Cart</span>
+              <span>{tr("Cart")}</span>
               <span className="bg-white/20 text-white px-1.5 py-0.5 rounded-md text-[11px] font-mono tabular-nums">
                 {cartCount}
               </span>
@@ -318,8 +321,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={onSignOut}
-                  aria-label="Sign out"
-                  title="Sign Out"
+                  aria-label={tr("Sign out")}
+                  title={tr("Sign Out")}
                   className="p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
@@ -332,7 +335,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-400 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-200 dark:hover:border-indigo-500/40 bg-white dark:bg-slate-800 transition-all cursor-pointer"
               >
                 <UserIcon className="w-3.5 h-3.5" />
-                <span>Sign In</span>
+                <span>{tr("Sign In")}</span>
               </button>
             )}
           </div>
@@ -342,7 +345,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onToggleDarkMode}
-              aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={isDarkMode ? tr("Switch to light mode") : tr("Switch to dark mode")}
               className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
             >
               {isDarkMode ? (
@@ -355,7 +358,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenOrders}
-              aria-label="Open Customer Hub"
+              aria-label={tr("Open Customer Hub")}
               className="relative p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
             >
               <Package className="w-5 h-5" />
@@ -369,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenCart}
-              aria-label="Open cart"
+              aria-label={tr("Open cart")}
               className="relative p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
             >
               <ShoppingBag className="w-5 h-5" />
@@ -383,7 +386,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onSetMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={isMobileMenuOpen ? tr("Close menu") : tr("Open menu")}
               className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -401,8 +404,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search books, categories, or subjects..."
-              aria-label="Search books"
+              placeholder={tr("Search books, categories, or subjects...")}
+              aria-label={tr("Search books")}
               className="block w-full pl-10 pr-9 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
             />
             {searchQuery && (
@@ -422,9 +425,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       {isMobileMenuOpen && (
         <div className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 pt-2 pb-5 space-y-2.5 shadow-xl">
           <nav className="flex flex-wrap gap-4 py-2 text-sm font-semibold" onClick={() => onSetMobileMenuOpen(false)}>
-            <a href="#catalogSection">Catalogue</a>
-            {showCspLink && <a href="#servicesSection">CSP Services</a>}
-            {showSmartToolsLink && <a href="#smartToolsSection">Smart Tools</a>}
+            <a href="#catalogSection">{tr("Catalogue")}</a>
+            {showCspLink && <a href="#servicesSection">{tr("CSP Services")}</a>}
+            {showSmartToolsLink && <a href="#smartToolsSection">{tr("Smart Tools")}</a>}
           </nav>
           {/* Quick Category Pills in Mobile Menu */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 border-b border-slate-100 dark:border-slate-800">
@@ -445,7 +448,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  {cat === 'All' ? 'All Books' : cat} ({count})
+                  {cat === 'All' ? tr("All Books") : tr(cat)} ({count})
                 </button>
               );
             })}
@@ -461,7 +464,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <div className="flex items-center gap-3">
               <Heart className="w-4 h-4 text-rose-500" />
-              <span>Saved Wishlist</span>
+              <span>{tr("Saved Wishlist")}</span>
             </div>
             <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-full text-xs font-bold">
               {wishlistCount}
@@ -478,7 +481,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <div className="flex items-center gap-3">
               <Package className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span>Customer Hub (Orders &amp; Tracking)</span>
+              <span>{tr("Customer Hub (Orders & Tracking)")}</span>
             </div>
             <span className="bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full text-xs font-bold">
               {ordersCount}
@@ -496,7 +499,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <div className="flex items-center gap-3">
                 <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>My PDF Downloads</span>
+                <span>{tr("My PDF Downloads")}</span>
               </div>
             </button>
           )}
@@ -512,7 +515,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <div className="flex items-center gap-3">
                 <Bell className="w-4 h-4 text-amber-500" />
-                <span>Price Alerts &amp; CSP Requests</span>
+                <span>{tr("Price Alerts & CSP Requests")}</span>
               </div>
             </button>
           )}
@@ -528,7 +531,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <div className="flex items-center gap-3">
                 <Shield className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Owner &amp; Admin Console</span>
+                <span>{tr("Owner & Admin Console")}</span>
               </div>
             </button>
           )}
@@ -566,7 +569,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                   className="px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/20 rounded-lg"
                 >
-                  Sign Out
+                  {tr("Sign Out")}
                 </button>
               </div>
             ) : (
@@ -579,7 +582,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="w-full flex items-center justify-center gap-2 bg-slate-900 dark:bg-indigo-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm"
               >
                 <UserIcon className="w-4 h-4" />
-                <span>Sign In with Google</span>
+                <span>{tr("Sign In with Google")}</span>
               </button>
             )}
           </div>
