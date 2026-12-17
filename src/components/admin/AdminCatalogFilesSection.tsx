@@ -264,7 +264,7 @@ export const AdminCatalogDirectory: React.FC<AdminCatalogTableProps> = ({
                               ? 'Private Storage'
                               : hasPrivate
                               ? 'Linked URL'
-                              : 'Missing PDF'}
+                              : book.hasDigitalFile && !asset ? 'File on record' : 'Missing PDF'}
                           </span>
                         </span>
                         {asset?.driveUploadStatus === 'verified' && asset.driveFileId && (
@@ -291,7 +291,7 @@ export const AdminCatalogDirectory: React.FC<AdminCatalogTableProps> = ({
                           className="min-h-[30px] px-2.5 py-1 rounded-md border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 font-semibold inline-flex items-center gap-1"
                         >
                           <Edit3 className="w-3 h-3" aria-hidden="true" />
-                          <span>Edit</span>
+                          <span>Quick Edit</span>
                         </button>
                         {onTogglePublished && (
                           <button
