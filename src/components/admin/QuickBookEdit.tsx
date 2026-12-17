@@ -1,3 +1,6 @@
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { db } from '../../firebase';
+import { drivePdfViewUrl } from '../../utils/driveBookFiles';
 import { useState, type FormEvent } from 'react';
 import { BLUEPRINT_LIMITS, type BookItem } from '../../data/storeData';
 import { useFirebase } from '../../context/FirebaseContext';
@@ -11,13 +14,42 @@ interface Props {
 }
 
 export function QuickBookEdit({book,onClose,onFullEdit,onNotify}: Props) {
-  const { saveListingDetails } = useFirebase();
+  const { saveListingDetails,bookAssets } = useFirebase();
   const [price,setPrice] = useState(String(book.price));
   const [mrp,setMrp] = useState(String(book.mrp));
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const free = book.accessType === 'free';
   const limits = BLUEPRINT_LIMITS.book;
+
+  const [sample,setSample] = useState('');
+  const maxPages = Math.min(3,Math.ceil(book.pages/10));
+  const [count,setCount] = useState(maxPages);
+  const original = drivePdfViewUrl(bookAssets?.[book.id]?.driveWebViewLink || '');
+  async function attach() {
+    if (busy) return;
+    setError('');
+    const url = drivePdfViewUrl(sample);
+    if (!url || !original || url.split('/')[5] === original.split('/')[5])
+      return setError('Use a separate sample Drive link.');
+    if (!Number.isInteger(count) || count<1 || count>maxPages) return setError('Check sample length.');
+    setBusy(true);
+    try {
+      await runTransaction(db,async tx=>{
+        const ref = doc(db,'books',book.id);
+        const current = (await tx.get(ref)).data();
+        const asset = (await tx.get(doc(db,'book_assets',book.id))).data();
+        if (!current || current.accessType !== 'paid' || current.pages !== book.pages ||
+            current.samplePdfUrl || current.previewPdfUrl || drivePdfViewUrl(asset?.driveWebViewLink || '') !== original)
+          throw new Error('Listing changed. Reopen Quick Edit.');
+        tx.update(ref,{previewPdfUrl:url,samplePdfUrl:url,previewPageCount:count,
+          previewPercentage:Math.min(10,Math.ceil(100*count/book.pages)),updatedAt:serverTimestamp()});
+      });
+      onNotify('Sample attached. The original and listing details are unchanged.');
+      setSample('');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not attach sample.'); }
+    finally { setBusy(false); }
+  }
 
   async function save(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,6 +105,20 @@ export function QuickBookEdit({book,onClose,onFullEdit,onNotify}: Props) {
         <textarea name="description" defaultValue={book.description} rows={3} required minLength={4}
           maxLength={limits.descriptionMax} className={ADMIN_INPUT_CLASS}/>
       </label>
+      {!free && original && book.pages>1 && !book.previewPdfUrl && !book.samplePdfUrl &&
+        <details className="sm:col-span-2 border rounded-lg p-3">
+          <summary className="font-semibold cursor-pointer">Attach an existing sample</summary>
+          <p className="my-2">Use a separate public PDF containing only the first {maxPages} page(s) or fewer. Check the sample before attaching it. This saves only the preview.</p>
+          <label className="grid gap-1">Sample Drive link
+            <input value={sample} onChange={e=>setSample(e.target.value)} className={ADMIN_INPUT_CLASS}/>
+          </label>
+          <label className="grid gap-1 my-2">Sample pages
+            <select value={count} onChange={e=>setCount(Number(e.target.value))} className={ADMIN_INPUT_CLASS}>
+              {Array.from({length:maxPages},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
+            </select>
+          </label>
+          <button type="button" disabled={!sample} onClick={attach} className="rounded-lg bg-indigo-700 text-white p-2 disabled:opacity-50">Attach sample to listing</button>
+        </details>}
       {error && <p role="alert" className="sm:col-span-2 text-red-700 dark:text-red-300">{error}</p>}
       <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
         <button type="submit" className="rounded-lg bg-indigo-700 px-4 py-3 text-white font-semibold">{busy ? 'Saving…' : 'Save changes'}</button>
