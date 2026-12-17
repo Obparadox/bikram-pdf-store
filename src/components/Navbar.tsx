@@ -103,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-2 truncate">
             <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
             <span className="truncate">
-              Instant verified PDF delivery · Official IIBF Certified Banking &amp; CSC Centre (Gumki, WB)
+              PDF delivery after verification · Official IIBF Certified Banking &amp; CSC Centre (Gumki, WB)
             </span>
           </div>
           <div className="hidden md:flex items-center gap-4 shrink-0 text-slate-400">

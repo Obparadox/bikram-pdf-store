@@ -1,3 +1,4 @@
+import { orderAddress } from '../utils/pdfDelivery';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
@@ -668,18 +669,24 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
             </form>
           ) : activeTab === 'downloads' ? (
             <div className="space-y-4">
+              {orders.filter(order => order.status === 'pending_verification' && order.paymentStatus === 'verified').map(order =>
+                <div key={order.orderId} className="rounded-xl bg-amber-50 text-amber-900 text-sm p-4">
+                  Payment verified · Delivery pending for {order.items.map(i => i.title).join(', ')} ({order.orderId}).
+                  Use your purchase email for restricted Drive files.
+                </div>
+              )}
               {/* Ready-to-Download Purchased PDFs */}
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     Your Purchased PDF Library ({verifiedLibraryEntries.length})
                   </h4>
-                  <span className="text-[11px] text-slate-500">Protected 5-min links</span>
+                  <span className="text-[11px] text-slate-500">Use your purchase email in Drive</span>
                 </div>
 
                 {verifiedLibraryEntries.length === 0 ? (
                   <p className="text-xs text-slate-500 py-3">
-                    Verified PDF editions you purchase will appear here for instant re-download across any device.
+                    Your PDFs appear here once the store verifies payment and attaches your delivery link.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -701,7 +708,9 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                               {entry.dlCount}/{entry.dlMax} downloads used
                             </div>
                           </div>
-                          {onRequestProtectedDownload ? (
+                          {!orderAddress(entry.order.pdfDeliveryLink || '', entry.order.items.length) ? (
+                            <span className="text-xs text-amber-700">Link pending · Contact support with this order ID</span>
+                          ) : onRequestProtectedDownload ? (
                             <button
                               type="button"
                               disabled={Boolean(downloadingKey) || quotaExhausted}
@@ -718,7 +727,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                                   ? 'Limit Reached'
                                   : isBusy
                                   ? 'Preparing...'
-                                  : 'Download PDF'}
+                                  : entry.order.items.length > 1 ? 'Open order folder' : 'Open PDF'}
                               </span>
                             </button>
                           ) : entry.order.pdfDeliveryLink ? (
@@ -1139,7 +1148,7 @@ export const OrdersModal: React.FC<OrdersModalProps> = ({
                                       {isBusy
                                         ? 'Preparing Protected Download...'
                                         : `Download PDF${
-                                            order.items.length > 1 ? `: ${item.title}` : ''
+                                            order.items.length > 1 ? ' · Order folder' : ''
                                           } (${dlCount}/${dlMax})`}
                                     </span>
                                   </button>

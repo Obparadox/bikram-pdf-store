@@ -264,10 +264,13 @@ export const BookCard: React.FC<BookCardProps> = ({
                 <span>{effectiveOptions.unavailableMessage}</span>
               </div>
             )
+          ) : isOwned ? (
+            <button type="button" className="w-full rounded-xl bg-indigo-600 text-white text-sm font-semibold py-3"
+              onClick={e => { e.stopPropagation(); onBuyNow(book); }}>Open My PDF Library</button>
           ) : effectiveOptions.unavailable ? (
             <div className="min-h-[38px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 text-center">
               <Ban className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>Currently unavailable for purchase</span>
+              <span>{effectiveOptions.unavailableMessage}</span>
             </div>
           ) : effectiveOptions.buyNowEnabled && effectiveOptions.whatsappBookingEnabled ? (
             <div className="space-y-2">

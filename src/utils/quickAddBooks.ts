@@ -11,6 +11,8 @@ import {
   BookTheme,
   convertCloudShareUrl,
 } from '../data/storeData';
+import { downloadAddress, placeholder } from './pdfDelivery';
+import { drivePdfViewUrl } from './driveBookFiles';
 import { validateAlternativeDeliveryUrlSyntax } from './storePurchaseControls';
 
 export const QUICK_ADD_CATEGORIES = BLUEPRINT_LIMITS.book.categories as readonly string[];
@@ -114,10 +116,12 @@ export function parseQuickAddText(text: string, defaults: QuickAddDefaults): Qui
     let isDrive = false;
     if (!rawLink) {
       errors.push('No PDF link found.');
+    } else if (placeholder(rawLink)) {
+      errors.push('Replace YOUR_FILE_ID with a real PDF link.');
     } else {
       const converted = convertCloudShareUrl(rawLink);
       isDrive = converted.provider === 'google_drive';
-      const check = validateAlternativeDeliveryUrlSyntax(converted.directUrl);
+      const check = validateAlternativeDeliveryUrlSyntax(isDrive ? downloadAddress(rawLink) : converted.directUrl);
       if (!check.valid) {
         errors.push(check.error || 'The link is not allowed.');
       } else {
@@ -126,7 +130,7 @@ export function parseQuickAddText(text: string, defaults: QuickAddDefaults): Qui
           warnings.push('Check that this link starts a PDF download when opened.');
         }
         if (isDrive) {
-          warnings.push('In Drive set sharing to "Anyone with the link" or customers cannot download.');
+          warnings.push(resolvedAccess === 'free' ? 'Check the file opens while signed out.' : 'Share privately with the buyer after verification.');
         }
       }
     }
@@ -219,6 +223,7 @@ export function buildQuickAddRecords(
 
   const asset: BookAssetRecord = {
     bookId: options.id,
+    ...(!isFree && row.isDrive ? { driveWebViewLink: drivePdfViewUrl(row.deliveryUrl) } : {}),
     pdfUrl: row.deliveryUrl,
     storagePath: '',
     maxDownloads: BLUEPRINT_LIMITS.bookAsset.defaultMaxDownloads,

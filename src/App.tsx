@@ -1,3 +1,5 @@
+import { hasVerifiedBookDeliverySource } from './utils/storePurchaseControls';
+import { ownedIds, readyListing } from './utils/pdfDelivery';
 import { drivePdfViewUrl } from './utils/driveBookFiles';
 /**
  * @license
@@ -110,11 +112,11 @@ export default function App() {
     isBootstrappedAdmin,
     isAppCheckEnabled,
     isCatalogSeeded,
-    books,
+    books: inventory,
     bookAssets,
     adminMembers,
     paymentSettings,
-    orders,
+    orders: allOrders,
     paymentEvents,
     paymentTransactions,
     downloadLogs,
@@ -126,7 +128,7 @@ export default function App() {
     userSubscribedEmail,
     wishlistIds,
     cartIds,
-    recentlyViewedBooks,
+    recentlyViewedBooks: recentHistory,
     reviewStatsByBookId,
     recordBookView,
     clearRecentlyViewed,
@@ -187,6 +189,14 @@ export default function App() {
     refreshAdminOverview,
   } = useFirebase();
 
+  const books = useMemo(() => inventory.filter(readyListing).sort((a, b) =>
+    Number(hasVerifiedBookDeliverySource(b)) - Number(hasVerifiedBookDeliverySource(a))), [inventory]);
+  const availableBooks = useMemo(() => books.filter(hasVerifiedBookDeliverySource), [books]);
+  const orders = useMemo(() => allOrders.filter(order => user?.uid && order.userId === user.uid), [allOrders, user]);
+  const recentlyViewedBooks = useMemo(() => {
+    const byId = new Map(books.map(book => [book.id, book]));
+    return recentHistory.map(book => byId.get(book.id)).filter((b): b is BookItem => Boolean(b));
+  }, [recentHistory, books]);
   const isOnline = useOnlineStatus();
 
   const [newsletterEmail, setNewsletterEmail] = useState<string>('');
@@ -549,7 +559,7 @@ export default function App() {
   const activeHomepageBanners = useMemo(() => {
     const activeFromDb = filterActiveScheduledBanners(homepageBanners);
     if (activeFromDb.length) return activeFromDb;
-    const prices = [...new Set(getPaidBooks(books).map(book => book.price))].sort((a, b) => a - b);
+    const prices = [...new Set(getPaidBooks(availableBooks).map(book => book.price))].sort((a, b) => a - b);
     return DEFAULT_HOMEPAGE_BANNERS.map(banner => {
       if (banner.bannerId === 'default-study-more' && prices.length) {
         return { ...banner, subtitle: `Paid PDFs from ₹${prices[0]}` };
@@ -559,14 +569,14 @@ export default function App() {
       }
       return banner;
     });
-  }, [homepageBanners, books]);
+  }, [homepageBanners, availableBooks]);
 
   const navCategoryCounts = useMemo(() => countBooksForNavCategories(books), [books]);
   const freeBooks = useMemo(() => getFreeBooks(books), [books]);
-  const priceTierCollections = useMemo(() => getPriceTierCollections(books).filter(tier => tier.books.length > 0), [books]);
+  const priceTierCollections = useMemo(() => getPriceTierCollections(availableBooks).filter(tier => tier.books.length > 0), [availableBooks]);
   const popularBooks = useMemo(
-    () => getPopularBooks(books, orders, reviewStatsByBookId, 8),
-    [books, orders, reviewStatsByBookId]
+    () => getPopularBooks(books, allOrders, reviewStatsByBookId, 8),
+    [books, allOrders, reviewStatsByBookId]
   );
   const examPrepBooks = useMemo(() => getExamPrepBooks(books, 8), [books]);
   const recentlyAddedBooks = useMemo(() => getRecentlyAddedBooks(books, 8), [books]);
@@ -704,19 +714,13 @@ export default function App() {
     return byId;
   }, [books, recentlyViewedBooks]);
 
-  const ownedBookIds = useMemo(() => {
-    const owned = new Set<string>();
-    for (const order of orders) {
-      const isVerifiedPaid =
-        order.status === 'verified_delivered' &&
-        (!order.paymentStatus || order.paymentStatus === 'verified');
-      if (!isVerifiedPaid) continue;
-      for (const item of order.items) {
-        owned.add(item.id);
-      }
-    }
-    return owned;
-  }, [orders]);
+  const ownedBookIds = useMemo(() => ownedIds(orders), [orders]);
+  const openLibrary = () => {
+    setPreviewBookId(null);
+    setIsCartOpen(false);
+    setOrdersModalInitialTab('downloads');
+    setIsOrdersOpen(true);
+  };
 
   const activePriceAlertMap = useMemo(() => {
     const map = new Map<string, PriceAlertRecord>();
@@ -757,10 +761,10 @@ export default function App() {
   );
 
   const cartItems = useMemo(() => {
-    return cartIds
+    return cartIds.filter(id => !ownedBookIds.has(id))
       .map((id) => allKnownBooks.get(id))
       .filter((b): b is BookItem => Boolean(b));
-  }, [cartIds, allKnownBooks]);
+  }, [cartIds, allKnownBooks, ownedBookIds]);
 
   const wishlistItems = useMemo(() => {
     return Array.from(wishlistIds)
@@ -821,18 +825,12 @@ export default function App() {
   };
 
   const handleAddToCart = async (id: string) => {
+    if (ownedBookIds.has(id)) return openLibrary();
     const targetBook = books.find((b) => b.id === id);
-    if (targetBook) {
-      const eff = resolveEffectivePaymentOptions(targetBook, paymentSettings);
-      if (!eff.buyNowEnabled) {
-        showToast(eff.buyNowBlockedReason || 'Online Buy Now is currently disabled for this edition.');
-        return;
-      }
-      if (quickBuyEnabled) {
-        handleBuySingleBook(targetBook);
-        return;
-      }
-    }
+    if (!targetBook) return showToast('This edition is no longer listed.');
+    const eff = resolveEffectivePaymentOptions(targetBook, paymentSettings);
+    if (!eff.buyNowEnabled) return showToast(eff.buyNowBlockedReason || 'Online Buy Now is currently disabled for this edition.');
+    if (quickBuyEnabled) return handleBuySingleBook(targetBook);
     try {
       const added = await addToCart(id);
       showToast(added ? 'Added to PDF Cart.' : 'Already in PDF Cart.');
@@ -960,7 +958,7 @@ export default function App() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      showToast(`Downloading Free PDF: ${book.title}`);
+      showToast(`Opening download for ${book.title}`);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Could not download this Free PDF right now.';
@@ -971,6 +969,7 @@ export default function App() {
   };
 
   const handleBuySingleBook = (book: BookItem) => {
+    if (ownedBookIds.has(book.id)) return openLibrary();
     const eff = resolveEffectivePaymentOptions(book, paymentSettings);
     if (eff.isFreePdf) {
       void handleDownloadFreePdf(book);
@@ -1267,12 +1266,12 @@ export default function App() {
             }
           >
             <OwnerManagerPanel
-              books={books}
+              books={inventory}
               bookAssets={bookAssets}
               adminMembers={adminMembers}
               editingBook={editingBook}
               paymentSettings={paymentSettings}
-              orders={orders}
+              orders={allOrders}
               paymentEvents={paymentEvents}
               paymentTransactions={paymentTransactions}
               downloadLogs={downloadLogs}
@@ -1399,6 +1398,7 @@ export default function App() {
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
+            ownedBookIds={ownedBookIds}
             onBuyNow={handleBuySingleBook}
           />
         )}
@@ -1407,6 +1407,7 @@ export default function App() {
         {siteFeatures.priceTiers && priceTierCollections.length > 0 && (
           <PriceTierCollections
             collections={priceTierCollections}
+            ownedBookIds={ownedBookIds}
             paymentSettings={paymentSettings}
             wishlistIds={wishlistIds}
             reviewStatsByBookId={reviewStatsByBookId}
@@ -1482,6 +1483,7 @@ export default function App() {
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
+            ownedBookIds={ownedBookIds}
             onBuyNow={handleBuySingleBook}
           />
         )}
@@ -1511,6 +1513,7 @@ export default function App() {
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
+            ownedBookIds={ownedBookIds}
             onBuyNow={handleBuySingleBook}
           />
         )}
@@ -1541,6 +1544,7 @@ export default function App() {
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
+            ownedBookIds={ownedBookIds}
             onBuyNow={handleBuySingleBook}
           />
         )}
@@ -1554,7 +1558,7 @@ export default function App() {
             paymentSettings={paymentSettings}
             items={bestValueBooks.map((book) => ({
               book,
-              highlightNote: `${book.pages} pages · Instant PDF Delivery`,
+              highlightNote: `${book.pages} pages · Delivery after verification`,
             }))}
             viewAllLabel="Sort Lowest Price"
             onViewAll={() => {
@@ -1573,6 +1577,7 @@ export default function App() {
             onDownloadFreePdf={(b) => {
               void handleDownloadFreePdf(b);
             }}
+            ownedBookIds={ownedBookIds}
             onBuyNow={handleBuySingleBook}
           />
         )}
@@ -1674,7 +1679,7 @@ export default function App() {
                   : activeCategory}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Select a book for details, reader reviews and available previews.
+                {availableBooks.length} available · {books.length - availableBooks.length} pending. Paid PDFs appear in My PDF Downloads after verification and delivery.
               </p>
             </div>
 

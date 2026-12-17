@@ -343,7 +343,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                   <div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">Delivery</div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      Instant Cloud Unlock
+                      {effectiveOptions.isFreePdf ? 'Free download' : !effectiveOptions.hasValidDeliverySource ? 'PDF pending' : 'After payment verification'}
                     </div>
                   </div>
                 </div>
@@ -405,7 +405,7 @@ export const BookModal: React.FC<BookModalProps> = ({
                 ) : effectiveOptions.unavailable ? (
                   <div className="flex-1 py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold flex items-center justify-center gap-2">
                     <Ban className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>Currently unavailable for purchase</span>
+                    <span>{effectiveOptions.unavailableMessage}</span>
                   </div>
                 ) : (
                   <>

@@ -61,6 +61,7 @@ export interface EffectivePurchaseOptions {
  * Legacy books without the new `deliveryProvider`/`deliveryStatus` fields remain backward-compatible.
  */
 export function hasVerifiedBookDeliverySource(book: BookItem): boolean {
+  if (book.hasDigitalFile === false && !book.pdfUrl?.trim() && !(book.accessType === 'free' && book.sampleStoragePath)) return false;
   if (book.deliveryStatus === 'missing' || book.deliveryStatus === 'disabled') {
     return false;
   }
@@ -181,7 +182,7 @@ export function resolveEffectivePaymentOptions(
   }
 
   const buyNowEnabled = buyNowAllowedBySwitches && hasValidDeliverySource;
-  const whatsappBookingEnabled = resolveOverrideAgainstGlobal(
+  const whatsappBookingEnabled = book.hasDigitalFile !== false && resolveOverrideAgainstGlobal(
     globalWhatsAppBookingEnabled,
     book.whatsappBookingOverride
   );
@@ -202,7 +203,7 @@ export function resolveEffectivePaymentOptions(
     buyNowBlockedReason,
     whatsappMessage,
     whatsappUrl,
-    unavailableMessage: 'Currently unavailable for purchase',
+    unavailableMessage: hasValidDeliverySource ? 'Currently unavailable for purchase' : 'PDF pending · Checkout paused',
   };
 }
 

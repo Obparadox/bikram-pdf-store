@@ -1020,7 +1020,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
         isFreeProduct ? undefined : previewFileSizeBytes > 0 ? previewFileSizeBytes : undefined,
       theme,
       payuUrl: isFreeProduct ? '' : cleanPayu.slice(0, BLUEPRINT_LIMITS.book.payuUrlMax),
-      pdfUrl: '',
+      pdfUrl: isFreeProduct && conversionConfirmed && alternativeUrlVerified ? cleanAltUrl : '',
       hasDigitalFile: hasVerifiedAsset,
       firebaseDeliveryEnabled,
       deliveryProvider: resolvedDeliveryProvider,
@@ -1046,10 +1046,8 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
 
     setIsSaving(true);
     try {
-      await onSaveBook(entry, Boolean(resolvedEditingBook));
-      if (onSaveBookAsset) {
-        const existingAsset = bookAssets[targetBookId];
-        await onSaveBookAsset({
+      const existingAsset = bookAssets[targetBookId];
+      await onSaveBook(entry, Boolean(resolvedEditingBook), {
           ...(existingAsset || {}),
           bookId: targetBookId,
           pdfUrl: cleanAltUrl.slice(0, BLUEPRINT_LIMITS.bookAsset.pdfUrlMax),
@@ -1072,8 +1070,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
               Math.round(Number(assetMaxDownloads) || BLUEPRINT_LIMITS.bookAsset.defaultMaxDownloads)
             )
           ),
-        });
-      }
+      });
       if (forceSaveAsDraft) {
         onNotify(`Saved "${cleanTitle}" as a private Draft (not visible on public storefront).`);
       }
@@ -1082,8 +1079,8 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
       } else {
         resetBookFields();
       }
-    } catch {
-      onNotify('Could not save book. Please verify your admin permissions.');
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'Could not save book. Please verify your admin permissions.');
     } finally {
       setIsSaving(false);
     }

@@ -310,7 +310,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
                           <span>
                             {downloadingBookId === item.id
                               ? 'Generating Protected Link...'
-                              : 'Download Protected PDF'}
+                              : (matchedOrder?.items.length ?? 0) > 1 ? 'Open order folder' : 'Open PDF'}
                           </span>
                         </button>
                       ) : (
