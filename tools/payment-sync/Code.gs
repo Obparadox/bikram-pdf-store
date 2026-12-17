@@ -19,7 +19,7 @@
 // ---- SETTINGS: change only these (see SETUP.md) ----
 var PROJECT_ID = 'gen-lang-client-0841751546';
 var DATABASE_ID = 'ai-studio-bikrampdfdigital-60e342b3-594f-4509-84d3-6bf90073b2f9';
-var BANK_DOMAINS = ['hdfcbank.net'];   // domain(s) your bank sends alerts from, e.g. 'sbi.co.in'
+var BANK_DOMAINS = ['slice.bank.in']; // domain(s) your bank sends alerts from, e.g. 'sbi.co.in'
 var LOOKBACK_DAYS = 3;                  // how many days of emails to look at
 var REQUIRE_DKIM = true;                // keep true. Turn off only for testing.
 var AUTO_DELIVER_SINGLE_BOOK = true;    // false = only verify payment, you deliver by hand
