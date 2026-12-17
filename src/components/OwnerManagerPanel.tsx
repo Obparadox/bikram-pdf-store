@@ -1637,6 +1637,21 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
 
           {activeTab === 'books' && (
             <div className="space-y-6">
+              <label className="block text-sm font-semibold">
+                Edit existing book
+                <select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900 dark:bg-slate-900 dark:text-white"
+                  value={resolvedEditingBook?.id || ''}
+                  onChange={event => {
+                    const selected = books.find(item => item.id === event.target.value);
+                    if (selected) handleSelectBookForEdit(selected);
+                    else { setLocalEditingBook(null); onCancelEdit(); }
+                  }}>
+                  <option value="">＋ Add a new book</option>
+                  {books.map(item => <option key={item.id} value={item.id}>
+                    {item.title} · {item.accessType === 'free' ? 'Free' : '₹' + item.price}{item.isPublished === false ? ' · Draft' : ''}
+                  </option>)}
+                </select>
+              </label>
               {!resolvedEditingBook ||
               (!resolvedEditingBook.hasDigitalFile && !resolvedEditingBook.pdfUrl && !bookAssets[resolvedEditingBook.id]) ||
               (resolvedEditingBook.firebaseDeliveryEnabled === false &&

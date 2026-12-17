@@ -1,7 +1,7 @@
 import { placeholder } from '../../utils/pdfDelivery';
 import { GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth';
 import { auth } from '../../firebase';
-import { MAX_DRIVE_BYTES, LARGE_PDF_THRESHOLD, DriveAuthError, shareViewer, suggestTitle, uploadPdf, type Upload } from '../../utils/smartDrive';
+import { MAX_DRIVE_BYTES, LARGE_PDF_THRESHOLD, DriveAuthError, verifyRestrictedOriginal, shareViewer, suggestTitle, uploadPdf, type Upload } from '../../utils/smartDrive';
 import { useRef, useState, type FormEvent } from 'react';
 import { BLUEPRINT_LIMITS, type BookAssetRecord, type BookItem } from '../../data/storeData';
 import { bookSaveError, drivePdfViewUrl, isInlineBookCover } from '../../utils/driveBookFiles';
@@ -23,15 +23,20 @@ function newBookId() {
 export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
   const [id, setId] = useState(() => book?.id || newBookId());
   const [access, setAccess] = useState(book?.accessType || 'paid');
+  const [paidPrice, setPaidPrice] = useState(book?.price ? String(book.price) : '');
+  const publicFiles = useRef(new Set<string>());
+  const savedFree = book?.accessType === 'free' ? drivePdfViewUrl(book.pdfUrl || '') : '';
+  const fileId = (link:string) => drivePdfViewUrl(link).split('/')[5] || '';
   const [pages, setPages] = useState(book?.pages || 0);
   const [cover, setCover] = useState(book?.sampleThumbnailUrl || '');
   const [sample, setSample] = useState<File>();
   const [samplePages, setSamplePages] = useState(book?.previewPageCount || 0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [fullLink, setFullLink] = useState(placeholder(book?.pdfUrl) ? '' : book?.accessType === 'free' ? book.pdfUrl || '' : asset?.driveWebViewLink || book?.pdfUrl || '');
-  const [previewLink, setPreviewLink] = useState(book?.previewPdfUrl || '');
-  const [sharingConfirmed, setSharingConfirmed] = useState(false);
+  const original = book?.accessType === 'free' ? book.pdfUrl : asset?.driveWebViewLink || book?.pdfUrl;
+  const [fullLink, setFullLink] = useState(placeholder(original) ? '' : original || '');
+  const [previewLink, setPreviewLink] = useState(book?.previewPdfUrl || book?.samplePdfUrl || '');
+  const [sharingConfirmed, setSharingConfirmed] = useState(Boolean(book?.isPublished && fullLink));
 
   const session = useRef<{token:string; uid:string} | null>(null);
   const [connected, setConnected] = useState(false);
@@ -45,6 +50,19 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
   const [title,setTitle] = useState(book?.title || '');
   const [description,setDescription] = useState(book?.description || '');
   const [includeCover,setIncludeCover] = useState(true);
+
+  const needsRestriction = access === 'paid' && Boolean(fileId(fullLink)) &&
+    (fileId(fullLink) === fileId(savedFree) || publicFiles.current.has(fileId(fullLink)));
+  const showCover = Boolean(cover) && (access === 'free' || pages > 1);
+
+  function changeAccess(next: 'free' | 'paid') {
+    if (access === 'free' && sharingConfirmed && fileId(fullLink)) publicFiles.current.add(fileId(fullLink));
+    setAccess(next);
+    setSharingConfirmed(false);
+    setStatus(next === 'paid'
+      ? 'Enter the price and confirm that the full PDF is restricted in Drive.'
+      : 'Check viewer access in Drive before publishing for free.');
+  }
 
   function disconnect() {
     session.current = null;
@@ -73,7 +91,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
       if (!accessToken || result.user.uid !== user.uid) throw new Error('Reconnect with the same Google account.');
       session.current = { token:accessToken, uid:user.uid };
       setConnected(true);
-      setStatus(source ? 'Drive connected. Click Upload privately to Drive.' : 'Drive connected. Choose a PDF to upload it privately.');
+      setStatus(fullLink ? 'Drive connected. Review sharing and save your changes.' : source ? 'Drive connected. Click Upload privately to Drive.' : 'Drive connected. Choose a PDF to upload it privately.');
     } catch (err) { failure(err); }
     finally { setBusy(false); setProgress(''); }
   }
@@ -88,7 +106,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
     setRetry(false);
     setFullLink(item.link);
     setUploaded(item);
-    setSharingConfirmed(access === 'paid' && !previewLink);
+    setSharingConfirmed(access === 'paid');
     setStatus(access === 'paid' ? 'Private original ready. Review the cover, price and optional sample.' : 'Private upload ready. Enable viewer access before publishing.');
   }
   async function run(action:()=>Promise<void>) {
@@ -98,7 +116,10 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
     finally { setBusy(false); setProgress(''); }
   }
   async function shareFile(kind:'free'|'sample') {
-    let item = kind === 'free' ? uploaded : sampleUpload;
+    if (kind === 'free' && access !== 'free') throw new Error('Paid originals must stay restricted.');
+    let item: Upload | undefined = kind === 'free'
+      ? (uploaded ? { ...uploaded, kind } : undefined)
+      : sampleUpload;
     if (kind === 'sample' && sample && !item) {
       setProgress('Uploading separate sample…');
       item = await uploadPdf(token(),sample,'sample',id,pct => setProgress('Uploading sample · ' + pct + '%'));
@@ -108,11 +129,13 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
       throw new Error('Select and upload the PDF again.');
     }
     setProgress('Setting viewer access…');
+    // Remember even an ambiguous response where Drive may have accepted the change.
+    if (kind === 'free') publicFiles.current.add(item.id);
     const url = await shareViewer(token(),item);
     if (kind === 'free') setFullLink(url);
     else setPreviewLink(url);
-    setSharingConfirmed(true);
-    setStatus(kind === 'free' ? 'Free PDF ready for anyone with the link.' : 'Only the sample is public. Your original stays private.');
+    setSharingConfirmed(kind === 'free' || (!needsRestriction && Boolean(uploaded)));
+    setStatus(kind === 'free' ? 'Free PDF ready for anyone with the link.' : 'Sample shared. Keep the paid original restricted.');
   }
 
   async function preparePdf(file: File) {
@@ -185,14 +208,14 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
     const description = String(data.get('description') || '').trim();
     const category = String(data.get('category'));
     const price = access === 'paid' ? Number(data.get('price')) : 0;
-    if (placeholder(fullLink) || placeholder(previewLink)) {
+    if (placeholder(fullLink) || (access === 'paid' && placeholder(previewLink))) {
       setStatus('Replace YOUR_FILE_ID with a real Drive file link.');
       return;
     }
     const deliveryUrl = drivePdfViewUrl(fullLink);
     const previewUrl = access === 'paid' ? drivePdfViewUrl(previewLink) : '';
     if (title.length < 2 || description.length < 4 || !pages || !deliveryUrl) {
-      setStatus('Enter a title, description and full PDF Drive link, and select the local PDF to count its pages.');
+      setStatus(!pages ? 'Choose the PDF once to count its pages.' : 'Enter a title, description and valid full PDF Drive link.');
       return;
     }
     if (access === 'paid' && (!Number.isInteger(price) || price < 1 || price > 100000)) {
@@ -211,6 +234,11 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
     setBusy(true);
     setStatus('');
     try {
+      if (needsRestriction) {
+        if (!connected) throw new Error('Connect Google Drive to verify that the previously free PDF is restricted.');
+        setProgress('Checking Drive access…');
+        await verifyRestrictedOriginal(token(),deliveryUrl);
+      }
       const privateAsset: BookAssetRecord | undefined = access === 'paid' ? {
           bookId: id,
           pdfUrl: '',
@@ -234,8 +262,8 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         hasDigitalFile: true,
         deliveryProvider: access === 'paid' ? 'manual_authorized' : 'verified_https',
         deliveryStatus: 'verified',
-        sampleThumbnailUrl: includeCover ? cover : '',
-        thumbnailSource: includeCover && cover ? 'pdf_first_page' : 'none',
+        sampleThumbnailUrl: showCover && includeCover ? cover : '',
+        thumbnailSource: includeCover && showCover ? 'pdf_first_page' : 'none',
         samplePdfUrl: previewUrl,
         previewPdfUrl: previewUrl,
         previewPercentage: previewUrl ? (large ? Math.min(10, Math.ceil(100 * samplePages / pages)) : 10) : 0,
@@ -251,7 +279,11 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         setTitle('');
         setDescription('');
         setId(newBookId());
+        setPercent(undefined);
+        setRetry(false);
         setAccess('paid');
+        setPaidPrice('');
+        setIncludeCover(true);
         setPages(0);
         setCover('');
         setSample(undefined);
@@ -262,39 +294,40 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         setStatus(publish ? 'Book published.' : 'Draft saved.');
       }
     } catch (error) {
+      if (error instanceof DriveAuthError) disconnect();
       setStatus(bookSaveError(error));
     } finally {
+      setProgress('');
       setBusy(false);
     }
   }
 
   return (
-    <form id="ownerBookForm" onSubmit={save} className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900 dark:text-slate-100">
+    <form id="ownerBookForm" onSubmit={save} className="scroll-mt-44 rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900 dark:text-slate-100">
       <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+        {book && <div className="sm:col-span-2 flex flex-wrap gap-3 items-center justify-between">
+          <div><strong>Edit book · {book.title}</strong>
+            <p className="text-xs">{book.isPublished === false ? 'Draft' : 'Published'} · Change the listing below. Select a PDF only to replace the current file.</p>
+          </div>
+          <button type="submit" value={book.isPublished === false ? 'draft' : 'publish'}
+            className="rounded-lg bg-indigo-700 text-white px-4 py-2">Save changes</button>
+        </div>}
         <label className="grid gap-1">Access
-          <select value={access} disabled={Boolean(book)} onChange={(event) => {
-            setAccess(event.target.value === 'free' ? 'free' : 'paid');
-            if (!book && source && title === suggestTitle(source.name)) { setTitle(''); setDescription(''); }
-            setSource(undefined);
-            setUploaded(undefined);
-            setSampleUpload(undefined);
-            setStatus('');
-            setPages(0);
-            setCover('');
-            setSample(undefined);
-            setSamplePages(0);
-            setFullLink('');
-            setPreviewLink('');
-            setSharingConfirmed(false);
-          }} className={ADMIN_INPUT_CLASS}>
+          <select value={access} onChange={event => changeAccess(event.target.value === 'free' ? 'free' : 'paid')} className={ADMIN_INPUT_CLASS}>
             <option value="paid">Paid PDF</option><option value="free">Free PDF</option>
           </select>
         </label>
         {access === 'paid' && (
           <label className="grid gap-1">Price in ₹
-            <input name="price" type="number" min={1} max={100000} required defaultValue={book?.price} className={ADMIN_INPUT_CLASS} />
+            <input name="price" type="number" min={1} max={100000} required value={paidPrice} onChange={e => setPaidPrice(e.target.value)} className={ADMIN_INPUT_CLASS} />
           </label>
         )}
+        {drivePdfViewUrl(fullLink) && <div className="sm:col-span-2 rounded-lg border border-indigo-300 p-3 text-sm space-y-1">
+          <strong>PDF linked · {pages} pages</strong> · <a className="underline" target="_blank" rel="noopener noreferrer" href={drivePdfViewUrl(fullLink) || undefined}>Open in Drive</a>
+          <p>Switching between paid and free keeps this file. Drive permissions only change when you share it.</p>
+          {needsRestriction && <p role="alert" className="font-bold">Before saving, set General access to Restricted in Drive and connect Google Drive here to verify it. Previous downloads cannot be recalled.</p>}
+          {access === 'free' && book?.accessType === 'paid' && <p className="font-bold">Making this PDF free will expose the original link to everyone when published. Set viewer access in Drive first.</p>}
+        </div>}
         <div className="sm:col-span-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-slate-900 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="text-base">Smart PDF upload</strong>
@@ -312,7 +345,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
               const file = e.dataTransfer.files[0];
               if (!busy && file) void preparePdf(file);
             }}>
-            <span className="block text-sm font-bold break-all">{source?.name || 'Choose or drop a PDF · up to 500 MB'}</span>
+            <span className="block text-sm font-bold break-all">{source?.name || (fullLink ? 'Replace linked PDF · optional · up to 500 MB' : 'Choose or drop a PDF · up to 500 MB')}</span>
             <input type="file" accept=".pdf,application/pdf" className="mt-2 max-w-full text-xs file:rounded file:border-0 file:bg-indigo-700 file:px-3 file:py-2 file:text-white" onChange={event => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = '';
@@ -324,7 +357,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
           {source && connected && !uploaded && <button type="button" className="rounded bg-indigo-700 text-white px-4 py-2"
             onClick={() => run(() => sendOriginal(source))}>{retry ? 'Retry upload' : 'Upload privately to Drive'}</button>}
           {uploaded && <div className="flex flex-wrap gap-3 items-center text-sm">
-            <a target="_blank" rel="noopener noreferrer" className="font-semibold underline" href={fullLink}>Check original in Drive</a>
+
             <button type="button" className="underline" onClick={async () => {
               try { await navigator.clipboard.writeText(fullLink); setStatus('Drive link copied.'); }
               catch { setStatus('Select the full PDF link below to copy it.'); }
@@ -349,20 +382,23 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         </label>
         {(pages > 0 || cover) && (
           <div className="flex items-center gap-3 sm:col-span-2">
-            {cover && <img src={cover} alt="Generated first-page cover" className="h-24 w-auto rounded border" />}
+            {showCover && <img src={cover} alt="Generated first-page cover" className="h-24 w-auto rounded border" />}
             <div className="space-y-2 text-sm">
               <strong>{pages} pages{source && ' · ' + (source.size / 1048576).toFixed(2) + ' MB'}</strong>
-              {cover ? <label className="block"><input type="checkbox" checked={includeCover}
+              {showCover ? <label className="block"><input type="checkbox" checked={includeCover}
                 onChange={e => setIncludeCover(e.target.checked)} /> Show first page as the public cover</label> :
                 <p>{pages === 1 && access === 'paid' ? 'Single-page paid PDF protected with a title cover.' : 'Title cover will be used.'}</p>}
-              {source && !large && access === 'paid' && pages > 1 && !sample && <p>Sample generation failed. You can still publish without a preview.</p>}
+
             </div>
           </div>
         )}
         <label className="grid gap-1 sm:col-span-2">Full PDF Google Drive link
           <input type="url" value={fullLink} required onChange={(event) => {
             setUploaded(undefined);
+            setSampleUpload(undefined);
             setFullLink(event.target.value);
+            setRetry(false);
+            setPercent(undefined);
             setSharingConfirmed(false);
           }} className={ADMIN_INPUT_CLASS} />
           <span className="text-sm text-slate-600">{access === 'paid'
@@ -371,7 +407,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         </label>
         {access === 'paid' && pages > 1 && (
           <div className="space-y-2 sm:col-span-2">
-            {large && !sample && !previewLink && <button type="button" className="rounded border px-3 py-2"
+            {source && !sample && !previewLink && <button type="button" className="rounded border px-3 py-2"
               onClick={() => run(async () => {
                 setProgress('Creating a separate sample locally…');
                 const result = await largePdfSample(source);
@@ -397,8 +433,8 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
           <span>I confirmed the full PDF and any separate sample have the sharing settings shown above.</span>
         </label>
         <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <button type="submit" value="publish" className="rounded bg-indigo-900 px-4 py-2 text-white">{book ? 'Update and publish' : 'Publish book'}</button>
-          <button type="submit" value="draft" className="rounded border px-4 py-2">Save as draft</button>
+          <button type="submit" value="publish" className="rounded bg-indigo-900 px-4 py-2 text-white">{book ? (book.isPublished === false ? 'Publish draft' : 'Save changes') : 'Publish book'}</button>
+          <button type="submit" value="draft" className="rounded border px-4 py-2">{book?.isPublished === true ? 'Move to draft' : 'Save as draft'}</button>
           {book && <button type="button" onClick={onCancel} className="rounded border px-4 py-2">Cancel</button>}
         </div>
         {status && !busy && <p className="text-sm sm:col-span-2">{status}</p>}
