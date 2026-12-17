@@ -1,5 +1,5 @@
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
 if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -142,10 +142,6 @@ export async function renderPdfFirstPageToThumbnail(
     throw new Error('Valid PDF bytes are required to extract Page 1 thumbnail.');
   }
 
-  const targetWidth = options.targetWidth ?? THUMBNAIL_DEFAULT_WIDTH;
-  const targetHeight = options.targetHeight ?? THUMBNAIL_DEFAULT_HEIGHT;
-  const quality = options.quality ?? 0.86;
-
   // Always pass a clean copy because pdf.js may transfer the underlying buffer to its worker
   const copy = new Uint8Array(pdfBytes.byteLength);
   copy.set(pdfBytes);
@@ -161,81 +157,7 @@ export async function renderPdfFirstPageToThumbnail(
       throw new Error('PDF contains zero readable pages.');
     }
 
-    const page = await pdfDoc.getPage(1);
-    const baseViewport = page.getViewport({ scale: 1 });
-    const rect = computeProportionPreservingRect({
-      sourceWidth: baseViewport.width,
-      sourceHeight: baseViewport.height,
-      canvasWidth: targetWidth,
-      canvasHeight: targetHeight,
-      paddingPx: 14,
-    });
-
-    // Render Page 1 at 2x target scale for sharp text clarity, then draw smoothly onto 3:4 card canvas
-    const renderScale = Math.max(1, rect.scale * 2);
-    const renderViewport = page.getViewport({ scale: renderScale });
-
-    const pageCanvas = document.createElement('canvas');
-    pageCanvas.width = Math.max(1, Math.round(renderViewport.width));
-    pageCanvas.height = Math.max(1, Math.round(renderViewport.height));
-    const pageCtx = pageCanvas.getContext('2d');
-    if (!pageCtx) {
-      throw new Error('Canvas 2D context unavailable for PDF Page 1 rendering.');
-    }
-
-    pageCtx.fillStyle = '#ffffff';
-    pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-
-    await page.render({
-      canvasContext: pageCtx,
-      viewport: renderViewport,
-      canvas: pageCanvas,
-    }).promise;
-
-    const finalCanvas = document.createElement('canvas');
-    finalCanvas.width = targetWidth;
-    finalCanvas.height = targetHeight;
-    const finalCtx = finalCanvas.getContext('2d');
-    if (!finalCtx) {
-      throw new Error('Canvas 2D context unavailable for final thumbnail composition.');
-    }
-
-    // Clean warm paper backdrop so non-3:4 pages (e.g. A4, Landscape) never crop text or look broken
-    finalCtx.fillStyle = '#f8fafc';
-    finalCtx.fillRect(0, 0, targetWidth, targetHeight);
-
-    finalCtx.save();
-    finalCtx.shadowColor = 'rgba(15, 23, 42, 0.14)';
-    finalCtx.shadowBlur = 16;
-    finalCtx.shadowOffsetY = 4;
-    finalCtx.fillStyle = '#ffffff';
-    finalCtx.fillRect(rect.x, rect.y, rect.drawWidth, rect.drawHeight);
-    finalCtx.restore();
-
-    finalCtx.imageSmoothingEnabled = true;
-    finalCtx.imageSmoothingQuality = 'high';
-    finalCtx.drawImage(pageCanvas, rect.x, rect.y, rect.drawWidth, rect.drawHeight);
-
-    finalCtx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
-    finalCtx.lineWidth = 1;
-    finalCtx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.drawWidth - 1, rect.drawHeight - 1);
-
-    const { blob, mimeType, extension } = await encodeCanvasToOptimizedBlob(finalCanvas, quality);
-    const dataUrl = await blobToDataUrl(blob);
-    const safePrefix = (options.fileNamePrefix || 'first-page')
-      .replace(/[^a-zA-Z0-9_\-]/g, '-')
-      .slice(0, 48);
-    const file = new File([blob], `${safePrefix}.${extension}`, { type: mimeType });
-
-    return {
-      file,
-      dataUrl,
-      mimeType,
-      extension,
-      width: targetWidth,
-      height: targetHeight,
-      byteLength: blob.size,
-    };
+    return await renderCover(pdfDoc, options);
   } finally {
     const docWithLifecycle = pdfDoc as unknown as {
       destroy?: () => Promise<void>;
@@ -247,4 +169,153 @@ export async function renderPdfFirstPageToThumbnail(
       await docWithLifecycle.cleanup().catch(() => {});
     }
   }
+}
+
+async function renderCover(pdfDoc: pdfjsLib.PDFDocumentProxy, options: PdfThumbnailRenderOptions) {
+  const targetWidth = options.targetWidth ?? THUMBNAIL_DEFAULT_WIDTH;
+  const targetHeight = options.targetHeight ?? THUMBNAIL_DEFAULT_HEIGHT;
+  const quality = options.quality ?? 0.86;
+
+  const page = await pdfDoc.getPage(1);
+  const baseViewport = page.getViewport({ scale: 1 });
+  const rect = computeProportionPreservingRect({
+    sourceWidth: baseViewport.width,
+    sourceHeight: baseViewport.height,
+    canvasWidth: targetWidth,
+    canvasHeight: targetHeight,
+    paddingPx: 14,
+  });
+
+  // Render Page 1 at 2x target scale for sharp text clarity, then draw smoothly onto 3:4 card canvas
+  const renderScale = rect.scale * 2;
+  const renderViewport = page.getViewport({ scale: renderScale });
+
+  const pageCanvas = document.createElement('canvas');
+  pageCanvas.width = Math.max(1, Math.round(renderViewport.width));
+  pageCanvas.height = Math.max(1, Math.round(renderViewport.height));
+  const pageCtx = pageCanvas.getContext('2d');
+  if (!pageCtx) {
+    throw new Error('Canvas 2D context unavailable for PDF Page 1 rendering.');
+  }
+
+  pageCtx.fillStyle = '#ffffff';
+  pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+
+  await page.render({
+    canvasContext: pageCtx,
+    viewport: renderViewport,
+    canvas: pageCanvas,
+  }).promise;
+
+  const finalCanvas = document.createElement('canvas');
+  finalCanvas.width = targetWidth;
+  finalCanvas.height = targetHeight;
+  const finalCtx = finalCanvas.getContext('2d');
+  if (!finalCtx) {
+    throw new Error('Canvas 2D context unavailable for final thumbnail composition.');
+  }
+
+  // Clean warm paper backdrop so non-3:4 pages (e.g. A4, Landscape) never crop text or look broken
+  finalCtx.fillStyle = '#f8fafc';
+  finalCtx.fillRect(0, 0, targetWidth, targetHeight);
+
+  finalCtx.save();
+  finalCtx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+  finalCtx.shadowBlur = 16;
+  finalCtx.shadowOffsetY = 4;
+  finalCtx.fillStyle = '#ffffff';
+  finalCtx.fillRect(rect.x, rect.y, rect.drawWidth, rect.drawHeight);
+  finalCtx.restore();
+
+  finalCtx.imageSmoothingEnabled = true;
+  finalCtx.imageSmoothingQuality = 'high';
+  finalCtx.drawImage(pageCanvas, rect.x, rect.y, rect.drawWidth, rect.drawHeight);
+
+  finalCtx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+  finalCtx.lineWidth = 1;
+  finalCtx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.drawWidth - 1, rect.drawHeight - 1);
+
+  const { blob, mimeType, extension } = await encodeCanvasToOptimizedBlob(finalCanvas, quality);
+  const dataUrl = await blobToDataUrl(blob);
+  const safePrefix = (options.fileNamePrefix || 'first-page')
+    .replace(/[^a-zA-Z0-9_\-]/g, '-')
+    .slice(0, 48);
+  const file = new File([blob], `${safePrefix}.${extension}`, { type: mimeType });
+
+  return {
+    file,
+    dataUrl,
+    mimeType,
+    extension,
+    width: targetWidth,
+    height: targetHeight,
+    byteLength: blob.size,
+  };
+}
+
+// Keep the source on disk. PDF.js requests just the ranges it needs for the page tree and cover.
+async function withLocalPdf<T>(file: File, read: (pdf: pdfjsLib.PDFDocumentProxy) => Promise<T>) {
+  const block = 256 * 1024;
+  const first = new Uint8Array(await file.slice(0, block).arrayBuffer());
+  if (!new TextDecoder().decode(first.subarray(0,1024)).includes('%PDF-')) throw new Error('Choose a valid PDF.');
+  const range = new pdfjsLib.PDFDataRangeTransport(file.size, first, true);
+  let stopped = false;
+  let fail!: (err: unknown) => void;
+  const failed = new Promise<never>((_,reject)=>{ fail = reject; });
+  range.requestDataRange = (begin, end) => {
+    file.slice(begin,end).arrayBuffer().then(bytes => {
+      if (!stopped) range.onDataRange(begin, new Uint8Array(bytes));
+    }).catch(fail);
+  };
+  const task = pdfjsLib.getDocument({range, rangeChunkSize:block,
+    disableStream:true, disableAutoFetch:true, useSystemFonts:true});
+  try {
+    return await Promise.race([task.promise.then(read), failed]);
+  } finally {
+    stopped = true;
+    await task.destroy().catch(()=>{});
+  }
+}
+
+export function inspectLargePdf(file: File, paid: boolean) {
+  return withLocalPdf(file, async pdf => {
+    const count = pdf.numPages;
+    let cover = '';
+    if (!paid || count > 1) {
+      try {
+        for (const size of [320,220,150]) {
+          const image = await renderCover(pdf,{targetWidth:size,targetHeight:Math.round(size*1.33),quality:0.72});
+          if (image.dataUrl.length <= 65536) { cover = image.dataUrl; break; }
+        }
+      } catch { /* The title cover is still available for difficult scans. */ }
+    }
+    return {count,cover};
+  });
+}
+
+// Flatten only the first few pages. Never embed the source document in a public sample.
+export function largePdfSample(file: File) {
+  return withLocalPdf(file, async pdf => {
+    if (pdf.numPages < 2) throw new Error('A paid single-page PDF cannot have a public sample.');
+    const count = Math.min(3, Math.ceil(pdf.numPages / 10));
+    const { PDFDocument } = await import('pdf-lib');
+    const output = await PDFDocument.create();
+    for (let i=1; i<=count; ++i) {
+      const page = await pdf.getPage(i);
+      const base = page.getViewport({scale:1});
+      const viewport = page.getViewport({scale:1500 / Math.max(base.width, base.height)});
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const canvasContext = canvas.getContext('2d');
+      if (!canvasContext) throw new Error('Cannot render this sample.');
+      await page.render({canvas,canvasContext,viewport}).promise;
+      const image = await output.embedJpg(canvas.toDataURL('image/jpeg',0.8));
+      output.addPage([base.width,base.height]).drawImage(image,{width:base.width,height:base.height});
+      page.cleanup();
+      canvas.width = canvas.height = 0;
+    }
+    const bytes = await output.save();
+    return {count, file:new File([new Uint8Array(bytes)], 'sample.pdf', {type:'application/pdf'})};
+  });
 }

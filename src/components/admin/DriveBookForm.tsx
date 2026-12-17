@@ -1,12 +1,12 @@
 import { placeholder } from '../../utils/pdfDelivery';
 import { GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth';
 import { auth } from '../../firebase';
-import { DriveAuthError, shareViewer, suggestTitle, uploadPdf, type Upload } from '../../utils/smartDrive';
+import { MAX_DRIVE_BYTES, LARGE_PDF_THRESHOLD, DriveAuthError, shareViewer, suggestTitle, uploadPdf, type Upload } from '../../utils/smartDrive';
 import { useRef, useState, type FormEvent } from 'react';
 import { BLUEPRINT_LIMITS, type BookAssetRecord, type BookItem } from '../../data/storeData';
 import { bookSaveError, drivePdfViewUrl, isInlineBookCover } from '../../utils/driveBookFiles';
 import { generateStandalonePdfPreview, verifyPdfPageCount } from '../../utils/pdfPreviewGenerator';
-import { renderPdfFirstPageToThumbnail } from '../../utils/pdfThumbnailGenerator';
+import { inspectLargePdf, largePdfSample, renderPdfFirstPageToThumbnail } from '../../utils/pdfThumbnailGenerator';
 import { ADMIN_INPUT_CLASS } from './AdminSharedUi';
 
 interface Props {
@@ -38,6 +38,9 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
   const [source,setSource] = useState<File>();
   const [uploaded,setUploaded] = useState<Upload>();
   const [sampleUpload,setSampleUpload] = useState<Upload>();
+  const [retry,setRetry] = useState(false);
+  const [percent,setPercent] = useState<number>();
+  const large = source && source.size > LARGE_PDF_THRESHOLD;
   const [progress,setProgress] = useState('');
   const [title,setTitle] = useState(book?.title || '');
   const [description,setDescription] = useState(book?.description || '');
@@ -76,7 +79,13 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
   }
   async function sendOriginal(file: File) {
     setProgress('Checking Drive for a previous upload…');
-    const item = await uploadPdf(token(),file,access,id,pct => setProgress('Uploading original · ' + pct + '%'));
+    setRetry(true);
+    setPercent(0);
+    const item = await uploadPdf(token(),file,access,id,pct => {
+      setPercent(pct);
+      setProgress('Uploading original · ' + pct + '%');
+    });
+    setRetry(false);
     setFullLink(item.link);
     setUploaded(item);
     setSharingConfirmed(access === 'paid' && !previewLink);
@@ -109,7 +118,9 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
   async function preparePdf(file: File) {
     setBusy(true);
     setStatus('');
-    setProgress('Checking PDF and generating cover…');
+    setRetry(false);
+    setPercent(undefined);
+    setProgress(file.size > LARGE_PDF_THRESHOLD ? 'Large PDF Mode · Reading page count and cover…' : 'Checking PDF and generating cover…');
     setSource(undefined);
     setUploaded(undefined);
     setSampleUpload(undefined);
@@ -122,16 +133,18 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
     setPages(0);
     setSharingConfirmed(false);
     try {
-      if (file.size > BLUEPRINT_LIMITS.book.maxPdfBytes) throw new Error('Choose a PDF under 50 MB.');
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const count = await verifyPdfPageCount(bytes);
+      if (!file.size || file.size > MAX_DRIVE_BYTES) throw new Error('Choose a non-empty PDF up to 500 MB.');
+      const bytes = file.size <= LARGE_PDF_THRESHOLD ? new Uint8Array(await file.arrayBuffer()) : null;
+      const info = bytes ? {count:await verifyPdfPageCount(bytes), cover:''} : await inspectLargePdf(file,access === 'paid');
+      const count = info.count;
+      if (isInlineBookCover(info.cover)) setCover(info.cover);
       if (count < 1 || count > 20000) throw new Error('Choose a PDF with 1 to 20,000 pages.');
       const name = suggestTitle(file.name);
       if (!title || (source && title === suggestTitle(source.name))) setTitle(name);
       if (!description || (source && description === suggestTitle(source.name) + ' · ' + pages + (pages === 1 ? ' page' : ' pages') + ' · Digital PDF')) setDescription(name + ' · ' + count + (count === 1 ? ' page' : ' pages') + ' · Digital PDF');
       setPages(count);
       setSource(file);
-      if (access === 'free' || count > 1) {
+      if (bytes && (access === 'free' || count > 1)) {
         try {
           for (const size of [320, 220, 150]) {
             const image = await renderPdfFirstPageToThumbnail(bytes, { targetWidth:size, targetHeight:Math.round(size*1.33), quality:0.72 });
@@ -139,7 +152,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
           }
         } catch { setCover(''); }
       }
-      if (access === 'paid' && count > 1) {
+      if (bytes && access === 'paid' && count > 1) {
         try {
           const preview = await generateStandalonePdfPreview(bytes, { fileNamePrefix:id, createObjectUrl:false });
           setSample(preview.file);
@@ -225,7 +238,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         thumbnailSource: includeCover && cover ? 'pdf_first_page' : 'none',
         samplePdfUrl: previewUrl,
         previewPdfUrl: previewUrl,
-        previewPercentage: previewUrl ? 10 : 0,
+        previewPercentage: previewUrl ? (large ? Math.min(10, Math.ceil(100 * samplePages / pages)) : 10) : 0,
         previewPageCount: previewUrl ? samplePages : 0,
       }, Boolean(book), privateAsset);
       if (book) {
@@ -299,15 +312,17 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
               const file = e.dataTransfer.files[0];
               if (!busy && file) void preparePdf(file);
             }}>
-            <span className="block text-sm font-bold break-all">{source?.name || 'Choose or drop a PDF · up to 50 MB'}</span>
+            <span className="block text-sm font-bold break-all">{source?.name || 'Choose or drop a PDF · up to 500 MB'}</span>
             <input type="file" accept=".pdf,application/pdf" className="mt-2 max-w-full text-xs file:rounded file:border-0 file:bg-indigo-700 file:px-3 file:py-2 file:text-white" onChange={event => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = '';
               if (file) void preparePdf(file);
             }} />
           </label>
+          {large && <p className="text-sm"><strong>Large PDF Mode · {(source.size / 1048576).toFixed(1)} MB</strong> · Keep this tab open to resume interrupted uploads. {access === 'paid' && pages > 1 && 'Generate a sample below only if needed.'}</p>}
+          {source && percent !== undefined && !uploaded && <progress aria-label="Drive upload progress" className="w-full accent-indigo-700" max={100} value={percent} />}
           {source && connected && !uploaded && <button type="button" className="rounded bg-indigo-700 text-white px-4 py-2"
-            onClick={() => run(() => sendOriginal(source))}>Upload privately to Drive</button>}
+            onClick={() => run(() => sendOriginal(source))}>{retry ? 'Retry upload' : 'Upload privately to Drive'}</button>}
           {uploaded && <div className="flex flex-wrap gap-3 items-center text-sm">
             <a target="_blank" rel="noopener noreferrer" className="font-semibold underline" href={fullLink}>Check original in Drive</a>
             <button type="button" className="underline" onClick={async () => {
@@ -340,7 +355,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
               {cover ? <label className="block"><input type="checkbox" checked={includeCover}
                 onChange={e => setIncludeCover(e.target.checked)} /> Show first page as the public cover</label> :
                 <p>{pages === 1 && access === 'paid' ? 'Single-page paid PDF protected with a title cover.' : 'Title cover will be used.'}</p>}
-              {source && access === 'paid' && pages > 1 && !sample && <p>Sample generation failed. You can still publish without a preview.</p>}
+              {source && !large && access === 'paid' && pages > 1 && !sample && <p>Sample generation failed. You can still publish without a preview.</p>}
             </div>
           </div>
         )}
@@ -356,6 +371,14 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
         </label>
         {access === 'paid' && pages > 1 && (
           <div className="space-y-2 sm:col-span-2">
+            {large && !sample && !previewLink && <button type="button" className="rounded border px-3 py-2"
+              onClick={() => run(async () => {
+                setProgress('Creating a separate sample locally…');
+                const result = await largePdfSample(source);
+                setSample(result.file);
+                setSamplePages(result.count);
+                setStatus('Sample ready to review. It stays local until you choose to share it.');
+              })}>Generate optional sample · first {Math.min(3, Math.ceil(pages / 10))} page(s)</button>}
             {sample && uploaded && connected && !previewLink && <button type="button"
               className="rounded-lg bg-emerald-800 px-3 py-2 text-sm text-white mr-2"
               onClick={() => run(() => shareFile('sample'))}>Upload and share {samplePages} sample page(s) with anyone via link</button>}

@@ -63,3 +63,32 @@ it('keeps account details out of listing errors and recommends reusing the uploa
   expect(bookSaveError(error)).not.toMatch(/admin@example|private-id/);
   expect(bookSaveError(new Error('Invalid price'))).toBe('Invalid price');
 });
+
+it('rejects a file one byte above 500 MB before accessing Drive', async () => {
+  const fn = mock();
+  await expect(uploadPdf('test',{size:500*1048576+1} as File,'paid','book-2',vi.fn())).rejects.toThrow('500 MB');
+  expect(fn).not.toHaveBeenCalled();
+});
+
+it('checks the Drive offset after a network failure and sends only remaining bytes', async () => {
+  const original = new File([new Uint8Array(4194308)],'resume.pdf');
+  const fn = mock(folder(),Response.json({files:[]}),session(),
+    new Response(null,{status:503}),
+    new Response(null,{status:308,headers:{Range:'bytes=0-4194303'}}),
+    Response.json({...meta,size:String(original.size)}));
+  await uploadPdf('test',original,'paid','book-3',vi.fn());
+  expect(fn.mock.calls[4][1].headers).toMatchObject({'Content-Range':'bytes */4194308'});
+  expect(fn.mock.calls[5][1].headers).toMatchObject({'Content-Range':'bytes 4194304-4194307/4194308'});
+});
+
+it('resumes in the same tab after reconnecting Drive', async () => {
+  const original = new File([new Uint8Array(4194308)],'resume.pdf');
+  mock(folder(),Response.json({files:[]}),session(),new Response(null,{status:401}));
+  await expect(uploadPdf('test',original,'paid','book-4',vi.fn())).rejects.toBeInstanceOf(DriveAuthError);
+  const fn = mock(folder(),Response.json({files:[]}),
+    new Response(null,{status:308,headers:{Range:'bytes=0-4194303'}}),
+    Response.json({...meta,size:String(original.size)}));
+  await uploadPdf('new',original,'paid','book-4',vi.fn());
+  expect(fn.mock.calls[2][1].headers).toMatchObject({'Content-Range':'bytes */4194308'});
+  expect(fn.mock.calls[3][1].body).toHaveProperty('size',4);
+});
