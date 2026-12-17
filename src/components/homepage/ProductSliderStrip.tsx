@@ -192,7 +192,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
               onClick={onViewAll}
               className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                 isVibrant
-                  ? 'bg-white text-[#1e1b4b] hover:bg-amber-300 shadow-xs'
+                  ? 'bg-amber-200 text-[#1e1b4b] hover:bg-amber-300 shadow-xs'
                   : 'bg-[#1e1b4b] dark:bg-indigo-600 text-white hover:bg-[#312e81] dark:hover:bg-indigo-500'
               }`}
             >
@@ -231,7 +231,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
             const effectiveOptions = resolveEffectivePaymentOptions(book, paymentSettings);
             const reviewStats = reviewStatsByBookId?.[book.id];
             const displayRating =
-              reviewStats && reviewStats.count > 0 ? reviewStats.avgRating : book.rating;
+              reviewStats && reviewStats.count > 0 ? reviewStats.avgRating : 0;
             const secondaryMeta =
               book.author?.trim() ||
               (Array.isArray(book.examRelevance) && book.examRelevance[0]) ||

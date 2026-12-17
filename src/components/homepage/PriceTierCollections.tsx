@@ -47,7 +47,7 @@ export const PriceTierCollections: React.FC<PriceTierCollectionsProps> = ({
               Shop by Affordable Price Tiers
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Real digital editions grouped strictly by verified selling price — ₹9, ₹29, and ₹49 tiers.
+              Browse available paid PDFs by budget.
             </p>
           </div>
         </div>
@@ -68,7 +68,7 @@ export const PriceTierCollections: React.FC<PriceTierCollectionsProps> = ({
                 onClick={() => onViewAllTier(tierCol.preset)}
                 className={`min-h-[36px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums cursor-pointer ${accent}`}
               >
-                <span>Under ₹{tierCol.tier}</span>
+                <span>Up to ₹{tierCol.tier}</span>
                 <span className="opacity-70">({tierCol.books.length})</span>
               </button>
             );
@@ -94,7 +94,7 @@ export const PriceTierCollections: React.FC<PriceTierCollectionsProps> = ({
                 highlightNote: `${book.category} · ${book.pages}p`,
               }))}
               paymentSettings={paymentSettings}
-              viewAllLabel={`View Under ₹${tierCol.tier}`}
+              viewAllLabel={`View Up to ₹${tierCol.tier}`}
               onViewAll={() => onViewAllTier(tierCol.preset)}
               wishlistIds={wishlistIds}
               reviewStatsByBookId={reviewStatsByBookId}

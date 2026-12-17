@@ -78,8 +78,8 @@ export const BookCard: React.FC<BookCardProps> = ({
   );
   const displayRating =
     reviewSummary && reviewSummary.count > 0
-      ? reviewSummary.avgRating ?? reviewSummary.avg ?? book.rating
-      : book.rating;
+      ? reviewSummary.avgRating ?? reviewSummary.avg ?? 0
+      : 0;
   const reviewCount = reviewSummary?.count ?? 0;
 
   return (

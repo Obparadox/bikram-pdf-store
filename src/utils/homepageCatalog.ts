@@ -283,14 +283,14 @@ export function getPaidBooks(books: BookItem[]): BookItem[] {
 export function getPriceTierCollections(books: BookItem[]): PriceTierCollection[] {
   const published = getPaidBooks(books);
   const sortCheapest = (list: BookItem[]) =>
-    [...list].sort((a, b) => a.price - b.price || b.rating - a.rating);
+    [...list].sort((a, b) => a.price - b.price || a.title.localeCompare(b.title));
 
   return [
     {
       tier: 9,
       id: 'tier-9',
       preset: 'under-9',
-      title: 'Books Under ₹9',
+      title: 'Books up to ₹9',
       subtitle: 'Quick revision sheets, formula digests, and pocket PDF notes priced ₹9 or less.',
       maxPrice: 9,
       books: sortCheapest(published.filter((b) => b.price <= 9)),
@@ -299,7 +299,7 @@ export function getPriceTierCollections(books: BookItem[]): PriceTierCollection[
       tier: 29,
       id: 'tier-29',
       preset: 'under-29',
-      title: 'Books Under ₹29',
+      title: 'Books up to ₹29',
       subtitle: 'Focused exam capsules, topic guides, and practice PDFs up to ₹29.',
       maxPrice: 29,
       books: sortCheapest(published.filter((b) => b.price <= 29)),
@@ -308,7 +308,7 @@ export function getPriceTierCollections(books: BookItem[]): PriceTierCollection[
       tier: 49,
       id: 'tier-49',
       preset: 'under-49',
-      title: 'Books Under ₹49',
+      title: 'Books up to ₹49',
       subtitle: 'High-value study manuals, checklists, and exam preparation editions up to ₹49.',
       maxPrice: 49,
       books: sortCheapest(published.filter((b) => b.price <= 49)),
@@ -340,12 +340,12 @@ export function getPopularBooks(
       const scoreA =
         (verifiedSalesByBook.get(a.id) || 0) * 10 +
         (a.download_count || 0) * 2 +
-        (reviewStatsByBookId?.[a.id]?.avgRating ?? a.rating ?? 0) * 4 +
+        (reviewStatsByBookId?.[a.id]?.avgRating ?? 0) * 4 +
         (reviewStatsByBookId?.[a.id]?.count ?? 0) * 2;
       const scoreB =
         (verifiedSalesByBook.get(b.id) || 0) * 10 +
         (b.download_count || 0) * 2 +
-        (reviewStatsByBookId?.[b.id]?.avgRating ?? b.rating ?? 0) * 4 +
+        (reviewStatsByBookId?.[b.id]?.avgRating ?? 0) * 4 +
         (reviewStatsByBookId?.[b.id]?.count ?? 0) * 2;
       return scoreB - scoreA || a.price - b.price;
     })
@@ -404,7 +404,7 @@ export interface BrowseCategoryCardItem {
 export function getBrowseCategoryCards(books: BookItem[]): BrowseCategoryCardItem[] {
   const published = books.filter((b) => b.isPublished !== false);
   const canonicalDescriptions: Record<string, string> = {
-    'Govt Exams': 'SSC, Railway, WBCS, Police & state competitive exam notes',
+    'Govt Exams': 'Revision guides and practice for competitive exams',
     'Banking & CSP': 'IIBF BC/BF prep, AEPS rules & CSP operations handbooks',
     'Online Services': 'PAN, Voter ID, Ration & portal troubleshooting checklists',
     'Computer & Tech': 'Office shortcuts, PDF tools & digital workflow guides',
