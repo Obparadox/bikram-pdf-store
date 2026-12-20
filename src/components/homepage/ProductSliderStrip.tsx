@@ -1,3 +1,4 @@
+import { ShareButton } from '../ShareButton';
 import { useTranslate } from '../../language';
 import React, { useRef } from 'react';
 import {
@@ -298,6 +299,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
                     <h3 className="font-serif font-semibold text-sm text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-indigo-700 dark:group-hover:text-indigo-400 transition-colors">
                       {book.title}
                     </h3>
+                    <ShareButton kind="book" id={book.id} title={book.title}/>
 
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                       {highlightNote || `${book.pages} pages · Digital PDF`}

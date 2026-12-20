@@ -1,3 +1,4 @@
+import { ShareButton } from './ShareButton';
 import { useTranslate } from '../language';
 import React, { useState } from 'react';
 import { OpenFreePdfLink } from './OpenFreePdfLink';
@@ -235,6 +236,7 @@ export const BookModal: React.FC<BookModalProps> = ({
               >
                 {book.title}
               </h2>
+              <ShareButton kind="book" id={book.id} title={book.title}/>
               {book.subtitle && (
                 <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mb-2">
                   {book.subtitle}
