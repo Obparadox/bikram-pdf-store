@@ -1182,8 +1182,8 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
       {
         id: 'banners',
         group: 'Core & Analytics',
-        label: 'Homepage Banners',
-        title: 'Homepage Promotional Banners',
+        label: 'Banners & Offers',
+        title: 'Homepage Banners & Referral Offers',
         description:
           'Add, edit, upload artwork, schedule, reorder, and preview desktop side-by-side & mobile homepage banners.',
         icon: <ImageIcon className="w-4 h-4 shrink-0" aria-hidden="true" />,

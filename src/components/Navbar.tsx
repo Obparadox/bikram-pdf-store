@@ -108,6 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {tr("PDF delivery after verification · Official IIBF Certified Banking & CSC Centre (Gumki, WB)")}
             </span>
           </div>
+          <a className="shrink-0 font-bold text-amber-300 hover:underline" href="#offers">{tr("Offers")}</a>
           <LanguageSelector />
           <div className="hidden md:flex items-center gap-4 shrink-0 text-slate-400">
             <a className="xl:hidden" href="#catalogSection">{tr("Catalogue")}</a>
@@ -425,6 +426,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {isMobileMenuOpen && (
         <div className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 pt-2 pb-5 space-y-2.5 shadow-xl">
           <nav className="flex flex-wrap gap-4 py-2 text-sm font-semibold" onClick={() => onSetMobileMenuOpen(false)}>
+            <a href="#offers">{tr("Offers")}</a>
             <a href="#catalogSection">{tr("Catalogue")}</a>
             {showCspLink && <a href="#servicesSection">{tr("CSP Services")}</a>}
             {showSmartToolsLink && <a href="#smartToolsSection">{tr("Smart Tools")}</a>}
