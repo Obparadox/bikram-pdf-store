@@ -3,9 +3,10 @@ import { OfferDialog } from './OfferDialog';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Copy, Gift, TicketPercent, ArrowRight, Search } from 'lucide-react';
 import type { HomepageBannerRecord } from '../../data/storeData';
-import { isReferral, offersHub, offerUrl, homeOffers, latestFirst } from '../../data/referrals';
+import { OfferSlider } from './OfferSlider';
+import { offersHub, offerUrl, homeOffers, latestFirst } from '../../data/referrals';
 import { useTranslate } from '../../language';
-import { filterActiveScheduledBanners } from '../../utils/homepageCatalog';
+import { activeReferrals } from '../../utils/homepageCatalog';
 
 const linkProps = { target:'_blank', rel:'sponsored nofollow noopener noreferrer' };
 
@@ -66,15 +67,11 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
     const timer = setInterval(()=>setNow(Date.now()),30000);
     return ()=>clearInterval(timer);
   },[]);
-  const seen = new Set<string>();
-  const offers = filterActiveScheduledBanners(posts.filter(isReferral),now).filter(p=>{
-    const href = offerUrl(p.ctaDestination);
-    if (!href || seen.has(href)) return false;
-    seen.add(href);
-    return true;
-  });
+  const [slider,setSlider] = useState(false);
+  const offers = activeReferrals(posts,now);
   const sorted = order === 'latest' ? latestFirst(offers) : offers;
   const shown = fullPage ? sorted.filter(p=>[p.title,p.description,p.subtitle,p.offerDetails?.reward].join(' ').toLowerCase().includes(query.trim().toLowerCase())) : homeOffers(offers);
+  const cards = shown.map(post=><OfferCard post={post} key={post.bannerId}/>);
   return <section id="offers" aria-labelledby="offers-heading" className="scroll-mt-48 rounded-2xl overflow-hidden border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-slate-950">
     <div className="flex flex-wrap items-center gap-4 bg-indigo-950 text-white p-5 sm:p-7">
       <span className="grid place-items-center w-12 h-12 rounded-2xl bg-amber-300 text-indigo-950"><Gift size={26} aria-hidden="true"/></span>
@@ -96,13 +93,17 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
         <option value="priority">{tr("Featured first")}</option>
         <option value="latest">{tr("Newest first")}</option>
       </select>
+      <button type="button" aria-pressed={slider} onClick={()=>setSlider(value=>!value)}
+        className="rounded-lg bg-indigo-700 text-white px-4 py-3 text-sm font-semibold">
+        {slider ? tr("Grid view") : tr("Slider view")}
+      </button>
       <span role="status" className="text-sm font-semibold">{shown.length} / {offers.length}</span>
     </div>}
-    {shown.length > 0 ? <div className={fullPage
-      ? "grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4"
-      : "grid grid-flow-col auto-cols-[82%] sm:auto-cols-[42%] lg:auto-cols-[28%] xl:grid-flow-row xl:grid-cols-5 gap-3 p-4 overflow-x-auto snap-x snap-mandatory scroll-px-4"}>
-      {shown.map(post=><OfferCard post={post} key={post.bannerId}/>)}
-    </div> : fullPage && <p className="p-5 text-sm" role="status">
+    {shown.length > 0 ? (
+      fullPage && !slider
+        ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4">{cards}</div>
+        : <OfferSlider key={query+order} count={shown.length}>{cards}</OfferSlider>
+    ) : fullPage && <p className="p-5 text-sm" role="status">
       {state === 'loading' ? tr("Loading offers…") : state === 'error' ? tr("Could not load offers. Try the Bitly link above.") : tr("No matching offers.")}
     </p>}
   </section>;
