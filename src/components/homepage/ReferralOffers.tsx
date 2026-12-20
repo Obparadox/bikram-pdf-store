@@ -1,3 +1,4 @@
+import { ShareButton } from '../ShareButton';
 import { OfferArtwork } from './OfferArtwork';
 import { OfferDialog } from './OfferDialog';
 import { useEffect, useState } from 'react';
@@ -10,12 +11,12 @@ import { activeReferrals } from '../../utils/homepageCatalog';
 
 const linkProps = { target:'_blank', rel:'sponsored nofollow noopener noreferrer' };
 
-export function OfferCard({post, preview=false}:{post:HomepageBannerRecord;preview?:boolean}) {
+export function OfferCard({post, preview=false, initialOpen=false}:{post:HomepageBannerRecord;preview?:boolean;initialOpen?:boolean}) {
   const tr = useTranslate();
   const [copied,setCopied] = useState('');
   const href = offerUrl(post.ctaDestination);
   const code = post.subtitle.trim();
-  const [open,setOpen] = useState(false);
+  const [open,setOpen] = useState(initialOpen);
   useEffect(()=>{
     if (!copied) return;
     const timer = setTimeout(()=>setCopied(''),2500);
@@ -30,28 +31,32 @@ export function OfferCard({post, preview=false}:{post:HomepageBannerRecord;previ
       {copied === tr("Copied") ? <Check size={15}/> : <Copy size={15}/>}
       <span aria-live="polite">{copied || tr("Copy code")}</span>
     </button>);
-  const visit = <>
-    <a {...linkProps} aria-label={tr(post.ctaLabel) + " · " + post.title} href={preview ? undefined : href} aria-disabled={preview || undefined}
-       className="mt-auto max-w-full inline-flex items-center gap-2 font-semibold text-indigo-700 dark:text-indigo-300 hover:underline">
-      {tr(post.ctaLabel)} <ArrowUpRight size={17} aria-hidden="true"/>
+  const share = !preview && <ShareButton kind="offer" id={post.bannerId} title={post.title}/>;
+  const claim = /^view offer$/i.test((post.ctaLabel || "View offer").trim()) ? tr("Claim Now") : tr(post.ctaLabel);
+  const visit = (
+    <a {...linkProps} aria-label={claim + " · " + post.title} href={preview ? undefined : href} aria-disabled={preview || undefined}
+       className="flex-1 inline-flex items-center justify-center text-center gap-1 rounded-lg px-2 py-2.5 text-sm font-semibold text-white bg-indigo-700 hover:bg-indigo-800">
+      {claim} <ArrowUpRight size={17} aria-hidden="true"/>
     </a>
-    {href && <small className="max-w-full break-all text-slate-500 dark:text-slate-400">{new URL(href).hostname}</small>}
-  </>;
+  );
   return <article className="min-w-0 snap-start flex flex-col items-start gap-3 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white break-words">
-    <button type="button" onClick={()=>setOpen(true)} aria-haspopup="dialog" aria-label={tr("Details")+' · '+post.title} className="w-full cursor-pointer rounded-xl hover:brightness-110">
+    <button type="button" onClick={()=>setOpen(true)} aria-haspopup="dialog" aria-label={tr("View Offer")+' · '+post.title} className="w-full cursor-pointer rounded-xl hover:brightness-110">
       <OfferArtwork title={post.title} url={post.imageUrl}/>
     </button>
-    <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
-      <TicketPercent size={14} aria-hidden="true"/>{tr("Affiliate link")}
+    <div className="w-full flex-wrap text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+      <TicketPercent size={14} aria-hidden="true"/>{tr("Affiliate link")}<span className="ml-auto">{share}</span>
     </div>
     <h3 className="font-bold text-base leading-snug max-w-full">{post.title}</h3>
     {post.offerDetails?.reward && <p className="rounded-lg px-2 py-1 bg-emerald-50 text-emerald-900 text-sm font-bold max-w-full">{post.offerDetails.reward}</p>}
     {post.description && <p className="line-clamp-2 text-sm max-w-full text-slate-600 dark:text-slate-300">{post.description}</p>}
     {copyButton}
-    <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}
-      className="mt-auto rounded-lg py-2.5 w-full text-sm font-semibold text-white bg-indigo-700 hover:bg-indigo-800 cursor-pointer">{tr("Details")}</button>
-    <div className="flex flex-wrap gap-x-2 items-center text-sm">{visit}</div>
-    {open && <OfferDialog post={post} onDismiss={()=>setOpen(false)}>{copyButton}{visit}</OfferDialog>}
+    <div className="mt-auto flex w-full flex-wrap gap-2">
+      <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}
+        className="flex-1 rounded-lg px-2 py-2.5 text-sm font-semibold border border-indigo-400 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-950 cursor-pointer">{tr("View Offer")}</button>
+      {visit}
+    </div>
+    {href && <small className="max-w-full break-all text-slate-500 dark:text-slate-400">{new URL(href).hostname}</small>}
+    {open && <OfferDialog post={post} onDismiss={()=>setOpen(false)}>{copyButton}<div className="flex w-full gap-2 items-center">{visit}{share}</div></OfferDialog>}
   </article>;
 }
 
@@ -71,7 +76,11 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
   const offers = activeReferrals(posts,now);
   const sorted = order === 'latest' ? latestFirst(offers) : offers;
   const shown = fullPage ? sorted.filter(p=>[p.title,p.description,p.subtitle,p.offerDetails?.reward].join(' ').toLowerCase().includes(query.trim().toLowerCase())) : homeOffers(offers);
-  const cards = shown.map(post=><OfferCard post={post} key={post.bannerId}/>);
+  const [requested,setRequested] = useState(()=>fullPage && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('offer') : null);
+  useEffect(()=>{
+    if (requested && offers.some(p=>p.bannerId===requested)) setRequested(null);
+  },[requested,offers]);
+  const cards = shown.map(post=><OfferCard initialOpen={post.bannerId===requested} post={post} key={post.bannerId}/>);
   return <section id="offers" aria-labelledby="offers-heading" className="scroll-mt-48 rounded-2xl overflow-hidden border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-slate-950">
     <div className="flex flex-wrap items-center gap-4 bg-indigo-950 text-white p-5 sm:p-7">
       <span className="grid place-items-center w-12 h-12 rounded-2xl bg-amber-300 text-indigo-950"><Gift size={26} aria-hidden="true"/></span>
@@ -99,6 +108,7 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
       </button>
       <span role="status" className="text-sm font-semibold">{shown.length} / {offers.length}</span>
     </div>}
+    {requested && state==='ready' && !offers.some(p=>p.bannerId===requested) && <p role="status" className="p-4">{tr("This offer is unavailable.")}</p>}
     {shown.length > 0 ? (
       fullPage && !slider
         ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4">{cards}</div>

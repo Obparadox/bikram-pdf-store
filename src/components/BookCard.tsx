@@ -1,3 +1,4 @@
+import { ShareButton } from './ShareButton';
 import { useTranslate } from '../language';
 import React from 'react';
 import { BookItem, DEFAULT_PAYMENT_SETTINGS, PaymentSettings } from '../data/storeData';
@@ -179,6 +180,7 @@ export const BookCard: React.FC<BookCardProps> = ({
           <h3 className="font-serif font-semibold text-slate-900 dark:text-white text-[15px] sm:text-base leading-snug line-clamp-2 group-hover:text-indigo-700 dark:group-hover:text-indigo-400 transition-colors">
             {book.title}
           </h3>
+          <ShareButton kind="book" id={book.id} title={book.title}/>
 
           {/* Description Snippet */}
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">

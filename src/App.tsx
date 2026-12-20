@@ -1,3 +1,4 @@
+import { ShareButton } from './components/ShareButton';
 import { isReferral } from './data/referrals';
 import { ReferralOffers } from './components/homepage/ReferralOffers';
 import { useTranslate } from './language';
@@ -826,6 +827,28 @@ export default function App() {
       recordBookView(target);
     }
   };
+
+  const sharedItemHandled = useRef(false);
+  useEffect(() => {
+    if (sharedItemHandled.current || catalogLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    const bookId = params.get('book');
+    if (bookId && books.some(b => b.id === bookId && b.isPublished !== false)) {
+      sharedItemHandled.current = true;
+      setPreviewBookId(bookId);
+      return;
+    }
+    const service = STORE_SERVICES.find(s => s.id === params.get('service'));
+    const target = service ? document.getElementById('service-' + service.id)
+      : enabledSmartTools.some(id => id === params.get('tool')) ? document.getElementById('smartToolsSection') : null;
+    if (!target) return;
+    const frame = requestAnimationFrame(() => {
+      sharedItemHandled.current = true;
+      target.scrollIntoView({block:service ? 'center' : 'start'});
+      target.focus({preventScroll:true});
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [books, catalogLoading, enabledSmartTools, siteFeatures.cspServices]);
 
   const hasStorePaymentFallback = Boolean(
     paymentSettings.upiId.trim() || paymentSettings.defaultPayuUrl.trim()
@@ -2068,8 +2091,8 @@ export default function App() {
                 const waNum = formatWhatsappNumber(paymentSettings.whatsappNumber);
                 return (
                   <article
-                    key={svc.id}
-                    className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all bg-slate-50/40 dark:bg-slate-800/50"
+                    key={svc.id} id={"service-" + svc.id} tabIndex={-1}
+                    className="focus:ring-2 focus:ring-indigo-500 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all bg-slate-50/40 dark:bg-slate-800/50"
                   >
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -2081,6 +2104,7 @@ export default function App() {
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">{svc.title}</h3>
                       <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{svc.description}</p>
+                      <ShareButton kind="service" id={svc.id} title={svc.title}/>
                     </div>
 
                     <div className="space-y-2 pt-1">

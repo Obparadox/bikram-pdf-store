@@ -118,3 +118,20 @@ it('retains inline offer artwork beyond the old URL limit and rejects unsafe for
     expect(validateHomepageBannerDraft({...post,imageUrl:bad}).valid).toBe(false);
   }
 });
+
+import { publicLink } from '../components/ShareButton';
+it('separates viewing, claiming and sharing without sharing admin previews',()=>{
+  const html=renderToStaticMarkup(<OfferCard post={draft}/>);
+  for(const label of ['View Offer','Claim Now','Share · Example']) expect(html).toContain(label);
+  expect(html).not.toContain('>Details<');
+  expect(renderToStaticMarkup(<OfferCard post={draft} preview/>)).not.toContain('Share ·');
+});
+it('shares only the public item ID or printer page under the store base',()=>{
+  const base='https://example.com/store/';
+  const current=base+'offers.html?payment=success&note=private#admin';
+  for(const kind of ['book','offer','service','tool'] as const){
+    const path=kind==='offer'?'offers.html':'';
+    expect(publicLink({kind,id:'a&b #1'},current)).toBe(base+path+'?'+kind+'=a%26b+%231');
+  }
+  expect(publicLink({kind:'printer',id:'a4-photo-print.html'},current)).toBe(base+'a4-photo-print.html');
+});

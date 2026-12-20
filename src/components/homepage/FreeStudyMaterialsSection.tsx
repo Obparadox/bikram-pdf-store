@@ -1,3 +1,4 @@
+import { ShareButton } from '../ShareButton';
 import { useTranslate } from '../../language';
 import React, { useMemo, useState } from 'react';
 import { OpenFreePdfLink } from '../OpenFreePdfLink';
@@ -236,6 +237,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
                       >
                         {book.title}
                       </button>
+                      <ShareButton kind="book" id={book.id} title={book.title}/>
 
                       {book.author && (
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">

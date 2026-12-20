@@ -1,3 +1,4 @@
+import { ShareButton } from '../ShareButton';
 import { useTranslate } from '../../language';
 import { encodePhoto, frame, initialView, paint, type View } from '../../utils/photoEditor';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -795,7 +796,10 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
 }) => {
   const tr = useTranslate();
   const visibleTabs = TABS.filter((t) => enabledTools.includes(t.id));
-  const [selectedTab, setSelectedTab] = useState<ToolTab>('image');
+  const [selectedTab, setSelectedTab] = useState<ToolTab>(() => {
+    const id = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tool');
+    return TABS.find(t => t.id === id)?.id ?? 'image';
+  });
   // If the selected tool was just switched off, fall back to the first tool that is still on.
   const tab: ToolTab = visibleTabs.some((t) => t.id === selectedTab)
     ? selectedTab
@@ -806,7 +810,7 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
 
   return (
     <section
-      id="smartToolsSection"
+      id="smartToolsSection" tabIndex={-1}
       aria-labelledby="smartToolsTitle"
       className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors scroll-mt-28"
     >
@@ -822,13 +826,13 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
         </div>
         {enabledTools.includes('image') && (
           <div className="flex flex-wrap gap-2">
-            {[
+            {([
               { file: 'a4-photo-print.html', label: 'A4 Photo Print' },
               { file: 'passport-photo-print.html', label: 'Passport Photo Print' },
               { file: 'pmjay-card-printer.html', label: 'Farmer ID / PMJAY / e-Ration Card Printer' },
-            ].map(({ file, label }) => (
+            ] as const).map(({ file, label }) => (
+              <div key={file} className="flex flex-wrap items-center gap-1">
               <a
-                key={file}
                 href={`${import.meta.env.BASE_URL}${file}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -838,6 +842,8 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
                 <Printer className="w-4 h-4" aria-hidden="true" />
                 {tr(label)}
               </a>
+              <ShareButton kind="printer" id={file} title={tr(label)}/>
+              </div>
             ))}
           </div>
         )}
@@ -865,6 +871,9 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
         </div>
       </div>
 
+      <div className="px-5 sm:px-6 pt-2">
+        <ShareButton key={tab} kind="tool" id={tab} title={tr(visibleTabs.find(t=>t.id===tab)!.label)}/>
+      </div>
       <div className="p-5 sm:p-6" role="tabpanel">
         {tab === 'image' && <ImageResizerTool />}
         {tab === 'pdf' && <PdfTool />}
