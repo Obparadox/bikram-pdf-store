@@ -1,30 +1,41 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>PMJAY Card Printer - A4</title>
+<title>Farmer ID, PMJAY & e-Ration Card Printer · A4</title>
 <style>
   @page { size: A4; margin: 0.5in; }
   body { font-family: Arial, sans-serif; margin: 0; background: #f2f2f2; }
   .bar { background: #fff; padding: 14px 20px; border-bottom: 1px solid #ccc; }
   .bar h1 { font-size: 18px; margin: 0 0 8px; }
+  .bar label, .bar select, .bar input { margin-bottom: 8px; }
   .bar label { margin-right: 16px; font-size: 14px; }
   button { font-size: 15px; padding: 7px 16px; margin-right: 8px; cursor: pointer; }
   #msg { color: #555; margin-left: 6px; font-size: 14px; }
-  #sheet { width: 6.9in; margin: 14px auto; background: #fff; display: grid;
-           grid-template-columns: 3.45in 3.45in; }
+  #sheet { width: 6.9in; margin: 14px auto; background: #fff; display: block; }
   .card { width: 3.45in; height: 2.1in; box-sizing: border-box; border: 1px solid #000; overflow: hidden; }
   .card img { width: 100%; height: 100%; display: block; }
+  .farmer img { object-fit: contain; }
+  .pair { display: flex; break-inside: avoid; }
   @media print {
     .bar { display: none; }
     body { background: #fff; }
     #sheet { margin: 0 auto; }
+    .pair:nth-child(5n+1):not(:first-child) { break-before: page; }
   }
 </style></head><body>
 <div class="bar">
-  <h1>PMJAY / Ayushman / e-Ration Card Printer (A4, 3.45" x 2.1", black border)</h1>
-  <input type="file" id="files" accept="application/pdf" multiple>
-  <label><input type="checkbox" id="oneback"> Use the first card's back for all cards</label>
-  <button id="print" disabled>Print</button><span id="msg">Select the card PDFs - Ayushman or e-Ration (Ctrl+click for many).</span>
-  <div style="font-size:12px;color:#666;margin-top:6px">In the print window choose: Paper A4, Scale 100% (not "Fit"), Margins Default or None.</div>
+  <h1>Farmer ID / PMJAY / Ayushman / e-Ration Card Printer</h1>
+  <label>Card layout
+    <select id="layout">
+      <option value="auto">Auto-detect</option>
+      <option value="farmer">AgriStack Farmer ID · side by side</option>
+      <option value="pmjay">PMJAY / Ayushman · separate pages</option>
+      <option value="ration">e-Ration · bottom of A4</option>
+    </select>
+  </label>
+  <input aria-label="Card PDFs" type="file" id="files" accept="application/pdf" multiple>
+  <label><input type="checkbox" id="oneback"> Reuse first back (unavailable for Farmer IDs)</label>
+  <button id="print" disabled>Print</button><span id="msg" role="status">Select one or more PDFs. Files stay on this device.</span>
+  <div style="font-size:12px;color:#666;margin-top:6px">A4 · 3.45″ × 2.1″ · black cut lines · 5 pairs per sheet. Print at 100% with default margins. Check the front and back before printing.</div>
 </div>
 <div id="sheet"></div>
 <script type="module">
@@ -57,31 +68,102 @@ async function rationCard(pdf) {
   };
   return [part(148, 807), part(855, 1514)];
 }
-async function build() {
-  const files = [...$('files').files].sort((a,b)=>a.name.localeCompare(b.name));
-  if (!files.length) return;
-  $('msg').textContent = 'Working...'; $('sheet').innerHTML = ''; $('print').disabled = true;
-  const cards = [];
-  for (const f of files) {
-    const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
-    const p1 = await pdf.getPage(1), b1 = p1.getViewport({scale: 1});
-    if (pdf.numPages === 1 && b1.width > 560 && b1.width < 630 && b1.height > 800) { cards.push(await rationCard(pdf)); continue; }
-    const front = await renderPage(pdf, 1);
-    const back = pdf.numPages > 1 ? await renderPage(pdf, 2) : front;
-    cards.push([front, back]);
+// AgriStack exports one 595.28 × 255 pt page with a 532.5 × 177.5 pt
+// two-sided image inside the page margins. Render each half directly at 360 dpi.
+function detectLayout(pdf, view) {
+  if (pdf.numPages === 1 && Math.abs(view.width - 595.28) < 3 && Math.abs(view.height - 255) < 3) return 'farmer';
+  if (pdf.numPages === 1 && view.width > 560 && view.width < 630 && view.height > 800) return 'ration';
+  return 'pmjay';
+}
+
+async function farmerCard(page) {
+  const viewport = page.getViewport({scale: 5});
+  const sx = viewport.width / 595.28, sy = viewport.height / 255;
+  const pair = [];
+  for (const left of [34.016, 300.266]) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(266.25 * sx);
+    c.height = Math.round(177.5 * sy);
+    await page.render({canvasContext:c.getContext('2d'), viewport,
+      transform:[1,0,0,1,-left*sx,-34.016*sy]}).promise;
+    pair.push(c.toDataURL('image/png'));
   }
-  const one = $('oneback').checked;
-  cards.forEach(([front, back]) => {
-    for (const src of [front, one ? cards[0][1] : back]) {
-      const d = document.createElement('div'); d.className = 'card';
-      const i = document.createElement('img'); i.src = src; d.appendChild(i);
-      $('sheet').appendChild(d);
+  return pair;
+}
+
+async function readCard(file, mode) {
+  const task = pdfjsLib.getDocument({data:await file.arrayBuffer()});
+  try {
+    const pdf = await task.promise;
+    const page = await pdf.getPage(1);
+    const view = page.getViewport({scale:1});
+    const kind = mode === 'auto' ? detectLayout(pdf,view) : mode;
+    if (kind === 'farmer') {
+      if (pdf.numPages !== 1 || Math.abs(view.width / view.height - 595.28 / 255) > 0.05)
+        throw new Error('Choose the original wide, single-page Farmer ID PDF.');
+      return {kind, sides:await farmerCard(page)};
     }
-  });
-  $('msg').textContent = cards.length + ' card(s) ready. Check the preview, then press Print.';
+    if (kind === 'ration') return {kind, sides:await rationCard(pdf)};
+    const front = await renderPage(pdf,1);
+    return {kind, sides:[front, pdf.numPages > 1 ? await renderPage(pdf,2) : front]};
+  } finally { await task.destroy(); }
+}
+
+let generation = 0;
+let cards = [];
+async function display() {
+  const current = ++generation;
+  $('sheet').replaceChildren();
+  $('print').disabled = true;
+  if (!cards.length) return;
+  const farmers = cards.filter(card => card.kind === 'farmer').length;
+  $('oneback').disabled = farmers > 0;
+  if (farmers) $('oneback').checked = false;
+  const images = [];
+  for (const {kind,sides} of cards) {
+    const row = document.createElement('div');
+    row.className = 'pair';
+    for (const index of [0,1]) {
+      const d = document.createElement('div');
+      d.className = 'card ' + kind;
+      const img = document.createElement('img');
+      img.alt = index ? 'Back' : 'Front';
+      img.src = index && $('oneback').checked ? cards[0].sides[1] : sides[index];
+      d.appendChild(img);
+      row.appendChild(d);
+      images.push(img.decode());
+    }
+    $('sheet').appendChild(row);
+  }
+  try { await Promise.all(images); }
+  catch { if (current === generation) $('msg').textContent = 'Preview failed. Select the PDFs again.'; return; }
+  if (current !== generation) return;
+  $('msg').textContent = cards.length + ' pair(s) ready.' + (farmers ? ' Farmer IDs: ' + farmers + '. Each uses its own back.' : '');
   $('print').disabled = false;
 }
+
+async function build() {
+  const current = ++generation;
+  const files = [...$('files').files].sort((a,b)=>a.name.localeCompare(b.name));
+  const mode = $('layout').value;
+  cards = [];
+  $('sheet').replaceChildren();
+  $('print').disabled = $('oneback').disabled = true;
+  $('msg').textContent = files.length ? 'Preparing cards…' : 'Select card PDFs.';
+  const next = [];
+  for (const file of files) {
+    try { next.push(await readCard(file,mode)); }
+    catch (error) {
+      if (current === generation) $('msg').textContent = file.name + ' · ' + (error.message || 'Unable to read PDF.');
+      return;
+    }
+    if (current !== generation) return;
+  }
+  cards = next;
+  await display();
+}
 $('files').addEventListener('change', build);
-$('oneback').addEventListener('change', build);
+$('layout').addEventListener('change', build);
+$('oneback').addEventListener('change', display);
 $('print').addEventListener('click', () => window.print());
 </script></body></html>
