@@ -119,7 +119,7 @@ it('retains inline offer artwork beyond the old URL limit and rejects unsafe for
   }
 });
 
-import { publicLink } from '../components/ShareButton';
+import { publicLink, shareLinks } from '../components/ShareButton';
 it('separates viewing, claiming and sharing without sharing admin previews',()=>{
   const html=renderToStaticMarkup(<OfferCard post={draft}/>);
   for(const label of ['View Offer','Claim Now','Share · Example']) expect(html).toContain(label);
@@ -134,4 +134,18 @@ it('shares only the public item ID or printer page under the store base',()=>{
     expect(publicLink({kind,id:'a&b #1'},current)).toBe(base+path+'?'+kind+'=a%26b+%231');
   }
   expect(publicLink({kind:'printer',id:'a4-photo-print.html'},current)).toBe(base+'a4-photo-print.html');
+});
+
+it('includes the item title and public URL in each sharing option',()=>{
+  const title='বাংলা & GK #2 + 50%';
+  const url='https://example.org/store/?book=a%26b';
+  const links=shareLinks(title,url);
+  const message=title+'\n'+url;
+  expect(new URL(links.whatsapp).searchParams.get('text')).toBe(message);
+  const telegram=new URL(links.telegram);
+  expect(telegram.searchParams.get('url')).toBe(url);
+  expect(telegram.searchParams.get('text')).toBe(title);
+  const email=new URL(links.email);
+  expect(email.searchParams.get('subject')).toBe(title);
+  expect(email.searchParams.get('body')).toBe(message);
 });
