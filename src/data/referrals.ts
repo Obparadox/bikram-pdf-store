@@ -20,3 +20,26 @@ export const referralTemplates = [
   ['Bajaj Finserv UPI','3ToIacn','AADLUL'], ['Pop Club Credit Card','3QtaiIQ'],
   ['CRED','newoncred'], ['MobiKwik','newonmobikwik'], ['Bajaj EMI','4hqH8Iv'], ['Tide','4sCWFIG','SK1500'],
 ].map(([title,path,code=''])=>({title,code,url:'https://bit.ly/'+path+'?r=lp&m=Mncdf89Wfzq'}));
+
+export function missingTemplates(posts: HomepageBannerRecord[]): HomepageBannerRecord[] {
+  return referralTemplates.map(({title,url,code},index):HomepageBannerRecord=>({
+    bannerId:'referral-bitly-'+new URL(url).pathname.slice(1),
+    title,subtitle:code,description:'',imageUrl:'',imagePath:'',
+    ctaLabel:'View offer',ctaDestination:url,desktopPosition:'auto',
+    sortOrder:index+1,isActive:true
+  })).filter(item=>!posts.some(p=>p.bannerId===item.bannerId ||
+    offerUrl(p.ctaDestination)===item.ctaDestination ||
+    (isReferral(p) && p.title.trim().toLowerCase()===item.title.toLowerCase())));
+}
+
+// Input is already filtered and sorted by admin priority. Treat the initial import as one release.
+export function latestFirst(posts: HomepageBannerRecord[]) {
+  const date = (p:HomepageBannerRecord) => Date.parse(p.startAt ||
+    (p.bannerId.startsWith('referral-bitly-') ? '' : p.createdAt || '')) || 0;
+  return [...posts].sort((a,b)=>date(b)-date(a));
+}
+
+export function homeOffers(posts: HomepageBannerRecord[]) {
+  const top = posts.slice(0,3);
+  return [...top,...latestFirst(posts.slice(3)).slice(0,2)];
+}

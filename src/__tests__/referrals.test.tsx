@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReferralOffers, OfferCard } from '../components/homepage/ReferralOffers';
-import { offerUrl, referralTemplates } from '../data/referrals';
+import { homeOffers, missingTemplates, offerUrl, referralTemplates } from '../data/referrals';
 import { validateHomepageBannerDraft } from '../utils/homepageCatalog';
 import type { HomepageBannerRecord } from '../data/storeData';
 
@@ -34,4 +34,25 @@ it('validates template links with the store save rules and rejects unsafe links'
     expect(validateHomepageBannerDraft({...draft,title:item.title,ctaDestination:item.url,subtitle:item.code}).valid).toBe(true);
   }
   for(const bad of ['//test','http://example.org','https://user@example.org','data:text/plain,A','#catalogSection']) expect(offerUrl(bad)).toBe('');
+});
+it('shows three top picks and the two newest remaining posts only once',()=>{
+  const posts=missingTemplates([]);
+  const newest={...draft,sortOrder:50,createdAt:'2026-12-20'};
+  const next={...draft,bannerId:'referral-456',title:'Earlier',ctaDestination:'https://example.org/earlier',sortOrder:40,createdAt:'2026-12-18'};
+  expect(homeOffers([...posts,next,newest])).toEqual([...posts.slice(0,3),newest,next]);
+  expect(homeOffers(posts.slice(0,2))).toEqual(posts.slice(0,2));
+  const html=renderToStaticMarkup(<ReferralOffers posts={[...posts,next,newest,draft]}/>);
+  expect(html.match(/<article/g)).toHaveLength(5);
+  expect(html).toContain('./offers.html');
+  expect(html).toContain('Earlier');
+});
+it('shows the full 19 on the directory and skips duplicates and inactive templates on import',()=>{
+  const posts=missingTemplates([]);
+  expect(posts).toHaveLength(19);
+  expect(missingTemplates(posts.map(p=>({...p,isActive:false})))).toHaveLength(0);
+  expect(posts.every(p=>validateHomepageBannerDraft(p).valid)).toBe(true);
+  const html=renderToStaticMarkup(<ReferralOffers fullPage posts={[...posts,posts[0]]}/>);
+  expect(html.match(/<article/g)).toHaveLength(19);
+  expect(html).toContain('Search apps or codes');
+  expect(html).toContain('Tide');
 });

@@ -1,4 +1,4 @@
-import { isReferral, offerUrl, referralTemplates } from '../../data/referrals';
+import { isReferral, offerUrl, referralTemplates, missingTemplates } from '../../data/referrals';
 import { OfferCard } from '../homepage/ReferralOffers';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -110,6 +110,24 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
     () => [...banners].sort((a, b) => a.sortOrder - b.sortOrder || a.bannerId.localeCompare(b.bannerId)),
     [banners]
   );
+
+  const missing = missingTemplates(banners);
+  const [importStatus,setImportStatus] = useState('');
+  async function publishTemplates() {
+    if (isSaving || !missing.length) return;
+    setIsSaving(true);
+    let done = 0;
+    try {
+      for (const item of missing) {
+        setImportStatus('Publishing ' + item.title + '…');
+        await onSaveBanner(item,false);
+        done++;
+      }
+      setImportStatus(done + ' offers published.');
+    } catch (error) {
+      setImportStatus(done + ' saved. ' + (error instanceof Error ? error.message : 'Check permissions before retrying.'));
+    } finally { setIsSaving(false); }
+  }
 
   const resetForm = () => {
     setEditingBannerId(null);
@@ -332,6 +350,20 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           <span>New Banner</span>
         </button>
+      </div>
+
+      <div className="text-sm space-y-2">
+        <p>Homepage offers show the first three by priority, then the two newest remaining offers.</p>
+        {!rulesPending && missing.length > 0 && <details>
+          <summary className="cursor-pointer font-semibold">Import Bitly offers ({missing.length})</summary>
+          <p className="py-2">These links and codes will be public. Existing posts will be skipped.</p>
+          <ul className="mb-3 grid sm:grid-cols-2 gap-1">
+            {missing.map(item=><li key={item.bannerId}>{item.title} {item.subtitle}</li>)}
+          </ul>
+          <button type="button" disabled={isSaving || isUploading} onClick={publishTemplates}
+            className="rounded-lg bg-indigo-700 px-3 py-2 text-white disabled:opacity-50">Publish {missing.length} Bitly offers</button>
+        </details>}
+        <p role="status">{importStatus}</p>
       </div>
 
       {rulesPending && (

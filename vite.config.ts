@@ -60,7 +60,7 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,mjs}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
+          navigateFallbackDenylist: [/\/offers\.html(?:[?#]|$)/, /^\/api\//, /^\/__\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -140,6 +140,7 @@ export default defineConfig(() => {
         input: [
           path.resolve(import.meta.dirname, 'index.html'),
           path.resolve(import.meta.dirname, 'pmjay-card-printer.html'),
+          path.resolve(import.meta.dirname, 'offers.html'),
         ],
       },
     },
