@@ -1,4 +1,13 @@
 {
+  "Offers": ["অফার", "ऑफ़र"],
+  "Offers & Referrals": ["অফার ও রেফারেল", "ऑफ़र और रेफ़रल"],
+  "Explore apps like Google Pay, Meesho and PhonePe.": ["Google Pay, Meesho ও PhonePe-র মতো অ্যাপের অফার দেখুন।", "Google Pay, Meesho और PhonePe जैसे ऐप के ऑफ़र देखें।"],
+  "Bikram PDF may earn a referral reward. Check the provider’s terms before signing up.": ["রেফারেল লিঙ্ক ব্যবহার করলে Bikram PDF পুরস্কার পেতে পারে। সাইন আপ করার আগে সংস্থার শর্তগুলি পড়ুন।", "इन लिंक से Bikram PDF को रेफ़रल का इनाम मिल सकता है। साइन अप करने से पहले कंपनी की शर्तें पढ़ें।"],
+  "View all offers on Bitly": ["Bitly-তে সব অফার দেখুন", "Bitly पर सभी ऑफ़र देखें"],
+  "Copy code": ["কোড কপি করুন", "कोड कॉपी करें"],
+  "Affiliate link": ["অ্যাফিলিয়েট লিঙ্ক", "एफ़िलिएट लिंक"],
+  "View offer": ["অফার দেখুন", "ऑफ़र देखें"],
+  "Select the code to copy it manually.": ["কোডটি নির্বাচন করে কপি করুন।", "कोड चुनकर कॉपी करें।"],
   "PDF delivery after verification · Official IIBF Certified Banking & CSC Centre (Gumki, WB)": ["যাচাইয়ের পর PDF ডেলিভারি · IIBF স্বীকৃত ব্যাঙ্কিং ও CSC কেন্দ্র (গুমকি, পশ্চিমবঙ্গ)","सत्यापन के बाद PDF डिलीवरी · IIBF प्रमाणित बैंकिंग और CSC केंद्र (गुमकी, पश्चिम बंगाल)"],
   "Catalogue": ["বইয়ের তালিকা","पुस्तक सूची"],
   "CSP Services": ["CSP পরিষেবা","CSP सेवाएँ"],

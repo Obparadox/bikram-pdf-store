@@ -1,3 +1,5 @@
+import { isReferral, offerUrl, referralTemplates } from '../../data/referrals';
+import { OfferCard } from '../homepage/ReferralOffers';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -84,6 +86,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
 
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [bannerId, setBannerId] = useState<string>(() => `banner-${Date.now()}`);
+  const offer = isReferral({bannerId});
   const [title, setTitle] = useState<string>('');
   const [subtitle, setSubtitle] = useState<string>('');
   const [description, setDescription] = useState<string>('');
@@ -178,7 +181,8 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
   );
 
   const livePreviewList = useMemo(() => {
-    const base = sortedBanners.length > 0 ? filterActiveScheduledBanners(sortedBanners) : DEFAULT_HOMEPAGE_BANNERS;
+    const active = filterActiveScheduledBanners(sortedBanners.filter(item => !isReferral(item)));
+    const base = active.length ? active : DEFAULT_HOMEPAGE_BANNERS;
     if (!title.trim()) {
       return base;
     }
@@ -231,6 +235,10 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
       endAt: fromDatetimeLocalValue(endAtLocal),
     };
 
+    if (offer && !offerUrl(candidate.ctaDestination)) {
+      setFormErrors(['Enter an HTTPS link without embedded credentials.']);
+      return;
+    }
     const validation = validateHomepageBannerDraft(candidate);
     if (!validation.valid) {
       setFormErrors(validation.errors);
@@ -242,7 +250,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
     setIsSaving(true);
     try {
       await onSaveBanner(candidate, Boolean(editingBannerId));
-      onNotify(editingBannerId ? 'Homepage banner updated.' : 'Homepage banner published.');
+      onNotify(offer ? 'Referral offer saved.' : editingBannerId ? 'Homepage banner updated.' : 'Homepage banner published.');
       resetForm();
     } catch (err) {
       onNotify(
@@ -304,12 +312,18 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
       <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
         <div>
           <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Homepage Promotional Banner Manager
+            Banners &amp; Offers
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage side-by-side desktop and single-slide mobile carousel banners stored in Firestore (/homepage_banners).
+            Offers appear in the Offers &amp; Referrals section. Banners appear in the homepage carousel.
           </p>
         </div>
+        <button type="button" disabled={isSaving || isUploading} onClick={()=>{
+          resetForm();
+          setBannerId('referral-' + Date.now());
+          setCtaLabel('View offer');
+          setCtaDestination('');
+        }} className="rounded-lg bg-amber-300 text-indigo-950 px-4 py-2 text-sm font-bold">+ New Offer</button>
         <button
           type="button"
           onClick={resetForm}
@@ -334,7 +348,9 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
         </div>
       )}
 
-      {/* Live Desktop / Mobile Carousel Preview */}
+      {offer ? <div className="max-w-md">
+        <OfferCard preview post={{...draftPreviewBanner, subtitle:subtitle.trim(), ctaDestination:ctaDestination.trim()}}/>
+      </div> : (
       <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/70 dark:bg-slate-900/60">
         <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900">
           <div>
@@ -388,6 +404,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
         </div>
       </div>
 
+      )}
       {/* Add / Edit Banner Form */}
       <form
         onSubmit={handleSubmit}
@@ -395,9 +412,25 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
           <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-            {editingBannerId ? `Editing Banner: ${editingBannerId}` : 'Create Promotional Banner'}
+            {offer ? (editingBannerId ? 'Edit referral offer' : 'Create referral offer') : editingBannerId ? `Editing Banner: ${editingBannerId}` : 'Create Promotional Banner'}
           </h4>
-          {!editingBannerId && (
+          {offer && !editingBannerId && <label className="text-sm">Start with an app from Bitly
+            <select aria-label="App template" className={ADMIN_INPUT_CLASS} value="" onChange={e=>{
+              const item = referralTemplates.find(t=>t.url === e.target.value);
+              if (!item) return;
+              setTitle(item.title);
+              setCtaDestination(item.url);
+              setSubtitle(item.code);
+              setDescription('');
+              setImageUrl('');
+              setImagePath('');
+            }}>
+              <option value="">Choose a template or enter your own details</option>
+              {referralTemplates.map(t=><option key={t.url} value={t.url}>{t.title}</option>)}
+            </select>
+            Check the link, referral code and current terms before publishing.
+          </label>}
+          {!offer && !editingBannerId && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="text-slate-500">Load template:</span>
               {DEFAULT_HOMEPAGE_BANNERS.map((tpl, idx) => (
@@ -450,7 +483,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
 
           <div>
             <label htmlFor="bannerSubtitleInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Subheading
+              {offer ? 'Referral code (optional)' : 'Subheading'}
             </label>
             <input
               id="bannerSubtitleInput"
@@ -458,7 +491,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
               maxLength={140}
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
-              placeholder="e.g. Digital Books Starting at Just ₹9!"
+              placeholder={offer ? 'Only the code customers should copy' : 'e.g. Digital Books Starting at Just ₹9!'}
               className={ADMIN_INPUT_CLASS}
             />
           </div>
@@ -496,7 +529,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
 
           <div>
             <label htmlFor="bannerCtaDestInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              CTA Destination *
+              {offer ? 'Referral or affiliate URL *' : 'CTA Destination *'}
             </label>
             <div className="flex gap-2">
               <input
@@ -506,10 +539,10 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
                 maxLength={300}
                 value={ctaDestination}
                 onChange={(e) => setCtaDestination(e.target.value)}
-                placeholder="#catalogSection or tier:9 or nav:ssc"
+                placeholder={offer ? 'https://…' : '#catalogSection or tier:9 or nav:ssc'}
                 className={ADMIN_INPUT_CLASS}
               />
-              <select
+              {!offer && <select
                 aria-label="Choose destination preset"
                 value=""
                 onChange={(e) => {
@@ -523,7 +556,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
                     {p.label}
                   </option>
                 ))}
-              </select>
+              </select>}
             </div>
           </div>
 
@@ -583,7 +616,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
             />
           </div>
 
-          <div>
+          <div hidden={offer}>
             <label htmlFor="bannerDesktopPosSelect" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Desktop Side-by-Side Slot
             </label>
@@ -654,7 +687,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
             >
               {isSaving
                 ? 'Saving...'
-                : editingBannerId
+                : offer ? 'Save Offer' : editingBannerId
                 ? 'Update Banner'
                 : 'Save Promotional Banner'}
             </button>
@@ -666,7 +699,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
       <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
         <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-            Saved Banners in Firestore ({sortedBanners.length})
+            Saved Banners &amp; Offers ({sortedBanners.length})
           </h4>
           <span className="text-[11px] text-slate-500">
             Ordered by display priority (top to bottom)
@@ -710,7 +743,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[11px] font-bold text-slate-500">
-                          #{item.sortOrder}
+                          {isReferral(item) ? 'Offer · ' : ''}#{item.sortOrder}
                         </span>
                         <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
                           {item.title}

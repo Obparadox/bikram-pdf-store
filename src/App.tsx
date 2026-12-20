@@ -1,3 +1,5 @@
+import { isReferral } from './data/referrals';
+import { ReferralOffers } from './components/homepage/ReferralOffers';
 import { useTranslate } from './language';
 import { hasVerifiedBookDeliverySource } from './utils/storePurchaseControls';
 import { ownedIds, readyListing } from './utils/pdfDelivery';
@@ -557,8 +559,19 @@ export default function App() {
     reviewStatsByBookId,
   ]);
 
+  const offersScrollDone = useRef(false);
+  useEffect(() => {
+    if (window.location.hash !== '#offers' || offersScrollDone.current || !authReady) return;
+    const timer = window.setTimeout(() => {
+      if (window.location.hash !== '#offers') return;
+      document.getElementById('offers')?.scrollIntoView();
+      offersScrollDone.current = true;
+    }, inventory.length ? 100 : 1500);
+    return () => window.clearTimeout(timer);
+  }, [authReady, inventory.length]);
+
   const activeHomepageBanners = useMemo(() => {
-    const activeFromDb = filterActiveScheduledBanners(homepageBanners);
+    const activeFromDb = filterActiveScheduledBanners(homepageBanners.filter(item => !isReferral(item)));
     if (activeFromDb.length) return activeFromDb;
     const prices = [...new Set(getPaidBooks(availableBooks).map(book => book.price))].sort((a, b) => a - b);
     return DEFAULT_HOMEPAGE_BANNERS.map(banner => {
@@ -2004,6 +2017,8 @@ export default function App() {
             )}
           </div>
         </section>
+
+        <ReferralOffers posts={homepageBanners} />
 
         {/* Digital, Printing & Banking CSP Services Section */}
         {siteFeatures.cspServices && (
