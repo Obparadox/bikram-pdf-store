@@ -896,8 +896,8 @@ service cloud.firestore {
         && data.imagePath.size() <= 260
         && data.imagePath.matches('^(|public_banners/[a-zA-Z0-9_.\\-/]{3,240})$')
         && data.imageUrl is string
-        && data.imageUrl.size() <= 600
-        && data.imageUrl.matches('^(|https://.*)$')
+        && ((data.imageUrl.size() <= 600 && data.imageUrl.matches('^(|https://.*)$'))
+          || (data.imagePath == '' && isInlineBookCover(data.imageUrl)))
         && data.ctaLabel is string
         && data.ctaLabel.size() >= 2
         && data.ctaLabel.size() <= 40

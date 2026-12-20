@@ -1851,9 +1851,11 @@
         },
         "imageUrl": {
           "type": "string",
-          "maxLength": 600,
-          "pattern": "^(|https://.*)$",
-          "description": "Public HTTPS image URL for the promotional banner background."
+          "anyOf": [
+            {"maxLength": 600, "pattern": "^(|https://.*)$"},
+            {"maxLength": 65536, "pattern": "^data:image/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$"}
+          ],
+          "description": "HTTPS artwork link or compressed inline image with an empty imagePath."
         },
         "ctaLabel": {
           "type": "string",

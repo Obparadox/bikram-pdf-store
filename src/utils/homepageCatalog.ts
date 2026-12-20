@@ -1,3 +1,4 @@
+import { isInlineArtwork } from './bannerArtwork';
 import { offerLimits, homeOffers, isReferral, offerUrl } from '../data/referrals';
 import {
   BLUEPRINT_LIMITS,
@@ -588,8 +589,10 @@ export function validateHomepageBannerDraft(
       'CTA destination must be an internal target (#catalogSection, tier:9, nav:ssc, category:Govt Exams) or https:// URL.'
     );
   }
-  if (imageUrl && !limits.imageUrlPattern.test(imageUrl)) {
-    errors.push('Banner image URL must start with https:// or be uploaded via Firebase Storage.');
+  if (isInlineArtwork(imageUrl)) {
+    if (imagePath) errors.push('Choose the image again to clear the previous storage path.');
+  } else if (imageUrl && (imageUrl.length > limits.imageUrlMax || !limits.imageUrlPattern.test(imageUrl))) {
+    errors.push('Choose an image or enter an HTTPS image URL up to 600 characters.');
   }
   if (imagePath && !limits.imagePathPattern.test(imagePath)) {
     errors.push('Banner Storage path must reside inside public_banners/.');
