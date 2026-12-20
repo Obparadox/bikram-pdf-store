@@ -825,7 +825,7 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
             {[
               { file: 'a4-photo-print.html', label: 'A4 Photo Print' },
               { file: 'passport-photo-print.html', label: 'Passport Photo Print' },
-              { file: 'pmjay-card-printer.html', label: 'PMJAY Card Printer' },
+              { file: 'pmjay-card-printer.html', label: 'Farmer ID / PMJAY / e-Ration Card Printer' },
             ].map(({ file, label }) => (
               <a
                 key={file}
