@@ -107,3 +107,14 @@ it('wraps at either end, preserves a static single item, and keeps search in gri
   expect(directory).toContain('Slider view');
   expect(directory).not.toContain('Next offer');
 });
+
+it('retains inline offer artwork beyond the old URL limit and rejects unsafe formats',()=>{
+  const imageUrl='data:image/webp;base64,'+'A'.repeat(32000);
+  const post={...draft,imageUrl};
+  expect(validateHomepageBannerDraft(post).valid).toBe(true);
+  expect(renderToStaticMarkup(<OfferCard post={post}/>)).toContain(imageUrl);
+  expect(validateHomepageBannerDraft({...post,imagePath:'public_banners/old.webp'}).valid).toBe(false);
+  for(const bad of ['data:image/svg+xml;base64,AAAA',imageUrl+'B'.repeat(40000),'https://example.org/'+'x'.repeat(601)]) {
+    expect(validateHomepageBannerDraft({...post,imageUrl:bad}).valid).toBe(false);
+  }
+});

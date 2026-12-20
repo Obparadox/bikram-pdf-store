@@ -1,3 +1,4 @@
+import { isInlineArtwork } from '../../utils/bannerArtwork';
 import { useId, useState } from 'react';
 import { Banknote, Building2, CreditCard, IndianRupee, ShoppingBag, Smartphone, Sparkles } from 'lucide-react';
 import { offerUrl } from '../../data/referrals';
@@ -12,7 +13,7 @@ const palettes = [
 export function OfferArtwork({title,url}:{title:string;url:string}) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const [failed,setFailed] = useState('');
-  const src = offerUrl(url);
+  const src = isInlineArtwork(url) ? url : offerUrl(url);
   if (src && failed !== src) return <img loading="lazy" alt="" referrerPolicy="no-referrer"
     src={src} onError={()=>setFailed(src)} className="w-full aspect-[5/2] rounded-xl object-contain bg-slate-50"/>;
   const index = [...title].reduce((n,c)=>(31*n+c.charCodeAt(0))%997,0);

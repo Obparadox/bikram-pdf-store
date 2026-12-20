@@ -1,3 +1,4 @@
+import { prepareArtwork, isInlineArtwork } from '../../utils/bannerArtwork';
 import { emptyDetails, offerLimits, isReferral, offerUrl, referralTemplates, missingTemplates } from '../../data/referrals';
 import { OfferCard } from '../homepage/ReferralOffers';
 import React, { useMemo, useRef, useState } from 'react';
@@ -22,7 +23,6 @@ import {
 } from '../../data/storeData';
 import { DEFAULT_HOMEPAGE_BANNERS } from '../../data/defaultHomepageBanners';
 import {
-  uploadHomepageBannerImage,
   validateBannerImageFile,
 } from '../../firebase';
 import {
@@ -82,6 +82,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
   onReorderBanners,
   onNotify,
 }) => {
+  const imageJob = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
@@ -131,6 +132,8 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
   }
 
   const resetForm = () => {
+    imageJob.current++;
+    setIsUploading(false);
     setEditingBannerId(null);
     setBannerId(`banner-${Date.now()}`);
     setTitle('');
@@ -150,6 +153,8 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
   };
 
   const loadBannerIntoForm = (item: HomepageBannerRecord, asEdit: boolean) => {
+    imageJob.current++;
+    setIsUploading(false);
     setEditingBannerId(asEdit ? item.bannerId : null);
     setBannerId(asEdit ? item.bannerId : `banner-${Date.now()}`);
     setTitle(item.title);
@@ -214,34 +219,32 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
     return [draftPreviewBanner, ...withoutCurrent];
   }, [sortedBanners, title, draftPreviewBanner]);
 
-  const handleImageFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-
+  const prepareFile = async (file: File) => {
+    if (isSaving || isUploading) return;
     const validation = validateBannerImageFile(file);
     if (!validation.valid) {
       onNotify(validation.error || 'Invalid banner image.');
       return;
     }
 
+    const job = ++imageJob.current;
     setIsUploading(true);
     try {
-      const targetId = (editingBannerId || bannerId || `banner-${Date.now()}`).trim();
-      const uploaded = await uploadHomepageBannerImage(targetId, file);
-      setImagePath(uploaded.storagePath);
-      setImageUrl(uploaded.downloadUrl);
-      onNotify('Banner artwork uploaded to Firebase Storage.');
+      const artwork = await prepareArtwork(file);
+      if (job !== imageJob.current) return;
+      setImagePath('');
+      setImageUrl(artwork);
+      onNotify('Image ready. Save the post to keep it.');
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Banner image upload failed.');
+      if (job === imageJob.current) onNotify(err instanceof Error ? err.message : 'Could not prepare this image.');
     } finally {
-      setIsUploading(false);
+      if (job === imageJob.current) setIsUploading(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSaving) return;
+    if (isSaving || isUploading) return;
 
     const candidate: HomepageBannerRecord = {
       bannerId: (editingBannerId || bannerId).trim(),
@@ -378,10 +381,10 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
           <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
             <div className="font-semibold">
-              Firestore &amp; Storage rules for <code>/homepage_banners</code> are ready locally and awaiting deployment.
+              Firestore rules for <code>/homepage_banners</code> are ready locally and awaiting deployment.
             </div>
             <p className="text-amber-900/90 leading-relaxed">
-              The storefront is currently displaying the 4 built-in Bikram PDF default promotional banners. Once you approve and deploy the updated <code>firestore.rules</code> and <code>storage.rules</code>, saving banners here will sync live to all shoppers.
+              The storefront is currently displaying the 4 built-in Bikram PDF default promotional banners. Check the Firestore rules before saving banners.
             </p>
           </div>
         </div>
@@ -618,38 +621,53 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
 
           <div className="md:col-span-2 space-y-2">
             <label htmlFor="bannerImageUrlInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Banner Artwork (Upload PNG/JPEG/WebP ≤ 5 MB or paste HTTPS Image URL)
+              Artwork · Choose or paste a PNG, JPEG or WebP up to 5 MB, or use an HTTPS link
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 id="bannerImageUrlInput"
                 type="url"
                 maxLength={600}
-                value={imageUrl}
+                disabled={isUploading || isSaving}
+                value={isInlineArtwork(imageUrl) ? '' : imageUrl}
+                onPaste={e=>{
+                  const image = e.clipboardData.files[0];
+                  if (image) { e.preventDefault(); void prepareFile(image); }
+                }}
                 onChange={(e) => {
                   setImageUrl(e.target.value);
-                  if (!e.target.value.trim()) setImagePath('');
+                  setImagePath('');
                 }}
-                placeholder={offer ? 'Leave empty for an automatic illustration' : 'https://... (leave empty for clean editorial gradient backdrop)'}
+                placeholder={isInlineArtwork(imageUrl) ? 'Paste a link to replace this image' : 'https://…'}
                 className={ADMIN_INPUT_CLASS}
               />
               <input
                 ref={fileInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                onChange={handleImageFileSelect}
+                onChange={e=>{
+                  const file=e.target.files?.[0];
+                  e.target.value='';
+                  if (file) void prepareFile(file);
+                }}
                 className="hidden"
               />
               <button
                 type="button"
-                disabled={isUploading}
+                disabled={isUploading || isSaving}
                 onClick={() => fileInputRef.current?.click()}
                 className="min-h-[40px] px-4 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isUploading ? 'Uploading...' : 'Upload Image'}</span>
+                <span>{isUploading ? 'Preparing…' : 'Choose Image'}</span>
               </button>
             </div>
+            {isInlineArtwork(imageUrl) && <div className="flex flex-wrap items-center gap-3 text-sm">
+              <img src={imageUrl} alt="Artwork preview" className="max-h-28 max-w-full rounded-lg"/>
+              <span>Compressed on this device · {Math.ceil(imageUrl.length * 0.75 / 1024)} KB</span>
+              <button type="button" disabled={isSaving || isUploading} className="underline" onClick={()=>{setImagePath('');setImageUrl('');}}>Remove image</button>
+            </div>}
+            <p className="text-xs">Save the post to store the image with it. No separate upload is needed.</p>
             {imagePath && (
               <p className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
                 Storage path: {imagePath}

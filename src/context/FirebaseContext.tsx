@@ -3280,11 +3280,13 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const cleanTitle = banner.title.trim().slice(0, limits.titleMax);
     const cleanSubtitle = (banner.subtitle || '').trim().slice(0, limits.subtitleMax);
     const cleanDescription = (banner.description || '').trim().slice(0, limits.descriptionMax);
-    const cleanImagePath = (banner.imagePath || '').trim().slice(0, limits.imagePathMax);
     const rawImageUrl = (banner.imageUrl || '').trim();
-    const cleanImageUrl = rawImageUrl
-      ? normalizeHttpsUrl(rawImageUrl).slice(0, limits.imageUrlMax)
-      : '';
+    const inline = isInlineBookCover(rawImageUrl);
+    const cleanImagePath = inline ? '' : (banner.imagePath || '').trim().slice(0, limits.imagePathMax);
+    const cleanImageUrl = inline ? rawImageUrl : rawImageUrl ? normalizeHttpsUrl(rawImageUrl) : '';
+    if (!inline && rawImageUrl && (!cleanImageUrl || cleanImageUrl.length > limits.imageUrlMax)) {
+      throw new Error('Choose an image or enter an HTTPS image URL up to 600 characters.');
+    }
     const cleanCtaLabel = banner.ctaLabel.trim().slice(0, limits.ctaLabelMax);
     const cleanCtaDestination = banner.ctaDestination.trim().slice(0, limits.ctaDestinationMax);
     const cleanSortOrder = Math.min(
