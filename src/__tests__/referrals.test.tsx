@@ -56,3 +56,29 @@ it('shows the full 19 on the directory and skips duplicates and inactive templat
   expect(html).toContain('Search apps or codes');
   expect(html).toContain('Tide');
 });
+
+import { OfferDialog, lines } from '../components/homepage/OfferDialog';
+import { emptyDetails } from '../data/referrals';
+it('renders artwork, the reward and a details button on both card layouts',()=>{
+  for(const fullPage of [true,false]){
+    const markup=renderToStaticMarkup(<ReferralOffers fullPage={fullPage} posts={[{...draft,offerDetails:{...emptyDetails,reward:'₹40 cashback'}}]}/>);
+    expect(markup).toContain('aria-haspopup="dialog"');
+    expect(markup).toContain('linearGradient');
+    expect(markup).toContain('₹40 cashback');
+  }
+});
+it('keeps eligibility, payout and price distinct and renders plain text safely',()=>{
+  const offerDetails={reward:'₹40 cashback',cost:'₹150 purchase',payout:'After approval',steps:'1. Visit\n2. Join',terms:'* New customers\n- <script>test</script>'};
+  const html=renderToStaticMarkup(<OfferDialog post={{...draft,offerDetails}} onDismiss={()=>{}}>Continue</OfferDialog>);
+  for (const value of ['₹40 cashback','₹150 purchase','After approval','How to claim','Important terms','&lt;script&gt;']) expect(html).toContain(value);
+  expect(html).not.toContain('<script>');
+  expect(lines(offerDetails.steps)).toEqual(['Visit','Join']);
+  expect(validateHomepageBannerDraft({...draft,offerDetails}).valid).toBe(true);
+  expect(validateHomepageBannerDraft({...draft,offerDetails:{...offerDetails,steps:'a'.repeat(2001)}}).valid).toBe(false);
+});
+it('does not suggest a guaranteed payment on a legacy offer and honors custom artwork',()=>{
+  const html=renderToStaticMarkup(<OfferDialog post={{...draft,imageUrl:'https://example.org/art.jpg'}} onDismiss={()=>{}}>Continue</OfferDialog>);
+  expect(html).toContain('No reward amount confirmed');
+  expect(html).toContain('https://example.org/art.jpg');
+  expect(html).toContain('Rewards are not guaranteed');
+});

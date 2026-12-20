@@ -434,7 +434,16 @@ export interface CspEnquiryRecord {
 
 export type BannerDesktopPosition = 'first' | 'second' | 'auto';
 
+export interface OfferDetails {
+  reward: string;
+  cost: string;
+  payout: string;
+  steps: string;
+  terms: string;
+}
+
 export interface HomepageBannerRecord {
+  offerDetails?: OfferDetails;
   bannerId: string;
   title: string;
   subtitle: string;

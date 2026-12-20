@@ -859,6 +859,15 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function validOfferDetails(d) {
+      return d is map && d.keys().hasOnly(['reward', 'cost', 'payout', 'steps', 'terms'])
+        && d.reward is string && d.reward.size() <= 100
+        && d.cost is string && d.cost.size() <= 100
+        && d.payout is string && d.payout.size() <= 140
+        && d.steps is string && d.steps.size() <= 2000
+        && d.terms is string && d.terms.size() <= 2000;
+    }
+
     function isValidHomepageBanner(data, bannerId) {
       return data.keys().hasAll([
           'bannerId', 'title', 'subtitle', 'description', 'imagePath', 'imageUrl',
@@ -868,8 +877,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'bannerId', 'title', 'subtitle', 'description', 'imagePath', 'imageUrl',
           'ctaLabel', 'ctaDestination', 'isActive', 'sortOrder', 'desktopPosition',
-          'startAt', 'endAt', 'createdBy', 'createdAt', 'updatedAt'
+          'startAt', 'endAt', 'createdBy', 'createdAt', 'updatedAt', 'offerDetails'
         ])
+        && (!('offerDetails' in data) || (bannerId.matches('^referral-.*$') && validOfferDetails(data.offerDetails)))
         && data.bannerId is string
         && data.bannerId == bannerId
         && data.bannerId.size() >= 3
@@ -1436,7 +1446,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'subtitle', 'description', 'imagePath', 'imageUrl',
           'ctaLabel', 'ctaDestination', 'isActive', 'sortOrder',
-          'desktopPosition', 'startAt', 'endAt', 'updatedAt'
+          'desktopPosition', 'startAt', 'endAt', 'updatedAt', 'offerDetails'
         ]);
       allow delete: if isValidId(bannerId) && resource != null && isAdmin();
     }

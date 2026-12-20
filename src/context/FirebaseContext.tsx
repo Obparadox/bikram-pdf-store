@@ -1244,6 +1244,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               : 'auto';
           return {
             bannerId: String(d.bannerId || docSnap.id),
+            ...(d.offerDetails ? {offerDetails:d.offerDetails} : {}),
             title: String(d.title || ''),
             subtitle: String(d.subtitle || ''),
             description: String(d.description || ''),
@@ -3331,6 +3332,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           imageUrl: cleanImageUrl,
           ctaLabel: cleanCtaLabel,
           ctaDestination: cleanCtaDestination,
+          ...(cleanId.startsWith('referral-') && banner.offerDetails ? {offerDetails:banner.offerDetails} : {}),
           isActive: Boolean(banner.isActive),
           sortOrder: cleanSortOrder,
           desktopPosition: cleanDesktopPosition,
@@ -3348,6 +3350,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           imageUrl: cleanImageUrl,
           ctaLabel: cleanCtaLabel,
           ctaDestination: cleanCtaDestination,
+          ...(cleanId.startsWith('referral-') && banner.offerDetails ? {offerDetails:banner.offerDetails} : {}),
           isActive: Boolean(banner.isActive),
           sortOrder: cleanSortOrder,
           desktopPosition: cleanDesktopPosition,
