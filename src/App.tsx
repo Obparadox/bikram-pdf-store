@@ -559,16 +559,28 @@ export default function App() {
     reviewStatsByBookId,
   ]);
 
-  const offersScrollDone = useRef(false);
+  // The catalogue above the section changes height as Firestore and images load.
   useEffect(() => {
-    if (window.location.hash !== '#offers' || offersScrollDone.current || !authReady) return;
-    const timer = window.setTimeout(() => {
-      if (window.location.hash !== '#offers') return;
-      document.getElementById('offers')?.scrollIntoView();
-      offersScrollDone.current = true;
-    }, inventory.length ? 100 : 1500);
-    return () => window.clearTimeout(timer);
-  }, [authReady, inventory.length]);
+    if (window.location.hash !== '#offers') return;
+    const section = document.getElementById('offers');
+    const main = section?.closest('main');
+    if (!section || !main) return;
+    const align = () => {
+      if (window.location.hash === '#offers') section.scrollIntoView({behavior:'instant',block:'start'});
+    };
+    const observer = new ResizeObserver(align);
+    const events = ['wheel','touchstart','pointerdown','keydown','hashchange'];
+    const stop = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      events.forEach(event => window.removeEventListener(event,stop));
+    };
+    const timer = window.setTimeout(stop,15000);
+    events.forEach(event => window.addEventListener(event,stop,{passive:true}));
+    observer.observe(main);
+    align();
+    return stop;
+  }, []);
 
   const activeHomepageBanners = useMemo(() => {
     const activeFromDb = filterActiveScheduledBanners(homepageBanners.filter(item => !isReferral(item)));
