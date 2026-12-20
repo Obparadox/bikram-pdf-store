@@ -1271,6 +1271,8 @@ export default function App() {
           />
         )}
 
+        <ReferralOffers posts={homepageBanners} />
+
         {/* Owner Management Panel (Visible only to authenticated Admin, lazy-loaded) */}
         {isAdmin && isManagerOpen && (
           <Suspense
@@ -2029,8 +2031,6 @@ export default function App() {
             )}
           </div>
         </section>
-
-        <ReferralOffers posts={homepageBanners} />
 
         {/* Digital, Printing & Banking CSP Services Section */}
         {siteFeatures.cspServices && (
