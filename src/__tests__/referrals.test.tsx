@@ -82,3 +82,28 @@ it('does not suggest a guaranteed payment on a legacy offer and honors custom ar
   expect(html).toContain('https://example.org/art.jpg');
   expect(html).toContain('Rewards are not guaranteed');
 });
+
+import { nextPosition } from '../components/homepage/OfferSlider';
+import { withOffersSlide, buildDesktopBannerPairs } from '../utils/homepageCatalog';
+it('adds an internal offers slide to the first pair only for eligible posts',()=>{
+  const bookBanner:HomepageBannerRecord={...draft,bannerId:'books',desktopPosition:'first',ctaDestination:'#catalogSection'};
+  const rows=withOffersSlide([bookBanner],missingTemplates([]),Date.now());
+  expect(rows[0]).toBe(bookBanner);
+  expect(buildDesktopBannerPairs(rows)[0].right?.ctaDestination).toBe('#offers');
+  expect(rows[1].subtitle).toContain('Google Pay');
+  expect(withOffersSlide(rows,[draft],Date.now())).toHaveLength(2);
+  expect(withOffersSlide([bookBanner],[{...draft,isActive:false},{...draft,endAt:'2020-01-01'}],Date.now())).toHaveLength(1);
+});
+it('wraps at either end, preserves a static single item, and keeps search in grid view by default',()=>{
+  expect(nextPosition(3,1,3)).toBe(0);
+  expect(nextPosition(0,-1,3)).toBe(3);
+  expect(nextPosition(1,1,3)).toBe(2);
+  expect(nextPosition(0,-1,0)).toBe(0);
+  const posts=missingTemplates([]);
+  const home=renderToStaticMarkup(<ReferralOffers posts={posts}/>);
+  expect(home).toContain('Next offer');
+  expect(home).toContain('Pause offers');
+  const directory=renderToStaticMarkup(<ReferralOffers fullPage posts={posts}/>);
+  expect(directory).toContain('Slider view');
+  expect(directory).not.toContain('Next offer');
+});

@@ -1,4 +1,4 @@
-import { offerLimits } from '../data/referrals';
+import { offerLimits, homeOffers, isReferral, offerUrl } from '../data/referrals';
 import {
   BLUEPRINT_LIMITS,
   BookItem,
@@ -609,4 +609,31 @@ export function validateHomepageBannerDraft(
     valid: errors.length === 0,
     errors,
   };
+}
+
+export function activeReferrals(posts: HomepageBannerRecord[], now:number) {
+  const seen = new Set<string>();
+  return filterActiveScheduledBanners(posts.filter(isReferral),now).filter(p=>{
+    const href = offerUrl(p.ctaDestination);
+    if (!href || seen.has(href)) return false;
+    seen.add(href);
+    return true;
+  });
+}
+
+export const offersSlideId = 'store:featured-offers';
+
+export function withOffersSlide(banners:HomepageBannerRecord[],posts:HomepageBannerRecord[],now:number) {
+  const picks = homeOffers(activeReferrals(posts,now));
+  if (!picks.length || banners.some(b=>b.ctaDestination==='#offers')) return banners;
+  const slide: HomepageBannerRecord = {
+    bannerId:offersSlideId, title:'Top & new offers',
+    subtitle:picks.slice(0,3).map(p=>p.title).join(' · '),
+    description:'Bikram PDF may earn a referral reward. Check the provider’s terms before signing up.',
+    imagePath:'',imageUrl:'',ctaLabel:'Browse offers',ctaDestination:'#offers',
+    isActive:true,sortOrder:0,desktopPosition:'second'
+  };
+  const result = [...banners];
+  result.splice(banners[0]?.desktopPosition==='second' ? 0 : 1,0,slide);
+  return result;
 }

@@ -2,7 +2,8 @@ import { useTranslate } from '../../language';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { HomepageBannerRecord } from '../../data/storeData';
-import { buildDesktopBannerPairs } from '../../utils/homepageCatalog';
+import { Gift } from 'lucide-react';
+import { buildDesktopBannerPairs, offersSlideId } from '../../utils/homepageCatalog';
 
 interface PromoBannerCarouselProps {
   banners: HomepageBannerRecord[];
@@ -58,6 +59,13 @@ const BannerPanel: React.FC<{
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/72 to-slate-950/15"
       />
+
+      {banner.bannerId===offersSlideId && <div aria-hidden="true" className="absolute right-[4%] top-[14%] w-[22%] sm:w-[26%] rotate-12">
+        <div className="rounded-[25%] shadow-xl shadow-indigo-950/40 bg-gradient-to-br from-amber-100 to-amber-400 text-indigo-950 p-[18%]">
+          <Gift className="w-full h-auto" strokeWidth={1.6}/>
+        </div>
+        <Sparkles className="absolute w-1/4 h-auto -left-1/4 top-2 text-amber-200"/>
+      </div>}
 
       {/* Subtle top-right ambient edge frame */}
       <div

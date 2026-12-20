@@ -56,6 +56,7 @@ import {
   HOMEPAGE_NAV_CATEGORIES,
   countBooksForNavCategories,
   filterActiveScheduledBanners,
+  withOffersSlide,
   getBestValueBooks,
   getBrowseCategoryCards,
   getExamPrepBooks,
@@ -582,11 +583,16 @@ export default function App() {
     return stop;
   }, []);
 
+  const [promoTime,setPromoTime] = useState(Date.now);
+  useEffect(()=>{
+    const timer = window.setInterval(()=>setPromoTime(Date.now()),30000);
+    return ()=>window.clearInterval(timer);
+  },[]);
   const activeHomepageBanners = useMemo(() => {
-    const activeFromDb = filterActiveScheduledBanners(homepageBanners.filter(item => !isReferral(item)));
-    if (activeFromDb.length) return activeFromDb;
+    const activeFromDb = filterActiveScheduledBanners(homepageBanners.filter(item => !isReferral(item)),promoTime);
+    if (activeFromDb.length) return withOffersSlide(activeFromDb,homepageBanners,promoTime);
     const prices = [...new Set(getPaidBooks(availableBooks).map(book => book.price))].sort((a, b) => a - b);
-    return DEFAULT_HOMEPAGE_BANNERS.map(banner => {
+    const defaults = DEFAULT_HOMEPAGE_BANNERS.map(banner => {
       if (banner.bannerId === 'default-study-more' && prices.length) {
         return { ...banner, subtitle: `Paid PDFs from ₹${prices[0]}` };
       }
@@ -595,7 +601,8 @@ export default function App() {
       }
       return banner;
     });
-  }, [homepageBanners, availableBooks]);
+    return withOffersSlide(defaults,homepageBanners,promoTime);
+  }, [homepageBanners, availableBooks,promoTime]);
 
   const navCategoryCounts = useMemo(() => countBooksForNavCategories(books), [books]);
   const freeBooks = useMemo(() => getFreeBooks(books), [books]);
