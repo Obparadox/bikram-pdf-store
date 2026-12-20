@@ -1,4 +1,4 @@
-import { isReferral, offerUrl, referralTemplates, missingTemplates } from '../../data/referrals';
+import { emptyDetails, offerLimits, isReferral, offerUrl, referralTemplates, missingTemplates } from '../../data/referrals';
 import { OfferCard } from '../homepage/ReferralOffers';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -89,6 +89,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
   const offer = isReferral({bannerId});
   const [title, setTitle] = useState<string>('');
   const [subtitle, setSubtitle] = useState<string>('');
+  const [details,setDetails] = useState(emptyDetails);
   const [description, setDescription] = useState<string>('');
   const [imagePath, setImagePath] = useState<string>('');
   const [imageUrl, setImageUrl] = useState<string>('');
@@ -135,6 +136,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
     setTitle('');
     setSubtitle('');
     setDescription('');
+    setDetails(emptyDetails);
     setImagePath('');
     setImageUrl('');
     setCtaLabel('Explore Books');
@@ -153,6 +155,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
     setTitle(item.title);
     setSubtitle(item.subtitle);
     setDescription(item.description);
+    setDetails(item.offerDetails || emptyDetails);
     setImagePath(item.imagePath || '');
     setImageUrl(item.imageUrl || '');
     setCtaLabel(item.ctaLabel || 'Explore Books');
@@ -171,6 +174,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
       title: title.trim() || 'Headline Preview',
       subtitle: subtitle.trim() || 'Supporting subheading appears here',
       description: description.trim(),
+      ...(offer ? {offerDetails:details} : {}),
       imagePath: imagePath.trim(),
       imageUrl: imageUrl.trim(),
       ctaLabel: ctaLabel.trim() || 'Explore Books',
@@ -186,6 +190,8 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
       title,
       subtitle,
       description,
+      details,
+      offer,
       imagePath,
       imageUrl,
       ctaLabel,
@@ -242,6 +248,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
       title: title.trim(),
       subtitle: subtitle.trim(),
       description: description.trim(),
+      ...(offer ? {offerDetails:details} : {}),
       imagePath: imagePath.trim(),
       imageUrl: imageUrl.trim(),
       ctaLabel: ctaLabel.trim(),
@@ -454,6 +461,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
               setCtaDestination(item.url);
               setSubtitle(item.code);
               setDescription('');
+              setDetails(emptyDetails);
               setImageUrl('');
               setImagePath('');
             }}>
@@ -530,7 +538,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
 
           <div className="md:col-span-2">
             <label htmlFor="bannerDescInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Short Supporting Description (optional)
+              {offer ? 'Offer summary' : 'Short Supporting Description (optional)'}
             </label>
             <input
               id="bannerDescInput"
@@ -542,6 +550,22 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
               className={ADMIN_INPUT_CLASS}
             />
           </div>
+
+          {offer && <fieldset className="md:col-span-2 grid gap-4 md:grid-cols-3 border border-indigo-200 rounded-xl p-4">
+            <legend className="font-bold px-2">Reward &amp; claim details</legend>
+            {(['reward','cost','payout'] as const).map((key,i)=><label key={key} className="grid gap-1 text-sm">
+              {['Reward or earnings','Upfront cost','Payout timing'][i]}
+              <input className={ADMIN_INPUT_CLASS} value={details[key]} maxLength={offerLimits[key]}
+                placeholder={['Cashback, discount or referral bonus','Price or fee','When the reward arrives'][i]}
+                onChange={e=>setDetails({...details,[key]:e.target.value})}/>
+            </label>)}
+            {(['steps','terms'] as const).map(key=><label key={key} className="md:col-span-3 grid gap-1 text-sm">
+              {key==='steps'?'How to claim':'Important terms'} · one item per line
+              <textarea className={ADMIN_INPUT_CLASS} rows={4} maxLength={offerLimits[key]} value={details[key]}
+                onChange={e=>setDetails({...details,[key]:e.target.value})}/>
+            </label>)}
+            <p className="md:col-span-3 text-xs">Confirm the campaign link, reward, eligibility and renewal terms before publishing. Uncheck Active to save a private draft.</p>
+          </fieldset>}
 
           <div>
             <label htmlFor="bannerCtaLabelInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -606,7 +630,7 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
                   setImageUrl(e.target.value);
                   if (!e.target.value.trim()) setImagePath('');
                 }}
-                placeholder="https://... (leave empty for clean editorial gradient backdrop)"
+                placeholder={offer ? 'Leave empty for an automatic illustration' : 'https://... (leave empty for clean editorial gradient backdrop)'}
                 className={ADMIN_INPUT_CLASS}
               />
               <input

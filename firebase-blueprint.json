@@ -1810,6 +1810,39 @@
           "maxLength": 240,
           "description": "Optional concise promotional copy."
         },
+        "offerDetails": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reward": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "cost": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "payout": {
+              "type": "string",
+              "maxLength": 140
+            },
+            "steps": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "terms": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "reward",
+            "cost",
+            "payout",
+            "steps",
+            "terms"
+          ]
+        },
         "imagePath": {
           "type": "string",
           "maxLength": 260,

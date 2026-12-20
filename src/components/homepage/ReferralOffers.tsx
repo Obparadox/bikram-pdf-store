@@ -1,3 +1,5 @@
+import { OfferArtwork } from './OfferArtwork';
+import { OfferDialog } from './OfferDialog';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Copy, Gift, TicketPercent, ArrowRight, Search } from 'lucide-react';
 import type { HomepageBannerRecord } from '../../data/storeData';
@@ -12,39 +14,43 @@ export function OfferCard({post, preview=false}:{post:HomepageBannerRecord;previ
   const [copied,setCopied] = useState('');
   const href = offerUrl(post.ctaDestination);
   const code = post.subtitle.trim();
-  const accent = ['bg-blue-100 text-blue-900','bg-fuchsia-100 text-fuchsia-900','bg-emerald-100 text-emerald-900','bg-amber-100 text-amber-900','bg-indigo-100 text-indigo-900'][post.title.charCodeAt(0)%5];
-  const initials = post.title.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+  const [open,setOpen] = useState(false);
   useEffect(()=>{
     if (!copied) return;
     const timer = setTimeout(()=>setCopied(''),2500);
     return ()=>clearTimeout(timer);
   },[copied]);
   if (!href && !preview) return null;
-  return <article className="min-w-0 snap-start flex flex-col items-start gap-3 rounded-xl p-4 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white break-words">
-    {offerUrl(post.imageUrl) && <img loading="lazy" alt="" referrerPolicy="no-referrer" src={offerUrl(post.imageUrl)} className="w-full h-32 rounded-lg object-contain" />}
-    <div className="flex gap-2 items-center w-full">
-      <span aria-hidden="true" className={'shrink-0 w-10 h-10 rounded-xl grid place-items-center font-bold '+accent}>{initials}</span>
-      <div className="min-w-0">
-        <h3 className="font-bold text-base leading-snug">{post.title}</h3>
-        <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
-          <TicketPercent size={13} aria-hidden="true"/>{tr("Affiliate link")}
-        </div>
-      </div>
-    </div>
-    {post.description && <p className="text-sm max-w-full text-slate-600 dark:text-slate-300">{post.description}</p>}
-    {code && <button type="button" className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-dashed border-indigo-400 px-3 py-2 text-sm" onClick={async()=>{
+  const copyButton = (code && <button type="button" className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-dashed border-indigo-400 px-3 py-2 text-sm" onClick={async()=>{
       try { await navigator.clipboard.writeText(code); setCopied(tr("Copied")); }
       catch { setCopied(tr("Select the code to copy it manually.")); }
     }}>
       <code className="select-all break-all font-bold">{code}</code>
       {copied === tr("Copied") ? <Check size={15}/> : <Copy size={15}/>}
       <span aria-live="polite">{copied || tr("Copy code")}</span>
-    </button>}
+    </button>);
+  const visit = <>
     <a {...linkProps} aria-label={tr(post.ctaLabel) + " · " + post.title} href={preview ? undefined : href} aria-disabled={preview || undefined}
        className="mt-auto max-w-full inline-flex items-center gap-2 font-semibold text-indigo-700 dark:text-indigo-300 hover:underline">
       {tr(post.ctaLabel)} <ArrowUpRight size={17} aria-hidden="true"/>
     </a>
     {href && <small className="max-w-full break-all text-slate-500 dark:text-slate-400">{new URL(href).hostname}</small>}
+  </>;
+  return <article className="min-w-0 snap-start flex flex-col items-start gap-3 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white break-words">
+    <button type="button" onClick={()=>setOpen(true)} aria-haspopup="dialog" aria-label={tr("Details")+' · '+post.title} className="w-full cursor-pointer rounded-xl hover:brightness-110">
+      <OfferArtwork title={post.title} url={post.imageUrl}/>
+    </button>
+    <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+      <TicketPercent size={14} aria-hidden="true"/>{tr("Affiliate link")}
+    </div>
+    <h3 className="font-bold text-base leading-snug max-w-full">{post.title}</h3>
+    {post.offerDetails?.reward && <p className="rounded-lg px-2 py-1 bg-emerald-50 text-emerald-900 text-sm font-bold max-w-full">{post.offerDetails.reward}</p>}
+    {post.description && <p className="line-clamp-2 text-sm max-w-full text-slate-600 dark:text-slate-300">{post.description}</p>}
+    {copyButton}
+    <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}
+      className="mt-auto rounded-lg py-2.5 w-full text-sm font-semibold text-white bg-indigo-700 hover:bg-indigo-800 cursor-pointer">{tr("Details")}</button>
+    <div className="flex flex-wrap gap-x-2 items-center text-sm">{visit}</div>
+    {open && <OfferDialog post={post} onDismiss={()=>setOpen(false)}>{copyButton}{visit}</OfferDialog>}
   </article>;
 }
 
@@ -68,7 +74,7 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
     return true;
   });
   const sorted = order === 'latest' ? latestFirst(offers) : offers;
-  const shown = fullPage ? sorted.filter(p=>[p.title,p.description,p.subtitle].join(' ').toLowerCase().includes(query.trim().toLowerCase())) : homeOffers(offers);
+  const shown = fullPage ? sorted.filter(p=>[p.title,p.description,p.subtitle,p.offerDetails?.reward].join(' ').toLowerCase().includes(query.trim().toLowerCase())) : homeOffers(offers);
   return <section id="offers" aria-labelledby="offers-heading" className="scroll-mt-48 rounded-2xl overflow-hidden border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-slate-950">
     <div className="flex flex-wrap items-center gap-4 bg-indigo-950 text-white p-5 sm:p-7">
       <span className="grid place-items-center w-12 h-12 rounded-2xl bg-amber-300 text-indigo-950"><Gift size={26} aria-hidden="true"/></span>

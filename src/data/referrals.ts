@@ -43,3 +43,6 @@ export function homeOffers(posts: HomepageBannerRecord[]) {
   const top = posts.slice(0,3);
   return [...top,...latestFirst(posts.slice(3)).slice(0,2)];
 }
+
+export const offerLimits = {reward:100,cost:100,payout:140,steps:2000,terms:2000};
+export const emptyDetails = {reward:'',cost:'',payout:'',steps:'',terms:''};

@@ -1,3 +1,4 @@
+import { offerLimits } from '../data/referrals';
 import {
   BLUEPRINT_LIMITS,
   BookItem,
@@ -550,6 +551,12 @@ export function validateHomepageBannerDraft(
 ): BannerValidationResult {
   const errors: string[] = [];
   const limits = BLUEPRINT_LIMITS.homepageBanner;
+  if (input.offerDetails) {
+    for (const field of Object.keys(offerLimits) as (keyof typeof offerLimits)[]) {
+      const value = input.offerDetails[field];
+      if (typeof value !== 'string' || value.length > offerLimits[field]) errors.push('Check offer field: ' + field);
+    }
+  }
 
   const title = String(input.title || '').trim();
   const subtitle = String(input.subtitle || '').trim();
