@@ -1,3 +1,4 @@
+import type {Format, Output} from '../../utils/fileConverter';
 import { ShareButton } from '../ShareButton';
 import { useTranslate } from '../../language';
 import { encodePhoto, frame, initialView, paint, type View } from '../../utils/photoEditor';
@@ -130,6 +131,62 @@ async function fileToJpegBytes(file: File): Promise<Uint8Array> {
   const blob = await canvasToBlob(canvas, 0.9);
   if (!blob) throw new Error('Image conversion failed.');
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+function FileConverter({pdf}: {pdf: boolean}) {
+  const tr = useTranslate();
+  const [files, setFiles] = useState<File[]>([]);
+  const [format, setFormat] = useState<Format>(pdf ? 'JPG' : 'PNG');
+  const [pages, setPages] = useState('1');
+  const [outputs, setOutputs] = useState<Output[]>([]);
+  const [error, setError] = useState('');
+  const [progress, setProgress] = useState('');
+  const current = useRef<AbortController | null>(null);
+  useEffect(() => () => current.current?.abort(), []);
+  function reset() { setOutputs([]); setError(''); }
+  async function run() {
+    reset();
+    const controller = new AbortController();
+    current.current = controller;
+    setProgress('…');
+    try {
+      const {convertFiles} = await import('../../utils/fileConverter');
+      setOutputs(await convertFiles(files,pdf,format,pages,setProgress,controller.signal));
+    } catch (e) {
+      setError(e instanceof Error && e.name === 'Error' ? e.message : 'Cannot read this file. Check its format and password protection.');
+    } finally { setProgress(''); }
+  }
+  return <details className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-800 dark:bg-indigo-950/40">
+    <summary className="cursor-pointer text-sm font-semibold text-indigo-800 dark:text-indigo-200">
+      {tr('File converter')} · {pdf ? 'PDF → JPG, PNG, WebP' : 'JPG, PNG, WebP → JPG, PNG, WebP, PDF'}
+    </summary>
+    <fieldset disabled={!!progress} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+      <label className={labelClass}>{pdf ? tr('Choose one PDF') : tr('Choose images')}
+        <input type="file" className={inputClass + ' mt-1 file:mr-2 file:font-semibold'} multiple={!pdf}
+          accept={pdf ? 'application/pdf' : 'image/jpeg,image/png,image/webp'}
+          onChange={e=>{reset(); setFiles(Array.from(e.target.files || []));}}/>
+      </label>
+      <label className={labelClass}>{tr('Output format')}
+        <select className={inputClass + ' mt-1'} value={format} onChange={e=>{reset();setFormat(e.target.value as Format);}}>
+          <option>JPG</option><option>PNG</option><option>WebP</option>{!pdf && <option>PDF</option>}
+        </select>
+      </label>
+      {pdf && <label className={labelClass}>{tr('Pages (up to 20)')} · 1-3, 5
+        <input className={inputClass + ' mt-1'} maxLength={120} value={pages} onChange={e=>{reset();setPages(e.target.value);}}/>
+      </label>}
+      <p className="self-center text-xs">{pdf ? tr('One image per selected page. PDF up to 100 MB.') :
+        tr('Up to 20 images, 100 MB total. PDF combines them in selection order.')}</p>
+      <button type="button" className={primaryBtn + ' justify-self-start sm:col-span-2'} disabled={!files.length} onClick={run}>
+        <span role="status">{progress ? tr('Working...') + ' ' + progress : tr('Convert files')}</span>
+      </button>
+    </fieldset>
+    {error && <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">{tr(error)}</p>}
+    <div aria-live="polite" className="flex flex-wrap gap-2">
+      {outputs.map(({name,blob})=><button type="button" className={secondaryBtn + ' mt-3 max-w-full'} key={name} onClick={()=>downloadBlob(blob,name)}>
+        <Download size={16}/><span className="truncate">{tr('Download')} · {name}</span> ({formatBytes(blob.size)})
+      </button>)}
+    </div>
+  </details>;
 }
 
 /* ------------------------------ Photo tool ------------------------------ */
@@ -879,6 +936,7 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
         <ShareButton key={tab} kind="tool" id={tab} title={tr(visibleTabs.find(t=>t.id===tab)!.label)}/>
       </div>
       <div className="p-5 sm:p-6" role="tabpanel">
+        {(tab === 'image' || tab === 'pdf') && <FileConverter key={tab} pdf={tab === 'pdf'} />}
         {tab === 'image' && <ImageResizerTool />}
         {tab === 'pdf' && <PdfTool />}
         {tab === 'qr' && <QrTool />}
