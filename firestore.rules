@@ -1422,6 +1422,32 @@ service cloud.firestore {
     }
 
     // Homepage Promotional Banners (Public Active & Scheduled Read, Admin-Only CRUD)
+    // One aggregate per active referral and IST day. No visitor records.
+    match /offer_metrics/{metricId} {
+      function validCount(d) {
+        return d.keys().hasOnly(['offerId','day','homeOpen','homeClick','pageOpen','pageClick'])
+          && d.offerId is string && d.offerId.matches('^referral-[a-zA-Z0-9_-]{1,128}$')
+          && d.day is string && d.day.matches('^[0-9]{5}$')
+          && metricId == d.day + '_' + d.offerId
+          && int(d.day) * 86400000 <= request.time.toMillis() + 19800000
+          && (int(d.day) + 1) * 86400000 > request.time.toMillis() + 19800000
+          && d.homeOpen is int && d.homeOpen >= 0 && d.homeOpen <= 500
+          && d.homeClick is int && d.homeClick >= 0 && d.homeClick <= 500
+          && d.pageOpen is int && d.pageOpen >= 0 && d.pageOpen <= 500
+          && d.pageClick is int && d.pageClick >= 0 && d.pageClick <= 500
+          && isBannerWithinSchedule(get(/databases/$(database)/documents/homepage_banners/$(d.offerId)).data);
+      }
+      function total(d) {
+        return d.homeOpen + d.homeClick + d.pageOpen + d.pageClick;
+      }
+      allow read: if isAdmin();
+      allow create: if validCount(request.resource.data) && total(request.resource.data) == 1;
+      allow update: if validCount(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && total(request.resource.data) == total(resource.data) + 1;
+      allow delete: if false;
+    }
+
     match /homepage_banners/{bannerId} {
       allow get: if isValidId(bannerId)
         && (

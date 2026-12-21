@@ -1,3 +1,4 @@
+import { AffiliateReport } from './AffiliateReport';
 import { prepareArtwork, isInlineArtwork } from '../../utils/bannerArtwork';
 import { emptyDetails, offerLimits, isReferral, offerUrl, referralTemplates, missingTemplates } from '../../data/referrals';
 import { OfferCard } from '../homepage/ReferralOffers';
@@ -375,6 +376,8 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
         </details>}
         <p role="status">{importStatus}</p>
       </div>
+
+      <AffiliateReport posts={banners}/>
 
       {rulesPending && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex items-start gap-2.5">
