@@ -58,10 +58,17 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,mjs}'],
+          // Cache optional PDF engines and owner tools only after first use.
+          globIgnores: ['**/pdf.worker*.mjs', '**/OwnerManagerPanel-*.js', '**/pdf-*.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\/offers\.html(?:[?#]|$)/, /^\/api\//, /^\/__\//],
           runtimeCaching: [
+            {
+              urlPattern: ({url, sameOrigin}) => sameOrigin && /\/assets\/(pdf\.worker|OwnerManagerPanel-|pdf-).+\.(mjs|js)$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: { cacheName:'store-optional-modules', expiration:{maxEntries:12, maxAgeSeconds:2592000} },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

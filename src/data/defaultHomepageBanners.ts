@@ -1,7 +1,7 @@
-import bannerStudyBudget from '../assets/images/banner_study_budget_1795072297727.jpg';
-import bannerExamPrep from '../assets/images/banner_exam_prep_1795072297563.jpg';
-import bannerDigitalLibrary from '../assets/images/banner_digital_library_1795072297690.jpg';
-import bannerValueCollections from '../assets/images/banner_value_collections_1795072297193.jpg';
+import bannerStudyBudget from '../assets/images/banner_study_budget_1795072297727.webp';
+import bannerExamPrep from '../assets/images/banner_exam_prep_1795072297563.webp';
+import bannerDigitalLibrary from '../assets/images/banner_digital_library_1795072297690.webp';
+import bannerValueCollections from '../assets/images/banner_value_collections_1795072297193.webp';
 import { HomepageBannerRecord } from './storeData';
 
 /**

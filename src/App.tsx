@@ -57,7 +57,6 @@ import {
   HOMEPAGE_NAV_CATEGORIES,
   countBooksForNavCategories,
   filterActiveScheduledBanners,
-  withOffersSlide,
   getBestValueBooks,
   getBrowseCategoryCards,
   getExamPrepBooks,
@@ -83,7 +82,7 @@ import { SmartToolsSection } from './components/tools/SmartToolsSection';
 import { getEnabledSmartTools } from './utils/siteFeatures';
 import type { ManagerTab } from './components/OwnerManagerPanel';
 import { BookModal } from './components/BookModal';
-import { PdfPreviewModal } from './components/PdfPreviewModal';
+import { HomeShortcuts } from './components/homepage/HomeShortcuts';
 import { CartDrawer } from './components/CartDrawer';
 import { WishlistModal } from './components/WishlistModal';
 import { CheckoutModal } from './components/CheckoutModal';
@@ -104,6 +103,7 @@ const VISITOR_COUNTER_HTML = `<!doctype html>
   </body>
 </html>`;
 
+import { PdfPreviewModal } from './components/PdfPreviewModal';
 const OwnerManagerPanel = lazy(() =>
   import('./components/OwnerManagerPanel').then((mod) => ({ default: mod.OwnerManagerPanel }))
 );
@@ -591,7 +591,7 @@ export default function App() {
   },[]);
   const activeHomepageBanners = useMemo(() => {
     const activeFromDb = filterActiveScheduledBanners(homepageBanners.filter(item => !isReferral(item)),promoTime);
-    if (activeFromDb.length) return withOffersSlide(activeFromDb,homepageBanners,promoTime);
+    if (activeFromDb.length) return activeFromDb;
     const prices = [...new Set(getPaidBooks(availableBooks).map(book => book.price))].sort((a, b) => a - b);
     const defaults = DEFAULT_HOMEPAGE_BANNERS.map(banner => {
       if (banner.bannerId === 'default-study-more' && prices.length) {
@@ -602,9 +602,12 @@ export default function App() {
       }
       return banner;
     });
-    return withOffersSlide(defaults,homepageBanners,promoTime);
+    return defaults;
   }, [homepageBanners, availableBooks,promoTime]);
 
+  const [shelf, setShelf] = useState('picks');
+  const [bookLimit, setBookLimit] = useState(6);
+  useEffect(() => setBookLimit(6), [activeCategory,activeNavCategoryId,searchQuery,sortBy,pricePreset,parsedMinPrice,parsedMaxPrice,minRating,onlyWithSample]);
   const navCategoryCounts = useMemo(() => countBooksForNavCategories(books), [books]);
   const freeBooks = useMemo(() => getFreeBooks(books), [books]);
   const priceTierCollections = useMemo(() => getPriceTierCollections(availableBooks).filter(tier => tier.books.length > 0), [availableBooks]);
@@ -615,6 +618,13 @@ export default function App() {
   const examPrepBooks = useMemo(() => getExamPrepBooks(books, 8), [books]);
   const recentlyAddedBooks = useMemo(() => getRecentlyAddedBooks(books, 8), [books]);
   const bestValueBooks = useMemo(() => getBestValueBooks(books, 8), [books]);
+  const shelfOptions: [string,string,number][] = [
+    ['picks','For You',books.length], ['popular','Popular Books',popularBooks.length],
+    ['exam','Competitive Exam Preparation',examPrepBooks.length], ['new','Recently Added PDFs',recentlyAddedBooks.length],
+    ['value','Best Value Collections',bestValueBooks.length]
+  ];
+  const shelves = shelfOptions.filter(([, ,count]) => count > 0);
+  const activeShelf = shelves.some(([id])=>id===shelf) ? shelf : 'picks';
   const browseCategoryCards = useMemo(() => getBrowseCategoryCards(books).filter(card => card.bookCount > 0), [books]);
 
   const activeNavCategoryMeta = useMemo(
@@ -656,7 +666,8 @@ export default function App() {
     setActiveCategory('All');
     if (navId === 'for-you') {
       setPricePreset('all');
-      scrollToElement('recommendedSection');
+      setShelf('picks');
+      scrollToElement('bookShelves');
       return;
     }
     if (navId === 'free-pdfs') {
@@ -1264,10 +1275,11 @@ export default function App() {
         onSelectNavCategory={handleSelectNavCategory}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-6 sm:space-y-7">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-5 sm:gap-6">
+        <HomeShortcuts free={siteFeatures.freeStudyMaterials} tools={enabledSmartTools.length>0} services={siteFeatures.cspServices} onBrowse={handleSelectNavCategory}/>
         {/* Live Search Quick Banner when typing in top header search */}
         {searchQuery.trim() && (
-          <div className="bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="order-first bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-indigo-950 dark:text-indigo-100">
               {tr("Showing")} <strong className="tabular-nums">{filteredBooks.length}</strong>{' '}
               {filteredBooks.length === 1 ? tr("result") : tr("results")} {tr("for")}{' '}
@@ -1418,8 +1430,14 @@ export default function App() {
           </section>
         )}
 
-        {/* Colorful Horizontal Recommendation Strip Immediately Below Promotional Banners */}
-        {books.length > 0 && (
+        {books.length > 0 && <section id="bookShelves" aria-label={tr("Book collections")} className="space-y-3">
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {shelves.map(([id,label])=><button type="button" key={id} aria-pressed={activeShelf===id} onClick={()=>setShelf(id)}
+              className={'shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold cursor-pointer '+(activeShelf===id
+                ? 'bg-indigo-700 border-indigo-700 text-white'
+                : 'bg-white border-slate-200 hover:border-indigo-400 dark:bg-slate-900 dark:border-slate-700')}>{tr(label)}</button>)}
+          </div>
+        {activeShelf === "picks" && (
           <ProductSliderStrip
             id="recommendedSection"
             title={tr("Recommended for You")}
@@ -1455,6 +1473,138 @@ export default function App() {
             onBuyNow={handleBuySingleBook}
           />
         )}
+
+        {activeShelf === "popular" && (
+          <ProductSliderStrip
+            id="popularBooksSection"
+            title={tr("Popular Books")}
+            subtitle="Most downloaded and highest-rated digital PDFs chosen by Bikram PDF readers."
+            tone="neutral"
+            paymentSettings={paymentSettings}
+            items={popularBooks.map((book) => ({
+              book,
+              highlightNote:
+                book.download_count && book.download_count > 0
+                  ? `${book.download_count} verified downloads`
+                  : `${book.pages} pages · ${book.category}`,
+            }))}
+            viewAllLabel="View All"
+            onViewAll={() => {
+              setSortBy('rating');
+              setActiveCategory('All');
+              setActiveNavCategoryId('all-books');
+              setPricePreset('all');
+              scrollToElement('catalogSection');
+            }}
+            wishlistIds={wishlistIds}
+            reviewStatsByBookId={reviewStatsByBookId}
+            downloadingFreeBookId={downloadingFreeBookId}
+            onToggleWish={handleToggleWish}
+            onPreviewBook={handleOpenBookPreview}
+            onOpenPdfPreview={openPdfPreview}
+            onDownloadFreePdf={(b) => {
+              void handleDownloadFreePdf(b);
+            }}
+            ownedBookIds={ownedBookIds}
+            onBuyNow={handleBuySingleBook}
+          />
+        )}
+
+        {activeShelf === "exam" && (
+          <ProductSliderStrip
+            id="examPrepSection"
+            title={tr("Competitive Exam Preparation")}
+            subtitle="Quick revision guides and solved notes for competitive exams."
+            tone="exam"
+            paymentSettings={paymentSettings}
+            items={examPrepBooks.map((book) => ({
+              book,
+              highlightNote:
+                Array.isArray(book.examRelevance) && book.examRelevance.length > 0
+                  ? book.examRelevance.slice(0, 2).join(' · ')
+                  : `${book.category} · ${book.pages} pages`,
+            }))}
+            viewAllLabel="Explore Exams"
+            onViewAll={() => handleSelectNavCategory('competitive-exams')}
+            wishlistIds={wishlistIds}
+            reviewStatsByBookId={reviewStatsByBookId}
+            downloadingFreeBookId={downloadingFreeBookId}
+            onToggleWish={handleToggleWish}
+            onPreviewBook={handleOpenBookPreview}
+            onOpenPdfPreview={openPdfPreview}
+            onDownloadFreePdf={(b) => {
+              void handleDownloadFreePdf(b);
+            }}
+            ownedBookIds={ownedBookIds}
+            onBuyNow={handleBuySingleBook}
+          />
+        )}
+
+        {activeShelf === "new" && (
+          <ProductSliderStrip
+            id="recentlyAddedSection"
+            title={tr("Recently Added PDFs")}
+            subtitle="Newest study materials and digital handbooks published to the Bikram PDF library."
+            tone="neutral"
+            paymentSettings={paymentSettings}
+            items={recentlyAddedBooks.map((book) => ({
+              book,
+              highlightNote: `${book.category} · ${book.pages} pages`,
+            }))}
+            viewAllLabel="View All"
+            onViewAll={() => {
+              setSortBy('featured');
+              resetCatalogFilters();
+              scrollToElement('catalogSection');
+            }}
+            wishlistIds={wishlistIds}
+            reviewStatsByBookId={reviewStatsByBookId}
+            downloadingFreeBookId={downloadingFreeBookId}
+            onToggleWish={handleToggleWish}
+            onPreviewBook={handleOpenBookPreview}
+            onOpenPdfPreview={openPdfPreview}
+            onDownloadFreePdf={(b) => {
+              void handleDownloadFreePdf(b);
+            }}
+            ownedBookIds={ownedBookIds}
+            onBuyNow={handleBuySingleBook}
+          />
+        )}
+
+        {activeShelf === "value" && (
+          <ProductSliderStrip
+            id="bestValueSection"
+            title={tr("Best Value Collections")}
+            subtitle="Top savings on complete study handbooks with verified discounts."
+            tone="neutral"
+            paymentSettings={paymentSettings}
+            items={bestValueBooks.map((book) => ({
+              book,
+              highlightNote: `${book.pages} pages · Delivery after verification`,
+            }))}
+            viewAllLabel="Sort Lowest Price"
+            onViewAll={() => {
+              setSortBy('price-asc');
+              setActiveCategory('All');
+              setActiveNavCategoryId('all-books');
+              setPricePreset('all');
+              scrollToElement('catalogSection');
+            }}
+            wishlistIds={wishlistIds}
+            reviewStatsByBookId={reviewStatsByBookId}
+            downloadingFreeBookId={downloadingFreeBookId}
+            onToggleWish={handleToggleWish}
+            onPreviewBook={handleOpenBookPreview}
+            onOpenPdfPreview={openPdfPreview}
+            onDownloadFreePdf={(b) => {
+              void handleDownloadFreePdf(b);
+            }}
+            ownedBookIds={ownedBookIds}
+            onBuyNow={handleBuySingleBook}
+          />
+        )}
+
+        </section>}
 
         {/* Three Price-Based Collections (Strictly Paid Real Price Matching: ₹9, ₹29, ₹49) */}
         {siteFeatures.priceTiers && priceTierCollections.length > 0 && (
@@ -1503,140 +1653,6 @@ export default function App() {
           />
         )}
 
-        {/* Avoid repeating the entire catalogue across multiple shelves on small stores. */}
-        {books.length > 8 && <>
-        {popularBooks.length > 0 && (
-          <ProductSliderStrip
-            id="popularBooksSection"
-            title={tr("Popular Books")}
-            subtitle="Most downloaded and highest-rated digital PDFs chosen by Bikram PDF readers."
-            tone="neutral"
-            paymentSettings={paymentSettings}
-            items={popularBooks.map((book) => ({
-              book,
-              highlightNote:
-                book.download_count && book.download_count > 0
-                  ? `${book.download_count} verified downloads`
-                  : `${book.pages} pages · ${book.category}`,
-            }))}
-            viewAllLabel="View All"
-            onViewAll={() => {
-              setSortBy('rating');
-              setActiveCategory('All');
-              setActiveNavCategoryId('all-books');
-              setPricePreset('all');
-              scrollToElement('catalogSection');
-            }}
-            wishlistIds={wishlistIds}
-            reviewStatsByBookId={reviewStatsByBookId}
-            downloadingFreeBookId={downloadingFreeBookId}
-            onToggleWish={handleToggleWish}
-            onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={openPdfPreview}
-            onDownloadFreePdf={(b) => {
-              void handleDownloadFreePdf(b);
-            }}
-            ownedBookIds={ownedBookIds}
-            onBuyNow={handleBuySingleBook}
-          />
-        )}
-
-        {examPrepBooks.length > 0 && (
-          <ProductSliderStrip
-            id="examPrepSection"
-            title={tr("Competitive Exam Preparation")}
-            subtitle="Quick revision guides and solved notes for competitive exams."
-            tone="exam"
-            paymentSettings={paymentSettings}
-            items={examPrepBooks.map((book) => ({
-              book,
-              highlightNote:
-                Array.isArray(book.examRelevance) && book.examRelevance.length > 0
-                  ? book.examRelevance.slice(0, 2).join(' · ')
-                  : `${book.category} · ${book.pages} pages`,
-            }))}
-            viewAllLabel="Explore Exams"
-            onViewAll={() => handleSelectNavCategory('competitive-exams')}
-            wishlistIds={wishlistIds}
-            reviewStatsByBookId={reviewStatsByBookId}
-            downloadingFreeBookId={downloadingFreeBookId}
-            onToggleWish={handleToggleWish}
-            onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={openPdfPreview}
-            onDownloadFreePdf={(b) => {
-              void handleDownloadFreePdf(b);
-            }}
-            ownedBookIds={ownedBookIds}
-            onBuyNow={handleBuySingleBook}
-          />
-        )}
-
-        {recentlyAddedBooks.length > 0 && (
-          <ProductSliderStrip
-            id="recentlyAddedSection"
-            title={tr("Recently Added PDFs")}
-            subtitle="Newest study materials and digital handbooks published to the Bikram PDF library."
-            tone="neutral"
-            paymentSettings={paymentSettings}
-            items={recentlyAddedBooks.map((book) => ({
-              book,
-              highlightNote: `${book.category} · ${book.pages} pages`,
-            }))}
-            viewAllLabel="View All"
-            onViewAll={() => {
-              setSortBy('featured');
-              resetCatalogFilters();
-              scrollToElement('catalogSection');
-            }}
-            wishlistIds={wishlistIds}
-            reviewStatsByBookId={reviewStatsByBookId}
-            downloadingFreeBookId={downloadingFreeBookId}
-            onToggleWish={handleToggleWish}
-            onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={openPdfPreview}
-            onDownloadFreePdf={(b) => {
-              void handleDownloadFreePdf(b);
-            }}
-            ownedBookIds={ownedBookIds}
-            onBuyNow={handleBuySingleBook}
-          />
-        )}
-
-        {bestValueBooks.length > 0 && (
-          <ProductSliderStrip
-            id="bestValueSection"
-            title={tr("Best Value Collections")}
-            subtitle="Top savings on complete study handbooks with verified discounts."
-            tone="neutral"
-            paymentSettings={paymentSettings}
-            items={bestValueBooks.map((book) => ({
-              book,
-              highlightNote: `${book.pages} pages · Delivery after verification`,
-            }))}
-            viewAllLabel="Sort Lowest Price"
-            onViewAll={() => {
-              setSortBy('price-asc');
-              setActiveCategory('All');
-              setActiveNavCategoryId('all-books');
-              setPricePreset('all');
-              scrollToElement('catalogSection');
-            }}
-            wishlistIds={wishlistIds}
-            reviewStatsByBookId={reviewStatsByBookId}
-            downloadingFreeBookId={downloadingFreeBookId}
-            onToggleWish={handleToggleWish}
-            onPreviewBook={handleOpenBookPreview}
-            onOpenPdfPreview={openPdfPreview}
-            onDownloadFreePdf={(b) => {
-              void handleDownloadFreePdf(b);
-            }}
-            ownedBookIds={ownedBookIds}
-            onBuyNow={handleBuySingleBook}
-          />
-        )}
-
-        </>}
-
         {/* Browse by Category Grid (anchored as #popularCategories for existing header navigation) */}
         {siteFeatures.browseCategories && (
           <BrowseByCategorySection
@@ -1645,80 +1661,10 @@ export default function App() {
           />
         )}
 
-        {/* Cross-Device Recently Viewed Shelf (when available) */}
-        {recentlyViewedBooks.length > 0 && (
-          <section
-            id="recentlyViewedSection"
-            className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors"
-          >
-            <div className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-indigo-700 dark:text-indigo-400 shrink-0" aria-hidden="true" />
-                <h2 className="font-editorial text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
-                  {tr("Recently Viewed (")}{recentlyViewedBooks.length})
-                </h2>
-              </div>
-
-              <div className="flex items-center gap-3 text-xs">
-                <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
-                  {user?.emailVerified
-                    ? 'Synced across your devices & offline cache'
-                    : 'Saved locally for offline browsing'}
-                </span>
-                {!isOnline && (
-                  <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300 font-semibold">
-                    <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Offline</span>
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    void clearRecentlyViewed();
-                    showToast('Recently viewed history cleared.');
-                  }}
-                  className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 inline-flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{tr("Clear")}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 flex gap-3.5 overflow-x-auto no-scrollbar">
-              {recentlyViewedBooks.map((book) => (
-                <button
-                  key={book.id}
-                  type="button"
-                  onClick={() => handleOpenBookPreview(book.id)}
-                  className="w-56 shrink-0 text-left border border-slate-200 dark:border-slate-800 rounded-xl p-3 hover:border-indigo-300 dark:hover:border-indigo-600 hover:shadow-xs transition-all bg-slate-50/40 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 flex flex-col justify-between gap-3 cursor-pointer"
-                >
-                  <div className="flex items-start gap-3">
-                    <BookCover book={book} size="xs" />
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
-                        {book.title}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {tr(book.category)}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100 dark:border-slate-700 tabular-nums">
-                    <span className="font-bold text-slate-900 dark:text-white">&#8377;{book.price}</span>
-                    <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-                      {tr("View Details")}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* Book Catalogue Section */}
         <section
           id="catalogSection"
+          style={{order: searchQuery.trim() ? -1 : undefined}}
           className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors"
         >
           {/* Catalogue Header & Controls */}
@@ -2018,7 +1964,7 @@ export default function App() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredBooks.map((book) => {
+                {filteredBooks.slice(0, isAdmin && isManagerOpen ? undefined : bookLimit).map((book) => {
                   const alert = activePriceAlertMap.get(book.id);
                   return (
                     <BookCard
@@ -2057,10 +2003,86 @@ export default function App() {
                     />
                   );
                 })}
+                {!(isAdmin && isManagerOpen) && filteredBooks.length > bookLimit &&
+                  <button type="button" onClick={()=>setBookLimit(limit=>limit+6)}
+                    className="col-span-full justify-self-center rounded-full px-6 py-3 bg-indigo-700 hover:bg-indigo-800 text-sm text-white font-semibold cursor-pointer">
+                    {tr("Show more books")} · {bookLimit} / {filteredBooks.length}
+                  </button>}
               </div>
             )}
           </div>
         </section>
+
+        {/* Cross-Device Recently Viewed Shelf (when available) */}
+        {recentlyViewedBooks.length > 0 && (
+          <section
+            id="recentlyViewedSection"
+            className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors"
+          >
+            <div className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <History className="w-4 h-4 text-indigo-700 dark:text-indigo-400 shrink-0" aria-hidden="true" />
+                <h2 className="font-editorial text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+                  {tr("Recently Viewed (")}{recentlyViewedBooks.length})
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-3 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
+                  {user?.emailVerified
+                    ? 'Synced across your devices & offline cache'
+                    : 'Saved locally for offline browsing'}
+                </span>
+                {!isOnline && (
+                  <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300 font-semibold">
+                    <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Offline</span>
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    void clearRecentlyViewed();
+                    showToast('Recently viewed history cleared.');
+                  }}
+                  className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{tr("Clear")}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 flex gap-3.5 overflow-x-auto no-scrollbar">
+              {recentlyViewedBooks.map((book) => (
+                <button
+                  key={book.id}
+                  type="button"
+                  onClick={() => handleOpenBookPreview(book.id)}
+                  className="w-56 shrink-0 text-left border border-slate-200 dark:border-slate-800 rounded-xl p-3 hover:border-indigo-300 dark:hover:border-indigo-600 hover:shadow-xs transition-all bg-slate-50/40 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 flex flex-col justify-between gap-3 cursor-pointer"
+                >
+                  <div className="flex items-start gap-3">
+                    <BookCover book={book} size="xs" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                        {book.title}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {tr(book.category)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100 dark:border-slate-700 tabular-nums">
+                    <span className="font-bold text-slate-900 dark:text-white">&#8377;{book.price}</span>
+                    <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                      {tr("View Details")}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Digital, Printing & Banking CSP Services Section */}
         {siteFeatures.cspServices && (

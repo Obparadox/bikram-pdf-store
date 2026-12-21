@@ -82,12 +82,12 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
   },[requested,offers]);
   const cards = shown.map(post=><OfferCard initialOpen={post.bannerId===requested} post={post} key={post.bannerId}/>);
   return <section id="offers" aria-labelledby="offers-heading" className="scroll-mt-48 rounded-2xl overflow-hidden border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-slate-950">
-    <div className="flex flex-wrap items-center gap-4 bg-indigo-950 text-white p-5 sm:p-7">
+    <div className="flex flex-wrap items-center gap-4 bg-indigo-950 text-white px-4 py-3 sm:px-5">
       <span className="grid place-items-center w-12 h-12 rounded-2xl bg-amber-300 text-indigo-950"><Gift size={26} aria-hidden="true"/></span>
       <div className="flex-1 min-w-[min(100%,15rem)]">
         <Heading id="offers-heading" className="font-editorial text-2xl font-semibold">{fullPage ? tr("All offers") : tr("Top & new offers")}</Heading>
-        <p className="text-sm mt-1 text-indigo-100"><a {...linkProps} href={offersHub} className="underline underline-offset-2">{tr("View all offers on Bitly")}</a></p>
-        <p className="text-xs mt-2 leading-relaxed text-indigo-100">{tr("Bikram PDF may earn a referral reward. Check the provider’s terms before signing up.")}</p>
+        <p className="text-xs mt-1 text-indigo-100"><a {...linkProps} href={offersHub} className="underline underline-offset-2">{tr("View all offers on Bitly")}</a></p>
+        <p className="text-xs mt-1 leading-relaxed text-indigo-100">{tr("Bikram PDF may earn a referral reward. Check the provider’s terms before signing up.")}</p>
       </div>
       {!fullPage && <a href="./offers.html" className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-indigo-950 font-bold px-5 py-3 text-sm">
         {tr("View all offers")} <ArrowRight size={18} aria-hidden="true"/>

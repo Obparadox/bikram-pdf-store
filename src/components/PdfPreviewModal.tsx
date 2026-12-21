@@ -1,6 +1,6 @@
 import { drivePdfEmbedUrl, drivePdfViewUrl } from '../utils/driveBookFiles';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
+import type * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   AlertTriangle,
@@ -21,10 +21,6 @@ import {
   resolveBookPreviewUrl,
   resolveEffectivePaymentOptions,
 } from '../utils/storePurchaseControls';
-
-if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-}
 
 interface PdfPreviewModalProps {
   book: BookItem | null;
@@ -83,9 +79,13 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
       setCurrentPage(1);
       setZoom(1.0);
       try {
+        // Drive embeds do not need the local renderer.
+        const renderer = await import('pdfjs-dist');
+        if (cancelled) return;
+        renderer.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
         const loadingTask = overridePreviewBytes
-          ? pdfjsLib.getDocument({ data: overridePreviewBytes.slice() })
-          : pdfjsLib.getDocument({ url: previewUrl, withCredentials: false });
+          ? renderer.getDocument({ data: overridePreviewBytes.slice() })
+          : renderer.getDocument({ url: previewUrl, withCredentials: false });
         activeTask = loadingTask;
         const docProxy = await loadingTask.promise;
         if (cancelled) {

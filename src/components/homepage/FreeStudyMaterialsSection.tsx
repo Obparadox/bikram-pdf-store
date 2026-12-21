@@ -68,7 +68,7 @@ export const FreeStudyMaterialsSection: React.FC<FreeStudyMaterialsSectionProps>
     return null;
   }
 
-  const displayList = isCollectionView ? filteredBooks : publishedFreeBooks.slice(0, 8);
+  const displayList = isCollectionView ? filteredBooks : publishedFreeBooks.slice(0, 4);
 
   return (
     <section

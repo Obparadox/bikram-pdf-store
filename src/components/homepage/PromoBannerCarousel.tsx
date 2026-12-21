@@ -40,7 +40,7 @@ const BannerPanel: React.FC<{
       className={`group relative w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-gradient-to-br ${gradientClass} shadow-sm ${
         compact
           ? 'aspect-[16/9] min-h-[190px]'
-          : 'aspect-[16/9] sm:aspect-[2/1] lg:aspect-[16/8.6] min-h-[224px] sm:min-h-[310px]'
+          : 'min-h-[210px] sm:min-h-[235px]'
       }`}
     >
       {hasImage && (
@@ -73,7 +73,7 @@ const BannerPanel: React.FC<{
         className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none"
       />
 
-      <div className="relative z-10 h-full p-5 sm:p-7 lg:p-8 flex flex-col justify-between max-w-[76%] sm:max-w-[66%]">
+      <div className="relative z-10 h-full p-4 sm:p-5 lg:p-6 flex flex-col justify-between max-w-[85%] sm:max-w-[77%]">
         <div className="space-y-1.5 sm:space-y-2">
           <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">
             <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />

@@ -149,3 +149,15 @@ it('includes the item title and public URL in each sharing option',()=>{
   expect(email.searchParams.get('subject')).toBe(title);
   expect(email.searchParams.get('body')).toBe(message);
 });
+
+import { HomeShortcuts } from '../components/homepage/HomeShortcuts';
+it('shows only available shop shortcuts and preserves direct offer navigation',()=>{
+  const render=(enabled:boolean)=>renderToStaticMarkup(<HomeShortcuts free={enabled} services={enabled} tools={enabled} onBrowse={()=>{}}/>);
+  expect(render(true)).toContain('<h1');
+  for (const target of ['#smartToolsSection','#servicesSection','Free PDFs']) {
+    expect(render(true)).toContain(target);
+    expect(render(false)).not.toContain(target);
+  }
+  expect(render(false)).toContain('href="#offers"');
+  expect(render(false)).toContain('Catalogue');
+});
