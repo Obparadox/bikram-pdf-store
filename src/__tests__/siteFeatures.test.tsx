@@ -40,7 +40,7 @@ describe('site features: defaults and normalising', () => {
 describe('site features: smart tools list', () => {
   it('removes only the switched-off tool', () => {
     const tools = getEnabledSmartTools({ ...DEFAULT_SITE_FEATURES, smartToolChecklist: false });
-    expect(tools).toEqual(['image', 'pdf', 'age']);
+    expect(tools).toEqual(['image', 'pdf', 'age', 'qr', 'cost']);
   });
 
   it('hides all tools when the whole section is off', () => {

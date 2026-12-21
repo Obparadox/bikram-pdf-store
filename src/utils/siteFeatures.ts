@@ -56,13 +56,15 @@ export function normalizeSiteFeatures(raw: unknown): SiteFeatureSettings {
   return result;
 }
 
-export type SmartToolId = 'image' | 'pdf' | 'age' | 'checklist';
+export type SmartToolId = 'image' | 'pdf' | 'age' | 'checklist' | 'qr' | 'cost';
 
 const TOOL_FEATURE: Record<SmartToolId, SiteFeatureKey> = {
   image: 'smartToolImage',
   pdf: 'smartToolPdf',
   age: 'smartToolAge',
   checklist: 'smartToolChecklist',
+  qr: 'smartTools',
+  cost: 'smartTools',
 };
 
 /** Which Smart Tools should be shown. Empty list means the whole section should be hidden. */

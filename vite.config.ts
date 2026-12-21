@@ -5,13 +5,15 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+import { storePages } from './scripts/storePages.ts';
+export default defineConfig(async ({command}) => {
   const basePath = process.env.VITE_BASE_PATH || '/';
   const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`;
 
   return {
     base: normalizedBase,
     plugins: [
+      command==='build' && await storePages(),
       react(),
       tailwindcss(),
       VitePWA({
@@ -59,10 +61,10 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,mjs}'],
           // Cache optional PDF engines and owner tools only after first use.
-          globIgnores: ['**/pdf.worker*.mjs', '**/OwnerManagerPanel-*.js', '**/pdf-*.js'],
+          globIgnores: ['**/book-*.html','**/offer-*.html','**/tool-*.html','**/service-*.html','**/pdf.worker*.mjs', '**/OwnerManagerPanel-*.js', '**/pdf-*.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/\/offers\.html(?:[?#]|$)/, /^\/api\//, /^\/__\//],
+          navigateFallbackDenylist: [/\/(?:book|offer|tool|service)-[^/]+\.html(?:[?#]|$)/,/\/offers\.html(?:[?#]|$)/, /^\/api\//, /^\/__\//],
           runtimeCaching: [
             {
               urlPattern: ({url, sameOrigin}) => sameOrigin && /\/assets\/(pdf\.worker|OwnerManagerPanel-|pdf-).+\.(mjs|js)$/.test(url.pathname),
