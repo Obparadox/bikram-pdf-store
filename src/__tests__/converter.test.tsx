@@ -25,3 +25,22 @@ it('localizes converter controls in both additional languages', () => {
     expect(translate('hi', label)).not.toBe(label);
   }
 });
+
+import { outputLimit } from '../utils/fileConverter';
+
+it('allows an optional per-file limit in KB or fractional MB', () => {
+  expect(outputLimit('', 'KB')).toBe(Infinity);
+  expect(outputLimit('20', 'KB')).toBe(20480);
+  expect(outputLimit('0.5','MB')).toBe(524288);
+  expect(outputLimit('100','MB')).toBe(104857600);
+  for (const invalid of ['0','-1','NaN','101']) expect(()=>outputLimit(invalid,'MB')).toThrow();
+});
+
+it('shows per-image limits with exam form suggestions in both converters', () => {
+  for (const tool of ['image','pdf'] as const) {
+    const html = renderToStaticMarkup(<SmartToolsSection enabledTools={[tool]} />);
+    expect(html).toContain('Maximum size per image');
+    expect(html).toContain('20 KB');
+    expect(html).toContain('2 MB');
+  }
+});

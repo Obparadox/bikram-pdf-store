@@ -138,6 +138,8 @@ function FileConverter({pdf}: {pdf: boolean}) {
   const [files, setFiles] = useState<File[]>([]);
   const [format, setFormat] = useState<Format>(pdf ? 'JPG' : 'PNG');
   const [pages, setPages] = useState('1');
+  const [limit, setLimit] = useState('');
+  const [unit, setUnit] = useState<'KB' | 'MB'>('KB');
   const [outputs, setOutputs] = useState<Output[]>([]);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState('');
@@ -150,8 +152,8 @@ function FileConverter({pdf}: {pdf: boolean}) {
     current.current = controller;
     setProgress('…');
     try {
-      const {convertFiles} = await import('../../utils/fileConverter');
-      setOutputs(await convertFiles(files,pdf,format,pages,setProgress,controller.signal));
+      const {convertFiles, outputLimit} = await import('../../utils/fileConverter');
+      setOutputs(await convertFiles(files,pdf,format,pages,setProgress,controller.signal,outputLimit(limit,unit)));
     } catch (e) {
       setError(e instanceof Error && e.name === 'Error' ? e.message : 'Cannot read this file. Check its format and password protection.');
     } finally { setProgress(''); }
@@ -176,6 +178,24 @@ function FileConverter({pdf}: {pdf: boolean}) {
       </label>}
       <p className="self-center text-xs">{pdf ? tr('One image per selected page. PDF up to 100 MB.') :
         tr('Up to 20 images, 100 MB total. PDF combines them in selection order.')}</p>
+      <div className="space-y-2 sm:col-span-2">
+        <label htmlFor="converterLimit" className={labelClass}>
+          {tr(format === 'PDF' ? 'Maximum combined PDF size' : 'Maximum size per image')}
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <input id="converterLimit" type="number" step="any" inputMode="decimal" min={unit === 'KB' ? 1 : 1/1024}
+            max={unit === 'KB' ? 102400 : 100} className={inputClass + ' max-w-44'} placeholder={tr('No limit')}
+            value={limit} onChange={e=>{reset();setLimit(e.target.value);}}/>
+          <select aria-label={tr('Size unit')} className={inputClass + ' max-w-24'} value={unit}
+            onChange={e=>{reset();setUnit(e.target.value as 'KB'|'MB');}}>
+            <option>KB</option><option>MB</option>
+          </select>
+          {limit && <button type="button" className={secondaryBtn} onClick={()=>{reset();setLimit('');}}>{tr('Reset')}</button>}
+        </div>
+        <SizeSuggestions sizes={[20,50,...PDF_SIZE_SUGGESTIONS]} selected={Number(limit)*(unit==='MB'?1024:1)}
+          disabled={!!progress} onSelect={kb=>{reset();setUnit(kb>=1024?'MB':'KB');setLimit(String(kb>=1024?kb/1024:kb));}}/>
+        {limit && <p className="text-xs">{tr('Quality or resolution may decrease. Check readability before submitting.')}</p>}
+      </div>
       <button type="button" className={primaryBtn + ' justify-self-start sm:col-span-2'} disabled={!files.length} onClick={run}>
         <span role="status">{progress ? tr('Working...') + ' ' + progress : tr('Convert files')}</span>
       </button>
