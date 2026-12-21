@@ -1,6 +1,6 @@
 import { BLUEPRINT_LIMITS, type BookItem } from '../data/storeData';
 
-export type ListingDetails = Pick<BookItem, 'title' | 'category' | 'description' | 'price' | 'mrp'>;
+export type ListingDetails = Pick<BookItem, 'title' | 'category' | 'description' | 'price' | 'mrp' | 'examRelevance'>;
 type CurrentListing = Partial<ListingDetails & Pick<BookItem,'accessType'>>;
 export class ListingError extends Error {}
 
@@ -30,6 +30,12 @@ export function listingPatch(book:BookItem, draft:ListingDetails, current:Curren
     if (field === 'category' && !limits.categories.some(item => item === value))
       throw new ListingError('Choose a store category.');
     patch[field] = value;
+  }
+  if (draft.examRelevance && JSON.stringify(draft.examRelevance)!==JSON.stringify(book.examRelevance??[])) {
+    if (JSON.stringify(current.examRelevance??[])!==JSON.stringify(book.examRelevance??[])) conflict();
+    if (draft.examRelevance.length>8 || draft.examRelevance.some(label=>!label.trim() || label.length>80))
+      throw new ListingError('Use up to eight exam labels including existing custom labels.');
+    patch.examRelevance = draft.examRelevance;
   }
   if (draft.price !== book.price || draft.mrp !== book.mrp) {
     if (free) throw new ListingError('Use the full editor to change a free book to paid.');

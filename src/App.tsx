@@ -82,6 +82,7 @@ import { SmartToolsSection } from './components/tools/SmartToolsSection';
 import { getEnabledSmartTools } from './utils/siteFeatures';
 import type { ManagerTab } from './components/OwnerManagerPanel';
 import { BookModal } from './components/BookModal';
+import { StudyLibrary } from './components/StudyLibrary';
 import { HomeShortcuts } from './components/homepage/HomeShortcuts';
 import { CartDrawer } from './components/CartDrawer';
 import { WishlistModal } from './components/WishlistModal';
@@ -1277,6 +1278,10 @@ export default function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-5 sm:gap-6">
         <HomeShortcuts free={siteFeatures.freeStudyMaterials} tools={enabledSmartTools.length>0} services={siteFeatures.cspServices} onBrowse={handleSelectNavCategory}/>
+        <StudyLibrary key={user?.uid || 'guest'} uid={user?.uid} books={books} orders={orders}
+          saved={wishlistItems} recent={recentlyViewedBooks} free={freeBooks}
+          onOpen={handleOpenBookPreview} onDownloads={openLibrary} onFree={handleDownloadFreePdf}
+          onSignIn={()=>void handleSignIn().catch(()=>{})} onSave={handleToggleWish} busy={downloadingFreeBookId}/>
         {/* Live Search Quick Banner when typing in top header search */}
         {searchQuery.trim() && (
           <div className="order-first bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">

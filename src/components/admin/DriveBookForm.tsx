@@ -1,3 +1,5 @@
+import { ExamChoices } from './ExamChoices';
+import { readExamChoices } from '../../utils/library';
 import { placeholder } from '../../utils/pdfDelivery';
 import { connectBookDrive } from './connectBookDrive';
 import { auth } from '../../firebase';
@@ -197,6 +199,8 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
     if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    const examRelevance = readExamChoices(data,book?.examRelevance);
+    if (examRelevance.length > 8) { setStatus('Choose up to eight exam labels including existing custom labels.'); return; }
     const publish = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') !== 'draft';
     const title = String(data.get('title') || '').trim();
     const description = String(data.get('description') || '').trim();
@@ -245,7 +249,7 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
       } : undefined;
       await onSaveBook({
         ...book,
-        id, title, description, category, accessType: access, pages, totalPages: pages, price,
+        id, title, description, category, examRelevance, accessType: access, pages, totalPages: pages, price,
         mrp: access === 'paid' ? Math.max(price, book?.mrp || price) : 0,
         rating: book?.rating ?? 4.8,
         theme: book?.theme ?? 'cover-indigo',
@@ -371,7 +375,8 @@ export function DriveBookForm({ book, asset, onSaveBook, onCancel }: Props) {
             {BLUEPRINT_LIMITS.book.categories.map((category) => <option key={category}>{category}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 sm:col-span-2">Description
+        <ExamChoices selected={book?.examRelevance}/>
+      <label className="grid gap-1 sm:col-span-2">Description
           <textarea name="description" required minLength={4} maxLength={1200} value={description} onChange={e => setDescription(e.target.value)} className={ADMIN_INPUT_CLASS} />
         </label>
         {(pages > 0 || cover) && (
