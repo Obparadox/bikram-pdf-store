@@ -5,19 +5,70 @@ type Raster = keyof typeof types;
 export type Format = Raster | 'PDF';
 export type Output = { name: string; blob: Blob };
 
-async function encode(canvas: HTMLCanvasElement, format: Raster) {
-  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, types[format], .92));
+async function encode(canvas: HTMLCanvasElement, format: Raster, quality = .92) {
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, types[format], quality));
   if (!blob || blob.type !== types[format]) throw Error('Try another format or a smaller file.');
   return blob;
 }
 
+const tooLarge = 'Cannot meet this limit. Increase the size or choose fewer PDF pages.';
+
+export function outputLimit(value: string, unit: 'KB' | 'MB') {
+  if (!value.trim()) return Infinity;
+  const bytes = Math.floor(Number(value) * (unit === 'MB' ? 1024 ** 2 : 1024));
+  if (!Number.isFinite(bytes) || bytes < 1024 || bytes > 100 * 1024 ** 2)
+    throw Error('Enter a limit from 1 KB to 100 MB.');
+  return bytes;
+}
+
+async function fitImage(source: HTMLCanvasElement, type: Raster, limit: number, signal: AbortSignal) {
+  let image = await encode(source, type);
+  if (image.size <= limit) return image;
+  const scaled = document.createElement('canvas');
+  let canvas = source;
+  try {
+    for (let step = 0; step < 14; step++) {
+      signal.throwIfAborted();
+      if (type !== 'PNG') {
+        image = await encode(canvas, type, .55);
+        if (image.size <= limit) {
+          let low = .55, high = .92;
+          for (let i = 0; i < 5; i++) {
+            signal.throwIfAborted();
+            const quality = (low + high) / 2;
+            const candidate = await encode(canvas, type, quality);
+            if (candidate.size <= limit) {
+              image = candidate;
+              low = quality;
+            } else high = quality;
+          }
+          return image;
+        }
+      }
+      const factor = Math.max(.5, Math.min(.85, Math.sqrt(limit / image.size) * .95));
+      const width = Math.max(1, Math.floor(canvas.width * factor));
+      const height = Math.max(1, Math.floor(canvas.height * factor));
+      if (Math.max(width,height) < 32) break;
+      scaled.width = width;
+      scaled.height = height;
+      const ctx = scaled.getContext('2d')!;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(source,0,0,width,height);
+      canvas = scaled;
+      image = await encode(canvas,type);
+      if (image.size <= limit) return image;
+    }
+    throw Error(tooLarge);
+  } finally { scaled.width = scaled.height = 0; }
+}
+
 export async function convertFiles(files: File[], pdfInput: boolean, format: Format, pages: string,
-  progress: (step: string) => void, signal: AbortSignal) {
+  progress: (step: string) => void, signal: AbortSignal, maxBytes = Infinity) {
   const canvas = document.createElement('canvas');
   const results: Output[] = [];
   let size = 0;
   async function save(name: string, type: Raster) {
-    const blob = await encode(canvas, type);
+    const blob = await fitImage(canvas, type, maxBytes, signal);
     size += blob.size;
     if (size > 100 * 1024 ** 2) throw Error('Convert fewer files or pages at once.');
     results.push({ name: name + '.' + type.toLowerCase(), blob });
@@ -79,7 +130,21 @@ export async function convertFiles(files: File[], pdfInput: boolean, format: For
           }
         } finally { img.close(); }
       }
-      if (pdf) results.push({name: stem(files[0]) + '.pdf', blob: new Blob([await pdf.save() as BlobPart],{type:'application/pdf'})});
+      if (pdf) {
+        const name = stem(files[0]) + '.pdf';
+        let bytes = await pdf.save();
+        if (bytes.length > maxBytes) {
+          const { compressPdfToLimit } = await import('./pdfCompression');
+          const original = new File([bytes as BlobPart],name,{type:'application/pdf'});
+          const result = await compressPdfToLimit(original,maxBytes,message=>{
+            signal.throwIfAborted();
+            progress(message);
+          });
+          bytes = result.bytes;
+        }
+        if (bytes.length > maxBytes) throw Error(tooLarge);
+        results.push({name, blob: new Blob([bytes as BlobPart],{type:'application/pdf'})});
+      }
     }
     return results;
   } finally { canvas.width = canvas.height = 0; }
