@@ -11,12 +11,20 @@ import { activeReferrals } from '../../utils/homepageCatalog';
 
 const linkProps = { target:'_blank', rel:'sponsored nofollow noopener noreferrer' };
 
-export function OfferCard({post, preview=false, initialOpen=false}:{post:HomepageBannerRecord;preview?:boolean;initialOpen?:boolean}) {
+export function OfferCard({post, preview=false, initialOpen=false, directory=false}:{post:HomepageBannerRecord;preview?:boolean;initialOpen?:boolean;directory?:boolean}) {
   const tr = useTranslate();
   const [copied,setCopied] = useState('');
   const href = offerUrl(post.ctaDestination);
   const code = post.subtitle.trim();
   const [open,setOpen] = useState(initialOpen);
+  const offerId=post.bannerId;
+  const track=(event:'Open'|'Click')=>{
+    if(preview || !href)return;
+    void import('../../utils/recordOffer').then(({recordOffer})=>
+      recordOffer(offerId,directory ? (event==='Open'?'pageOpen':'pageClick') : (event==='Open'?'homeOpen':'homeClick'))
+    ).catch(()=>{});
+  };
+  useEffect(()=>{if(open)track('Open');},[open,offerId]);
   useEffect(()=>{
     if (!copied) return;
     const timer = setTimeout(()=>setCopied(''),2500);
@@ -34,7 +42,7 @@ export function OfferCard({post, preview=false, initialOpen=false}:{post:Homepag
   const share = !preview && <ShareButton kind="offer" id={post.bannerId} title={post.title}/>;
   const claim = /^view offer$/i.test((post.ctaLabel || "View offer").trim()) ? tr("Claim Now") : tr(post.ctaLabel);
   const visit = (
-    <a {...linkProps} aria-label={claim + " · " + post.title} href={preview ? undefined : href} aria-disabled={preview || undefined}
+    <a {...linkProps} onClick={()=>track('Click')} onAuxClick={e=>{if(e.button===1)track('Click');}} aria-label={claim + " · " + post.title} href={preview ? undefined : href} aria-disabled={preview || undefined}
        className="flex-1 inline-flex items-center justify-center text-center gap-1 rounded-lg px-2 py-2.5 text-sm font-semibold text-white bg-indigo-700 hover:bg-indigo-800">
       {claim} <ArrowUpRight size={17} aria-hidden="true"/>
     </a>
@@ -49,6 +57,7 @@ export function OfferCard({post, preview=false, initialOpen=false}:{post:Homepag
     <h3 className="font-bold text-base leading-snug max-w-full">{post.title}</h3>
     {post.offerDetails?.reward && <p className="rounded-lg px-2 py-1 bg-emerald-50 text-emerald-900 text-sm font-bold max-w-full">{post.offerDetails.reward}</p>}
     {post.description && <p className="line-clamp-2 text-sm max-w-full text-slate-600 dark:text-slate-300">{post.description}</p>}
+    {post.endAt && Number.isFinite(Date.parse(post.endAt)) && <p className="text-xs font-semibold">{tr("Ends")} · {new Date(post.endAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})} IST</p>}
     {copyButton}
     <div className="mt-auto flex w-full flex-wrap gap-2">
       <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}
@@ -74,13 +83,14 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
   },[]);
   const [slider,setSlider] = useState(false);
   const offers = activeReferrals(posts,now);
-  const sorted = order === 'latest' ? latestFirst(offers) : offers;
+  const sorted = order === 'latest' ? latestFirst(offers) : order==='ending' ?
+    offers.filter(p=>p.endAt && Date.parse(p.endAt)<=now+7*86400000).sort((a,b)=>Date.parse(a.endAt!)-Date.parse(b.endAt!)) : offers;
   const shown = fullPage ? sorted.filter(p=>[p.title,p.description,p.subtitle,p.offerDetails?.reward].join(' ').toLowerCase().includes(query.trim().toLowerCase())) : homeOffers(offers);
   const [requested,setRequested] = useState(()=>fullPage && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('offer') : null);
   useEffect(()=>{
     if (requested && offers.some(p=>p.bannerId===requested)) setRequested(null);
   },[requested,offers]);
-  const cards = shown.map(post=><OfferCard initialOpen={post.bannerId===requested} post={post} key={post.bannerId}/>);
+  const cards = shown.map(post=><OfferCard directory={fullPage} initialOpen={post.bannerId===requested} post={post} key={post.bannerId}/>);
   return <section id="offers" aria-labelledby="offers-heading" className="scroll-mt-48 rounded-2xl overflow-hidden border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-slate-950">
     <div className="flex flex-wrap items-center gap-4 bg-indigo-950 text-white px-4 py-3 sm:px-5">
       <span className="grid place-items-center w-12 h-12 rounded-2xl bg-amber-300 text-indigo-950"><Gift size={26} aria-hidden="true"/></span>
@@ -88,6 +98,7 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
         <Heading id="offers-heading" className="font-editorial text-2xl font-semibold">{fullPage ? tr("All offers") : tr("Top & new offers")}</Heading>
         <p className="text-xs mt-1 text-indigo-100"><a {...linkProps} href={offersHub} className="underline underline-offset-2">{tr("View all offers on Bitly")}</a></p>
         <p className="text-xs mt-1 leading-relaxed text-indigo-100">{tr("Bikram PDF may earn a referral reward. Check the provider’s terms before signing up.")}</p>
+        <p className="text-xs mt-1 text-indigo-200">{tr("We count offer opens and clicks without customer IDs.")}</p>
       </div>
       {!fullPage && <a href="./offers.html" className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-indigo-950 font-bold px-5 py-3 text-sm">
         {tr("View all offers")} <ArrowRight size={18} aria-hidden="true"/>
@@ -101,6 +112,7 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
       <select aria-label={tr("Sort offers")} value={order} onChange={e=>setOrder(e.target.value)} className="rounded-lg p-3 text-sm bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700">
         <option value="priority">{tr("Featured first")}</option>
         <option value="latest">{tr("Newest first")}</option>
+        <option value="ending">{tr("Ending within 7 days")}</option>
       </select>
       <button type="button" aria-pressed={slider} onClick={()=>setSlider(value=>!value)}
         className="rounded-lg bg-indigo-700 text-white px-4 py-3 text-sm font-semibold">
