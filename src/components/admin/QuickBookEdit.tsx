@@ -1,3 +1,5 @@
+import { ExamChoices } from './ExamChoices';
+import { readExamChoices } from '../../utils/library';
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { drivePdfViewUrl } from '../../utils/driveBookFiles';
@@ -59,6 +61,7 @@ export function QuickBookEdit({book,onClose,onFullEdit,onNotify}: Props) {
     setError('');
     try {
       await saveListingDetails(book, {
+        examRelevance: readExamChoices(values,book.examRelevance),
         title: String(values.get('title') || ''),
         category: String(values.get('category') || ''),
         description: String(values.get('description') || ''),
@@ -101,6 +104,7 @@ export function QuickBookEdit({book,onClose,onFullEdit,onNotify}: Props) {
           {limits.categories.map(item=><option key={item}>{item}</option>)}
         </select>
       </label>
+      <ExamChoices selected={book?.examRelevance}/>
       <label className="grid gap-1 sm:col-span-2 font-semibold">Description
         <textarea name="description" defaultValue={book.description} rows={3} required minLength={4}
           maxLength={limits.descriptionMax} className={ADMIN_INPUT_CLASS}/>

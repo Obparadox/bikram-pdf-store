@@ -2269,7 +2269,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...(cleanShortDescription ? { shortDescription: cleanShortDescription } : {}),
       ...(cleanOutcomes ? { learningOutcomes: cleanOutcomes } : {}),
       ...(cleanAudience ? { targetAudience: cleanAudience } : {}),
-      ...(cleanExams ? { examRelevance: cleanExams } : {}),
+      ...(Array.isArray(entry.examRelevance) ? { examRelevance: cleanExams ?? [] } : {}),
       ...(cleanTopics ? { importantTopics: cleanTopics } : {}),
       ...(cleanChapters ? { chapters: cleanChapters } : {}),
       ...(cleanSeoTitle ? { seoTitle: cleanSeoTitle } : {}),

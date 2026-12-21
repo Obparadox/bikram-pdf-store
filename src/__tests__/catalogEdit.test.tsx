@@ -40,3 +40,30 @@ it('renders the delegated editor without PDF controls or a Drive connection',()=
   expect(html).toContain('Save changes');
   expect(html).not.toMatch(/type="file"|type="url"|Connect Google Drive|Full editor/);
 });
+
+import { collectionsFor, purchasedTitles, readExamChoices } from '../utils/library';
+import type { OrderRecord } from '../data/storeData';
+
+it('organises exam books without matching SSC inside WBSSC or ordinary CSP material',()=>{
+  expect(collectionsFor({...book,title:'WBSSC maths'})).toEqual(['WBSSC','Maths & reasoning']);
+  expect(collectionsFor({...book,title:'Banking & CSP guide'})).toEqual([]);
+  expect(collectionsFor({...book,title:'RRB_NTPC',tags:['SSC CGL'],examRelevance:['Banking']})).toEqual(['Railway','SSC','Banking']);
+  expect(collectionsFor({...book,title:'PSC GK'})).toEqual(['WBPSC','GK & GS']);
+});
+it('preserves custom labels and does not overwrite concurrent changes',()=>{
+  const data=new FormData();
+  data.append('examChoice','SSC');
+  expect(readExamChoices(data,['Custom','WBPSC'])).toEqual(['Custom','SSC']);
+  const edited={...book,examRelevance:['SSC']};
+  expect(listingPatch(book,edited,book)).toEqual({examRelevance:['SSC']});
+  expect(listingPatch(edited,{...edited,examRelevance:[]},edited)).toEqual({examRelevance:[]});
+  expect(()=>listingPatch(book,edited,{...book,examRelevance:['WBPSC']})).toThrow('Another admin');
+});
+it('shows only the current customer’s delivered purchases and deduplicates books',()=>{
+  const paid={userId:'owner',status:'verified_delivered',paymentStatus:'verified',items:[{id:'1',title:'Test'}]} as OrderRecord;
+  const rows:OrderRecord[]=[paid,paid,{...paid,userId:'other',items:[]},{...paid,status:'pending_verification'},{...paid,paymentStatus:'refunded'}];
+  expect([...purchasedTitles(rows,'owner')]).toEqual([['1','Test']]);
+  expect(purchasedTitles(rows).size).toBe(0);
+  expect(purchasedTitles(rows,'other').size).toBe(0);
+  expect(purchasedTitles(rows.slice(2),'owner').size).toBe(0);
+});
