@@ -32,11 +32,15 @@ import {
   presetGroups,
 } from '../../utils/smartTools';
 
-type ToolTab = 'image' | 'pdf' | 'age' | 'checklist';
+import { QrCode, Receipt } from 'lucide-react';
+import { CostTool, QrTool } from './ShopTools';
+import type {SmartToolId as ToolTab} from '../../utils/siteFeatures';
 
 const TABS: { id: ToolTab; label: string; icon: React.ReactNode }[] = [
   { id: 'image', label: 'Photo & Signature', icon: <ImageDown className="w-4 h-4" aria-hidden="true" /> },
   { id: 'pdf', label: 'PDF Tools', icon: <FileText className="w-4 h-4" aria-hidden="true" /> },
+  { id: 'qr', label: 'QR generator', icon: <QrCode size={16}/> },
+  { id: 'cost', label: 'Print calculator', icon: <Receipt size={16}/> },
   { id: 'age', label: 'Age Calculator', icon: <Calculator className="w-4 h-4" aria-hidden="true" /> },
   { id: 'checklist', label: 'Document Checklist', icon: <ListChecks className="w-4 h-4" aria-hidden="true" /> },
 ];
@@ -792,7 +796,7 @@ interface SmartToolsSectionProps {
 }
 
 export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
-  enabledTools = ['image', 'pdf', 'age', 'checklist'],
+  enabledTools = ['image', 'pdf', 'age', 'checklist','qr','cost'],
 }) => {
   const tr = useTranslate();
   const visibleTabs = TABS.filter((t) => enabledTools.includes(t.id));
@@ -850,7 +854,7 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
       </div>
 
       <div className="px-5 sm:px-6 pt-4">
-        <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Smart tools">
+        <div className="flex flex-wrap gap-2 pb-1" role="tablist" aria-label="Smart tools">
           {visibleTabs.map((t) => (
             <button
               key={t.id}
@@ -877,6 +881,8 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
       <div className="p-5 sm:p-6" role="tabpanel">
         {tab === 'image' && <ImageResizerTool />}
         {tab === 'pdf' && <PdfTool />}
+        {tab === 'qr' && <QrTool />}
+        {tab === 'cost' && <CostTool />}
         {tab === 'age' && <AgeTool />}
         {tab === 'checklist' && <ChecklistTool />}
       </div>
