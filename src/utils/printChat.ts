@@ -1,7 +1,7 @@
 import { printEstimate } from './printEstimate';
 
 type PrintJob = {copies:string; ink:string; paper:string; side:string; pages?:string};
-const rates: Record<string, Record<string,string>> = { A4: {'B&W':'3', Colour:'5'} };
+export const rates: Record<string, Record<string,string>> = { A4: {'B&W':'3', Colour:'5'} };
 export const photoPacks = [
   {copies:3, price:15}, {copies:6, price:25}, {copies:12, price:40},
 ] as const;

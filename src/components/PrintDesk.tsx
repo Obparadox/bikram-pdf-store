@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, Printer } from 'lucide-react';
 import { useTranslate } from '../language';
-import { printChat, quotePrint, photoPacks, photoChat } from '../utils/printChat';
+import { rates, printChat, quotePrint, photoPacks, photoChat } from '../utils/printChat';
 
 export function PrintDesk({expanded = false}: {expanded?: boolean}) {
   const tr = useTranslate();
@@ -15,6 +15,7 @@ export function PrintDesk({expanded = false}: {expanded?: boolean}) {
   const photo = paper === '4 × 6 photo';
   const job = {pages,copies,ink,side,paper};
   const quote = quotePrint(job);
+  const choice = 'rounded-xl border border-slate-300 p-2 text-center hover:border-emerald-600 aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white';
   const input = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white';
   return <details id="printDesk" open={expanded} className="group scroll-mt-32 rounded-2xl border border-emerald-200 bg-white text-slate-900 dark:border-emerald-900 dark:bg-slate-900 dark:text-white">
     <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl bg-emerald-800 px-4 py-3 font-semibold text-white">
@@ -26,30 +27,37 @@ export function PrintDesk({expanded = false}: {expanded?: boolean}) {
       if (packMode) window.location.assign(photoChat(pack));
       else if (quote) window.location.assign(printChat(job));
     }}>
-      <div className="flex gap-2" role="group" aria-label={tr('Print type')}>
-        {[false,true].map(isPack=><button type="button" key={String(isPack)} aria-pressed={packMode===isPack} onClick={()=>setPackMode(isPack)}
-          className="min-h-11 rounded-xl border border-emerald-700 px-4 py-2 text-sm font-semibold aria-pressed:bg-emerald-700 aria-pressed:text-white">
-          {tr(isPack?'Photo packs':'Regular prints')}
-        </button>)}
-      </div>
-      {packMode ? <fieldset>
-        <legend className="mb-2 text-sm font-semibold">{tr('Choose copies of one photo')}</legend>
+      <fieldset className="min-w-0">
+        <legend className="mb-2 font-semibold">{tr('A4 prints')}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {Object.entries(rates.A4).map(([type,rate])=>
+            <button key={type} type="button" aria-pressed={!packMode && paper==='A4' && ink===type}
+              onClick={()=>{setPackMode(false);setPaper('A4');setInk(type);}}
+              className={choice}>
+              <span className="block text-sm">{tr(type==='B&W'?'Black & white':'Colour')}</span>
+              <strong className="text-lg">₹{rate}</strong> <span className="text-xs">{tr('per page')}</span>
+            </button>)}
+        </div>
+      </fieldset>
+      <fieldset className="min-w-0">
+        <legend className="mb-2 font-semibold">{tr('Photo packs')} · {tr('Choose copies of one photo')}</legend>
         <div className="grid grid-cols-3 gap-2">
-          {photoPacks.map(item=><label key={item.copies} className="cursor-pointer rounded-xl border border-slate-300 p-2 text-center has-checked:border-emerald-700 has-checked:ring-2 has-checked:ring-emerald-700">
-            <input className="accent-emerald-700" type="radio" name="pack" value={item.copies} checked={item===pack} onChange={()=>setPack(item)}/>
+          {photoPacks.map(item=><button key={item.copies} type="button" className={choice}
+            aria-pressed={packMode && item===pack} onClick={()=>{setPackMode(true);setPack(item);}}>
             <span className="block text-sm">{item.copies} {tr('Copies')}</span>
             <strong className="text-lg">₹{item.price}</strong>
-          </label>)}
+          </button>)}
         </div>
-      </fieldset> : <div className="grid grid-cols-2 gap-3 text-sm font-semibold md:grid-cols-5">
+      </fieldset>
+      {!packMode && <div className="grid grid-cols-2 gap-3 text-sm font-semibold md:grid-cols-4">
         <label>{tr(photo?'Photos':'Pages per copy')}<input className={input} name="pages" type="number" min="1" max="99999" step="1" required inputMode="numeric" value={pages} onChange={e=>setPages(e.target.value)}/></label>
         <label>{tr('Copies')}<input className={input} name="copies" type="number" min="1" max="999" step="1" required inputMode="numeric" value={copies} onChange={e=>setCopies(e.target.value)}/></label>
         <label>{tr('Paper size')}<select className={input} name="paper" value={paper} onChange={event=>setPaper(event.target.value)}>
           <option>A4</option><option>A5</option><option>Legal</option><option>4 × 6 photo</option><option value="Ask shop">{tr('Ask shop')}</option>
         </select></label>
-        <label>{tr('Print colour')}<select className={input} name="ink" value={ink} onChange={e=>setInk(e.target.value)}>
+        {paper!=='A4' && <label>{tr('Print colour')}<select className={input} name="ink" value={ink} onChange={e=>setInk(e.target.value)}>
           <option value="B&W">{tr('Black & white')}</option><option value="Colour">{tr('Colour')}</option>
-        </select></label>
+        </select></label>}
         {!photo && <label>{tr('Print sides')}<select className={input} name="side" value={side} onChange={e=>setSide(e.target.value)}>
           <option value="Single-sided">{tr('One side')}</option><option value="Double-sided">{tr('Both sides')}</option>
         </select></label>}
