@@ -62,3 +62,12 @@ it('uses fixed photo pack totals and drafts matching WhatsApp messages',()=>{
     expect(url.searchParams.get('text')).toContain('Copies: '+pack.copies+'\nEstimated cost: ₹'+pack.price);
   }
 });
+
+it('shows all five rates as selectable choices in the open QR form before WhatsApp',()=>{
+  const html=renderToStaticMarkup(createElement(PrintDesk,{expanded:true}));
+  const form=html.slice(html.indexOf('<form'),html.indexOf('Open WhatsApp'));
+  const buttons=form.match(/<button type="button"[^>]*>.*?<\/button>/g) ?? [];
+  expect(buttons.map(b=>b.match(/₹\d+/)?.[0])).toEqual(['₹3','₹5','₹15','₹25','₹40']);
+  expect(form).toContain('Estimated cost');
+  expect(form).toContain('Pages per copy');
+});
