@@ -66,8 +66,11 @@ it('uses fixed photo pack totals and drafts matching WhatsApp messages',()=>{
 it('shows all five rates as selectable choices in the open QR form before WhatsApp',()=>{
   const html=renderToStaticMarkup(createElement(PrintDesk,{expanded:true}));
   const form=html.slice(html.indexOf('<form'),html.indexOf('Open WhatsApp'));
-  const buttons=form.match(/<button type="button"[^>]*>.*?<\/button>/g) ?? [];
-  expect(buttons.map(b=>b.match(/₹\d+/)?.[0])).toEqual(['₹3','₹5','₹15','₹25','₹40']);
+  const choices=form.match(/<option[^>]*>[^<]*₹[^<]*<\/option>/g) ?? [];
+  expect(form).toContain('name="requirement"');
+  expect(form.indexOf('<output')).toBeGreaterThan(form.lastIndexOf('</select>'));
+  expect(form).toMatch(/<output[^>]*>₹3<\/output>/);
+  expect(choices.map(b=>b.match(/₹\d+/)?.[0])).toEqual(['₹3','₹5','₹15','₹25','₹40']);
   expect(form).toContain('Estimated cost');
   expect(form).toContain('Pages per copy');
 });
