@@ -1,3 +1,4 @@
+import { ServiceArtwork } from './components/ServiceArtwork';
 import { PrintDesk } from './components/PrintDesk';
 import { LoanServices } from './components/LoanServices';
 import { loanServices } from './data/loanServices';
@@ -2132,6 +2133,7 @@ export default function App() {
                     className="focus:ring-2 focus:ring-indigo-500 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all bg-slate-50/40 dark:bg-slate-800/50"
                   >
                     <div className="space-y-2">
+                      <ServiceArtwork id={svc.id}/>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         <span className="font-semibold text-indigo-800 dark:text-indigo-300">{svc.provider}</span>
                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
@@ -2141,10 +2143,10 @@ export default function App() {
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">{svc.title}</h3>
                       <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{svc.description}</p>
-                      <ShareButton kind="service" id={svc.id} title={svc.title}/>
                     </div>
 
                     <div className="space-y-2 pt-1">
+                      <ShareButton kind="service" id={svc.id} title={svc.title}/>
                       <div className="grid grid-cols-2 gap-2">
                         <a
                           href={STORE_INFO.phoneHref}
