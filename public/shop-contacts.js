@@ -10,12 +10,19 @@
       a,button{display:grid;place-items:center;box-sizing:border-box;border:0;cursor:pointer;box-shadow:0 3px 12px #0f172a38}
       a{color:white;width:48px;height:48px;border-radius:16px}
       button{background:white;color:#123459;border:1px solid #d6dfeb;font:600 13px system-ui;border-radius:24px;min-width:36px;height:36px}
+      [hidden]{display:none!important}
+      #back-top{width:46px;height:46px;background:#0f172a;color:white;border-radius:16px}
       button[aria-expanded=false]{padding:0 12px;height:44px}
       nav:has(button[aria-expanded=false]) a{display:none}
       :focus-visible{outline:3px solid #ffbd25;outline-offset:3px}
       @media print{ :host{display:none!important} }
     </style>
     <nav aria-label="Bikram Digital Store">
+      <button type="button" id="back-top" title="Back to top" aria-label="Back to top" hidden>
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12l7-7 7 7M12 5v15"/>
+        </svg>
+      </button>
       <button type="button" aria-expanded="true" aria-label="Hide contact buttons">×</button>
       <a href="tel:+919641570914" style="background:#203eaa" aria-label="Call shop" title="Call shop">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -29,7 +36,19 @@
         </svg>
       </a>
     </nav>`;
-  const toggle = root.querySelector('button');
+  const back = root.querySelector('#back-top');
+  const update = () => {
+    const hide = window.scrollY < 300;
+    if (back.hidden !== hide) back.hidden = hide;
+  };
+  window.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('pageshow',update);
+  update();
+  back.addEventListener('click',()=>{
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({top:0,behavior:reduced?'instant':'smooth'});
+  });
+  const toggle = root.querySelector('button[aria-expanded]');
   toggle.addEventListener('click',()=>{
     const show = toggle.getAttribute('aria-expanded')==='false';
     toggle.setAttribute('aria-expanded',String(show));
