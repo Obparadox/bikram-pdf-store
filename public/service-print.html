@@ -1,53 +1,5 @@
 <!doctype html>
-<html lang="bn">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#103d36">
-<title>Send files for printing · Bikram Digital Store</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#eff6f3;color:#122f2c;font:16px/1.5 system-ui,sans-serif}main{max-width:540px;margin:auto;padding:18px 14px 32px}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}header{margin-bottom:16px;font-weight:750}a{color:#096752}header a{text-decoration:none;color:#103d36}small{font-size:14px}section{background:white;border:1px solid #d8e7df;border-radius:22px;overflow:hidden;box-shadow:0 12px 36px #1642390b}.intro{background:#103d36;color:white;padding:20px}.tag{color:#a5f2c6;letter-spacing:.12em;font-size:12px;font-weight:750}h1{font-size:clamp(23px,6vw,30px);line-height:1.3;margin:6px 0}p{margin:0}form{padding:20px}fieldset{padding:0;margin:0;border:0;min-width:0}fieldset,.row{margin-bottom:16px}legend,.row label{font-weight:700;margin-bottom:6px;padding:0}.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}label{cursor:pointer}.choices label,select,input,button{font:inherit;border-radius:12px;border:1px solid #c9d9d4;padding:10px;background:white;color:inherit}.choices label{text-align:center;position:relative;display:grid;place-items:center}.choices input{position:absolute;opacity:0;inset:0;cursor:pointer;width:100%;margin:0}.choices label:has(:checked){background:#dff8ea;border-color:#00815b;box-shadow:inset 0 0 0 1px #00815b;color:#095441;font-weight:700}.choices label:focus-within,:focus-visible{outline:3px solid #518aff;outline-offset:2px}.row input{width:86px;text-align:center}select{max-width:100%}button{width:100%;cursor:pointer;font-weight:750;background:#087750;color:white;border:none;padding:14px;margin:8px 0 12px}button:hover{background:#07583e}.hint{font-size:14px;color:#3f5f58}.next{background:#f1f7f5;padding:12px;border-radius:12px;font-size:15px}footer{margin-top:16px;font-size:14px}html[lang=bn] [lang=en],html[lang=en] [lang=bn]{display:none}
-</style>
-</head>
-<body>
-<main>
-<header><a href="./">Bikram Digital Store</a><select aria-label="Language / ভাষা" id="lang"><option value="bn">বাংলা</option><option value="en">English</option></select></header>
-<section>
-<div class="intro"><div class="tag">GUMKI · PRINT DESK</div>
-<h1><span lang="bn">প্রিন্টের জন্য ফাইল পাঠান</span><span lang="en">Send files for printing</span></h1>
-<p><span lang="bn">প্রিন্টের অপশন বেছে WhatsApp খুলুন।</span><span lang="en">Choose your settings, then open WhatsApp.</span></p></div>
-<form id="printForm">
-<div class="row"><label for="copies"><span lang="bn">কত কপি?</span><span lang="en">Copies</span></label><input type="number" id="copies" name="copies" value="1" min="1" max="999" step="1" required inputmode="numeric"></div>
-<fieldset><legend><span lang="bn">প্রিন্টের ধরন</span><span lang="en">Print colour</span></legend><div class="choices">
-<label><input type="radio" name="ink" value="B&W" checked><span lang="bn">সাদা-কালো</span><span lang="en">Black &amp; white</span></label>
-<label><input type="radio" name="ink" value="Colour"><span lang="bn">রঙিন</span><span lang="en">Colour</span></label></div></fieldset>
-<div class="row"><label for="paper"><span lang="bn">কাগজের সাইজ</span><span lang="en">Paper size</span></label><select name="paper" id="paper">
-<option>A4</option><option>A5</option><option>Legal</option><option>4 × 6 photo</option><option value="Ask shop">Other / অন্য</option></select></div>
-<fieldset id="sides"><legend><span lang="bn">কোন দিকে?</span><span lang="en">Print sides</span></legend><div class="choices">
-<label><input type="radio" name="side" value="Single-sided" checked><span lang="bn">এক পিঠ</span><span lang="en">One side</span></label>
-<label><input type="radio" name="side" value="Double-sided"><span lang="bn">দুই পিঠ</span><span lang="en">Both sides</span></label></div></fieldset>
-<button type="submit"><span lang="bn">WhatsApp খুলুন</span><span lang="en">Open WhatsApp</span> ↗</button>
-<p class="next"><span lang="bn">প্রথমে মেসেজটি পাঠান। তারপর 📎 বা + চাপুন। <b>Document</b> থেকে PDF বা ছবি বেছে পাঠান।</span><span lang="en">Send the message first. Then tap 📎 or + and choose <b>Document</b> to send your PDF or full-quality photo.</span></p>
-</form></section>
-<footer><b>WhatsApp · +91 96415 70914</b><a href="tel:+919641570914"><span lang="bn">ফোন করুন</span><span lang="en">Call shop</span></a>
-<p class="hint"><span lang="bn">এই সাইটে ফাইল জমা হয় না। WhatsApp-এ পাঠানোর আগে নম্বর মিলিয়ে নিন।</span><span lang="en">This site stores no files. Check the number before sending on WhatsApp.</span></p>
-<a href="https://wa.me/919641570914" rel="noreferrer"><span lang="bn">সরাসরি WhatsApp চ্যাট</span><span lang="en">Open chat directly</span></a></footer>
-</main>
-<script type="module">
-import {printChat} from './print-chat.js';
-const form = document.querySelector('#printForm');
-const lang = document.querySelector('#lang');
-function update() {
-  document.documentElement.lang = lang.value;
-  document.querySelector('#sides').hidden = form.elements.paper.value === '4 × 6 photo';
-}
-lang.addEventListener('change',update);
-form.addEventListener('change',update);
-window.addEventListener('pageshow',update);
-form.addEventListener('submit',e=>{
-  e.preventDefault();
-  location.href=printChat(Object.fromEntries(new FormData(form)));
-});
-</script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Print desk · Bikram Digital Store</title>
+<script>location.replace('./?service=print')</script></head>
+<body><a href="./?service=print">Open print desk</a> · <a href="https://wa.me/919641570914">WhatsApp +91 96415 70914</a></body></html>

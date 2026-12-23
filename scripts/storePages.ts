@@ -24,6 +24,7 @@ export const utilityPages:Page[] = [
   ['tool','age','Exam age calculator','Calculate your age on a selected exam cutoff date.'],
   ['tool','checklist','Exam document checklist','Prepare your documents for exam applications.'],
   ...loanServices.map(({ id, title }) => ['service', id, title, 'Check current options on Spice Money Loan Kendra. Bikram PDF may earn a referral reward.']),
+  ['service','print','Send files for printing','Choose print settings and send a PDF or photo to Bikram Digital Store through WhatsApp.'],
   ['service','svc-pan','PAN card assistance','Enquire about PAN applications, corrections and reprints.'],
   ['service','svc-voter','Voter ID assistance','Contact the shop for voter ID and reprint help.'],
   ['service','svc-pvc','PVC printing and lamination','Enquire about card printing and lamination.'],
@@ -121,7 +122,7 @@ export function writePages(dir:string,extras:Page[]){
     const output=source.replace(/<meta\s+(?:name="(?:description|twitter:card)"|property="og:[^"]+")[^>]*>/g,'')
       .replace(/<title>.*?<\/title>/,()=>tags+(p.target?'<script>history.replaceState(null,"","./'+p.target+'")</script>':''))
       .replace('<div id="root"></div>',()=>'<div id="root">'+fallback+'</div>');
-    fs.writeFileSync(path.join(dir,p.file),output);
+    fs.writeFileSync(path.join(dir,p.file),output.replace('</title>', '</title><script defer src="./shop-contacts.js"></script>'));
   }
   fs.writeFileSync(path.join(dir,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(url=>'<url><loc>'+url+'</loc></url>').join('\n')+'</urlset>');
   console.log('Generated public metadata for '+urls.length+' pages.');
