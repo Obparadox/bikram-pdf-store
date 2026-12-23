@@ -1,3 +1,4 @@
+import { storeHighlights } from './utils/storeHighlights';
 import { ServiceArtwork } from './components/ServiceArtwork';
 import { PrintDesk } from './components/PrintDesk';
 import { LoanServices } from './components/LoanServices';
@@ -594,9 +595,10 @@ export default function App() {
     const timer = window.setInterval(()=>setPromoTime(Date.now()),30000);
     return ()=>window.clearInterval(timer);
   },[]);
+  const enabledSmartTools = getEnabledSmartTools(siteFeatures);
   const activeHomepageBanners = useMemo(() => {
     const activeFromDb = filterActiveScheduledBanners(homepageBanners.filter(item => !isReferral(item)),promoTime);
-    if (activeFromDb.length) return activeFromDb;
+
     const prices = [...new Set(getPaidBooks(availableBooks).map(book => book.price))].sort((a, b) => a - b);
     const defaults = DEFAULT_HOMEPAGE_BANNERS.map(banner => {
       if (banner.bannerId === 'default-study-more' && prices.length) {
@@ -607,8 +609,9 @@ export default function App() {
       }
       return banner;
     });
-    return defaults;
-  }, [homepageBanners, availableBooks,promoTime]);
+    return storeHighlights(activeFromDb.length ? activeFromDb : defaults, homepageBanners, availableBooks,
+      promoTime, siteFeatures.cspServices, enabledSmartTools.length > 0);
+  }, [homepageBanners, availableBooks,promoTime,siteFeatures.cspServices,enabledSmartTools.length]);
 
   const [shelf, setShelf] = useState('picks');
   const [bookLimit, setBookLimit] = useState(6);
@@ -646,7 +649,7 @@ export default function App() {
     return count;
   }, [pricePreset, minRating, onlyWithSample, activeNavCategoryId]);
 
-  const enabledSmartTools = getEnabledSmartTools(siteFeatures);
+
 
   const scrollToElement = (elementId: string) => {
     window.setTimeout(() => {
@@ -713,6 +716,26 @@ export default function App() {
     const clean = (destination || '').trim();
     if (!clean) {
       scrollToElement('catalogSection');
+      return;
+    }
+    if (clean.startsWith('book:')) {
+      const id = clean.slice(5);
+      if (availableBooks.some(book=>book.id===id && book.isPublished===true)) handleOpenBookPreview(id);
+      return;
+    }
+    if (clean === '#printDesk') {
+      const desk = document.getElementById('printDesk');
+      if (desk instanceof HTMLDetailsElement) {
+        desk.open = true;
+        desk.querySelector('summary')?.focus({preventScroll:true});
+        scrollToElement('printDesk');
+      }
+      return;
+    }
+    if (clean.startsWith('#service-')) {
+      const card = document.getElementById(clean.slice(1));
+      card?.focus({preventScroll:true});
+      card?.scrollIntoView({block:'center'});
       return;
     }
     if (clean.startsWith('tier:')) {
@@ -1282,8 +1305,17 @@ export default function App() {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-5 sm:gap-6">
+        {printVisit && <PrintDesk expanded/>}
+        {/* Dual Side-by-Side Desktop / Single Swipeable Mobile Promotional Banner Carousel */}
+        {siteFeatures.promoBanners && (
+          <PromoBannerCarousel
+            banners={activeHomepageBanners}
+            onActivateDestination={handleActivateBannerDestination}
+          />
+        )}
+
         <HomeShortcuts free={siteFeatures.freeStudyMaterials} tools={enabledSmartTools.length>0} services={siteFeatures.cspServices} onBrowse={handleSelectNavCategory}/>
-        {(siteFeatures.cspServices || printVisit) && <PrintDesk expanded={printVisit}/>}
+        {siteFeatures.cspServices && !printVisit && <PrintDesk/>}
         <StudyLibrary key={user?.uid || 'guest'} uid={user?.uid} books={books} orders={orders}
           saved={wishlistItems} recent={recentlyViewedBooks} free={freeBooks}
           onOpen={handleOpenBookPreview} onDownloads={openLibrary} onFree={handleDownloadFreePdf}
@@ -1314,14 +1346,6 @@ export default function App() {
               </button>
             </div>
           </div>
-        )}
-
-        {/* Dual Side-by-Side Desktop / Single Swipeable Mobile Promotional Banner Carousel */}
-        {siteFeatures.promoBanners && (
-          <PromoBannerCarousel
-            banners={activeHomepageBanners}
-            onActivateDestination={handleActivateBannerDestination}
-          />
         )}
 
         <ReferralOffers posts={homepageBanners} />

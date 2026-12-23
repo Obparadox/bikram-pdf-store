@@ -2,7 +2,10 @@ import { useTranslate } from '../../language';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { HomepageBannerRecord } from '../../data/storeData';
-import { Gift } from 'lucide-react';
+import { ServiceArtwork } from '../ServiceArtwork';
+import { LoanArtwork } from '../LoanArtwork';
+import { loanServices } from '../../data/loanServices';
+import { Gift, Printer, BookOpen, Wrench } from 'lucide-react';
 import { buildDesktopBannerPairs, offersSlideId } from '../../utils/homepageCatalog';
 
 interface PromoBannerCarouselProps {
@@ -33,6 +36,10 @@ const BannerPanel: React.FC<{
   }, [banner.imageUrl]);
 
   const gradientClass = FALLBACK_GRADIENTS[index % FALLBACK_GRADIENTS.length];
+  const latest = banner.bannerId==='store:latest';
+  const feature = banner.bannerId.startsWith('store:') ? banner.bannerId.slice(6) : '';
+  const loan = loanServices.find(item=>item.id===feature);
+  const Icon = latest ? BookOpen : feature==='print' ? Printer : Wrench;
   const hasImage = Boolean(banner.imageUrl && !imgFailed);
 
   return (
@@ -43,7 +50,7 @@ const BannerPanel: React.FC<{
           : 'min-h-[210px] sm:min-h-[235px]'
       }`}
     >
-      {hasImage && (
+      {hasImage && !latest && (
         <img
           src={banner.imageUrl}
           alt={banner.title}
@@ -67,17 +74,27 @@ const BannerPanel: React.FC<{
         <Sparkles className="absolute w-1/4 h-auto -left-1/4 top-2 text-amber-200"/>
       </div>}
 
+      {feature && banner.bannerId!==offersSlideId && (
+        <div aria-hidden="true" className="pointer-events-none absolute right-[5%] top-[12%] grid h-[52%] w-[27%] place-items-center drop-shadow-lg">
+          {latest && hasImage ? <img src={banner.imageUrl} alt="" referrerPolicy="no-referrer"
+            className="absolute h-full w-full rotate-6 object-contain" onError={()=>setImgFailed(true)}/>
+            : loan ? <div className="rounded-2xl bg-white/95 p-1 sm:p-3 [&_svg]:max-w-full"><LoanArtwork id={loan.id}/></div>
+            : feature.startsWith('svc-') ? <div className="w-full -rotate-3 [&_div]:mb-0 [&_svg]:h-auto [&_svg]:min-h-16"><ServiceArtwork id={feature}/></div>
+            : <div className="w-4/5 rotate-6 rounded-2xl bg-gradient-to-br from-sky-100 to-indigo-300 p-[14%] text-indigo-950"><Icon className="h-auto w-full" strokeWidth={1.5}/></div>}
+        </div>
+      )}
+
       {/* Subtle top-right ambient edge frame */}
       <div
         aria-hidden="true"
         className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none"
       />
 
-      <div className="relative z-10 h-full p-4 sm:p-5 lg:p-6 flex flex-col justify-between max-w-[85%] sm:max-w-[77%]">
+      <div className={`relative z-10 h-full p-4 sm:p-5 lg:p-6 flex flex-col justify-between ${feature?'max-w-[70%]':'max-w-[85%] sm:max-w-[77%]'}`}>
         <div className="space-y-1.5 sm:space-y-2">
           <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">
             <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
-            <span>Bikram PDF Store</span>
+            <span>{latest ? tr('New arrival') : loan ? 'Spice Money' : 'Bikram PDF Store'}</span>
           </div>
 
           <h2 className="font-editorial text-xl sm:text-2xl lg:text-[1.7rem] font-semibold text-white leading-[1.16] tracking-tight drop-shadow-xs line-clamp-2">
@@ -244,7 +261,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
 
           {desktopPairs.length > 1 && (
             <div
-              className="flex items-center justify-center gap-2 pt-3"
+              className="flex flex-wrap items-center justify-center gap-2 pt-3"
               role="tablist"
               aria-label="Desktop banner slides"
             >
@@ -275,6 +292,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
       {showMobile && activeMobileBanner && (
         <div
           className={previewMode === 'responsive' ? 'lg:hidden' : 'block max-w-md mx-auto'}
+          onTouchCancel={() => {touchStartXRef.current=null;setIsPaused(false);}}
           onTouchStart={(e) => {
             touchStartXRef.current = e.touches[0]?.clientX ?? null;
             touchDeltaXRef.current = 0;
@@ -329,7 +347,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
 
           {banners.length > 1 && (
             <div
-              className="flex items-center justify-center gap-1.5 pt-2.5"
+              className="flex flex-wrap items-center justify-center gap-1.5 pt-2.5"
               role="tablist"
               aria-label="Mobile banner slides"
             >
