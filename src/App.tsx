@@ -2095,7 +2095,7 @@ export default function App() {
         {siteFeatures.cspServices && (
           <section
             id="servicesSection"
-            className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors"
+            className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-clip transition-colors"
           >
             <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -2174,7 +2174,7 @@ export default function App() {
               })}
             </div>
 
-            <LoanServices />
+            <LoanServices whatsappNumber={paymentSettings.whatsappNumber} />
             <div className="px-5 sm:px-6 pb-5">
               {enabledSmartTools.length > 0 && (
               <a
