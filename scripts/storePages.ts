@@ -1,3 +1,4 @@
+import { loanServices } from '../src/data/loanServices';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -22,6 +23,7 @@ export const utilityPages:Page[] = [
   ['tool','pdf','PDF tools','Merge PDFs, extract pages or compress documents on your device.'],
   ['tool','age','Exam age calculator','Calculate your age on a selected exam cutoff date.'],
   ['tool','checklist','Exam document checklist','Prepare your documents for exam applications.'],
+  ...loanServices.map(({ id, title }) => ['service', id, title, 'Check current options on Spice Money Loan Kendra. Bikram PDF may earn a referral reward.']),
   ['service','svc-pan','PAN card assistance','Enquire about PAN applications, corrections and reprints.'],
   ['service','svc-voter','Voter ID assistance','Contact the shop for voter ID and reprint help.'],
   ['service','svc-pvc','PVC printing and lamination','Enquire about card printing and lamination.'],

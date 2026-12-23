@@ -1,3 +1,5 @@
+import { LoanServices } from './components/LoanServices';
+import { loanServices } from './data/loanServices';
 import { ShareButton } from './components/ShareButton';
 import { isReferral } from './data/referrals';
 import { ReferralOffers } from './components/homepage/ReferralOffers';
@@ -850,7 +852,7 @@ export default function App() {
       setPreviewBookId(bookId);
       return;
     }
-    const service = STORE_SERVICES.find(s => s.id === params.get('service'));
+    const service = [...STORE_SERVICES, ...loanServices].find(s => s.id === params.get('service'));
     const target = service ? document.getElementById('service-' + service.id)
       : enabledSmartTools.some(id => id === params.get('tool')) ? document.getElementById('smartToolsSection') : null;
     if (!target) return;
@@ -2110,6 +2112,11 @@ export default function App() {
               </span>
             </div>
 
+            <div className="px-5 pt-4 sm:px-6">
+              <a href="#loanServices" className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
+                {tr('Loan services')} · Spice Money <ArrowRight size={16} aria-hidden="true"/>
+              </a>
+            </div>
             <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {STORE_SERVICES.map((svc) => {
                 const waText = encodeURIComponent(
@@ -2167,6 +2174,7 @@ export default function App() {
               })}
             </div>
 
+            <LoanServices />
             <div className="px-5 sm:px-6 pb-5">
               {enabledSmartTools.length > 0 && (
               <a
