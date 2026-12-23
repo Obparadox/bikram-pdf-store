@@ -1,3 +1,4 @@
+import { PrintDesk } from './components/PrintDesk';
 import { LoanServices } from './components/LoanServices';
 import { loanServices } from './data/loanServices';
 import { ShareButton } from './components/ShareButton';
@@ -842,6 +843,7 @@ export default function App() {
     }
   };
 
+  const printVisit = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('service') === 'print';
   const sharedItemHandled = useRef(false);
   useEffect(() => {
     if (sharedItemHandled.current || catalogLoading) return;
@@ -1280,6 +1282,7 @@ export default function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-5 sm:gap-6">
         <HomeShortcuts free={siteFeatures.freeStudyMaterials} tools={enabledSmartTools.length>0} services={siteFeatures.cspServices} onBrowse={handleSelectNavCategory}/>
+        {(siteFeatures.cspServices || printVisit) && <PrintDesk expanded={printVisit}/>}
         <StudyLibrary key={user?.uid || 'guest'} uid={user?.uid} books={books} orders={orders}
           saved={wishlistItems} recent={recentlyViewedBooks} free={freeBooks}
           onOpen={handleOpenBookPreview} onDownloads={openLibrary} onFree={handleDownloadFreePdf}
@@ -2174,7 +2177,7 @@ export default function App() {
               })}
             </div>
 
-            <LoanServices whatsappNumber={paymentSettings.whatsappNumber} />
+            <LoanServices />
             <div className="px-5 sm:px-6 pb-5">
               {enabledSmartTools.length > 0 && (
               <a
