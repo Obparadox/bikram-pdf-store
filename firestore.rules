@@ -210,7 +210,7 @@ service cloud.firestore {
         && (!('totalPages' in data) || (data.totalPages is number && data.totalPages >= 1 && data.totalPages <= 20000))
         && (!('previewPercentage' in data) || (data.previewPercentage is number && data.previewPercentage >= 0 && data.previewPercentage <= 10))
         && (!('previewPageCount' in data) || (data.previewPageCount is number && data.previewPageCount >= 0 && data.previewPageCount <= 2000))
-        && (!('previewPdfUrl' in data) || isSafePublicAssetUrl(data.previewPdfUrl) || isPublicDriveSampleUrl(data.previewPdfUrl))
+        && (!('previewPdfUrl' in data) || data.previewPdfUrl == '' || isSafePublicAssetUrl(data.previewPdfUrl) || isPublicDriveSampleUrl(data.previewPdfUrl))
         && (!('previewStoragePath' in data) || (data.previewStoragePath is string && data.previewStoragePath.size() <= 260 && data.previewStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
         && (!('previewFileSizeBytes' in data) || (data.previewFileSizeBytes is number && data.previewFileSizeBytes >= 0 && data.previewFileSizeBytes <= 15728640))
         && (!('freeDownloadConfirmedByAdmin' in data) || data.freeDownloadConfirmedByAdmin is bool)
@@ -224,8 +224,8 @@ service cloud.firestore {
         && (!('firebaseDeliveryEnabled' in data) || data.firebaseDeliveryEnabled is bool)
         && (!('deliveryProvider' in data) || isValidDeliveryProvider(data.deliveryProvider))
         && (!('deliveryStatus' in data) || isValidDeliveryStatus(data.deliveryStatus))
-        && (!('samplePdfUrl' in data) || isSafePublicAssetUrl(data.samplePdfUrl) || isPublicDriveSampleUrl(data.samplePdfUrl))
-        && (!('sampleThumbnailUrl' in data) || isSafePublicAssetUrl(data.sampleThumbnailUrl) || isInlineBookCover(data.sampleThumbnailUrl))
+        && (!('samplePdfUrl' in data) || data.samplePdfUrl == '' || isSafePublicAssetUrl(data.samplePdfUrl) || isPublicDriveSampleUrl(data.samplePdfUrl))
+        && (!('sampleThumbnailUrl' in data) || isInlineBookCover(data.sampleThumbnailUrl) || isSafePublicAssetUrl(data.sampleThumbnailUrl))
         && (!('sampleStoragePath' in data) || (data.sampleStoragePath is string && data.sampleStoragePath.size() <= 260 && data.sampleStoragePath.matches('^(|public_samples/[a-zA-Z0-9_.\\-/]{3,240})$')))
         && (!('thumbnailSource' in data) || isValidThumbnailSource(data.thumbnailSource))
         && (!data.keys().hasAny([
@@ -242,10 +242,12 @@ service cloud.firestore {
         && data.description is string
         && data.description.size() >= 4
         && data.description.size() <= 1200
+        // Drive listings include exam choices even without extended metadata.
+        && isValidStringArray(data.get('examRelevance', []), 8, 80)
         && (!data.keys().hasAny([
             'subtitle', 'author', 'publisher', 'language',
             'subcategory', 'tags', 'shortDescription', 'learningOutcomes',
-            'targetAudience', 'examRelevance', 'importantTopics', 'chapters',
+            'targetAudience', 'importantTopics', 'chapters',
             'seoTitle', 'seoDescription', 'seoSlug', 'fileHashSha256',
             'fileSizeBytes'
           ]) || (
@@ -258,7 +260,6 @@ service cloud.firestore {
           && (!('shortDescription' in data) || (data.shortDescription is string && data.shortDescription.size() <= 300))
           && (!('learningOutcomes' in data) || isValidStringArray(data.learningOutcomes, 8, 160))
           && (!('targetAudience' in data) || isValidStringArray(data.targetAudience, 8, 120))
-          && (!('examRelevance' in data) || isValidStringArray(data.examRelevance, 8, 80))
           && (!('importantTopics' in data) || isValidStringArray(data.importantTopics, 15, 100))
           && (!('chapters' in data) || isValidStringArray(data.chapters, 30, 120))
           && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 160))
