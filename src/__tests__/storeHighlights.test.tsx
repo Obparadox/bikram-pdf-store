@@ -1,0 +1,35 @@
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {expect,it} from 'vitest';
+import {storeHighlights} from '../utils/storeHighlights';
+import {DEFAULT_HOMEPAGE_BANNERS as defaults} from '../data/defaultHomepageBanners';
+import {STORE_SERVICES,type BookItem} from '../data/storeData';
+import {loanServices} from '../data/loanServices';
+import {missingTemplates} from '../data/referrals';
+import {buildDesktopBannerPairs} from '../utils/homepageCatalog';
+import {PromoBannerCarousel} from '../components/homepage/PromoBannerCarousel';
+
+const book = {id:'fresh',price:10,title:'New guide',createdAt:'2026-12-20',isPublished:true,pdfUrl:'private-original'} as BookItem;
+it('puts the latest public book and print desk first without carrying PDF links',()=>{
+  const slides=storeHighlights(defaults,missingTemplates([]),[
+    {...book,id:'old',createdAt:'2026-01-01',updatedAt:'2026-12-23'},book,
+    {...book,id:'draft',isPublished:false,createdAt:'2026-12-22'}],Date.now(),true,true);
+  expect(slides[0].ctaDestination).toBe('book:fresh');
+  const pairs=buildDesktopBannerPairs(slides);
+  expect(pairs[0].left.title).toBe('New guide');
+  expect(pairs[0].right?.ctaDestination).toBe('#printDesk');
+  expect(JSON.stringify(slides)).not.toContain('private-original');
+  const destinations=slides.map(s=>s.ctaDestination);
+  for(const dest of ['#offers','#smartToolsSection',...[...STORE_SERVICES,...loanServices].map(s=>'#service-'+s.id)]){
+    expect(destinations.filter(d=>d===dest)).toHaveLength(1);
+  }
+  expect(slides).toEqual(expect.arrayContaining(defaults));
+  for(const item of slides){
+    const html=renderToStaticMarkup(<PromoBannerCarousel banners={[item]} previewMode="mobile" onActivateDestination={()=>{}}/>);
+    expect(html).toContain(item.ctaLabel);
+  }
+});
+it('does not promote disabled services, hidden tools, draft books or expired offers',()=>{
+  const posts=missingTemplates([]).map(p=>({...p,endAt:'2020-01-01'}));
+  expect(storeHighlights(defaults,posts,[{...book,isPublished:false}],Date.now(),false,false)).toEqual(defaults);
+});
