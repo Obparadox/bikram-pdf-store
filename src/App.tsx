@@ -2430,7 +2430,6 @@ export default function App() {
           <section id="visitors" aria-labelledby="visitor-title" className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h2 id="visitor-title" className="text-sm font-semibold text-white">{tr("Total Visitors")}</h2>
             <VisitorDigits title={tr("Total Visitors")}/>
-            <span className="text-xs text-slate-400">{tr("Starting value")} · 1,500</span>
           </section>
 
           <section id="copyright" aria-labelledby="copyright-heading"
