@@ -17,6 +17,7 @@ import { ownedIds, readyListing } from './utils/pdfDelivery';
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Mail,
   BellRing,
   CheckCircle2,
   Headset,
@@ -211,6 +212,7 @@ export default function App() {
   const isOnline = useOnlineStatus();
 
   const [newsletterEmail, setNewsletterEmail] = useState<string>('');
+  const [editingAlerts, setEditingAlerts] = useState(false);
   const [newsletterBusy, setNewsletterBusy] = useState<boolean>(false);
   const [newsletterStatus, setNewsletterStatus] = useState<{
     type: 'success' | 'info' | 'error';
@@ -1188,6 +1190,10 @@ export default function App() {
     return orders.find((o) => o.orderId === paymentRedirectInfo.orderId) || null;
   }, [orders, paymentRedirectInfo]);
 
+  const copyrightRequest = encodeURIComponent(
+    'Copyright request\nTitle: \nPage link: \nMy connection to the work: \nRequested change: '
+  );
+
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newsletterBusy) return;
@@ -1221,6 +1227,7 @@ export default function App() {
         activeUser = await handleSignIn();
       }
       await subscribeNewsletter(cleanEmail, activeUser);
+      setEditingAlerts(false);
       setNewsletterStatus({
         type: 'success',
         text: `Subscribed ${cleanEmail} — you will receive new PDF release alerts.`,
@@ -2271,20 +2278,20 @@ export default function App() {
 
       {/* Editorial Navy Footer with Newsletter Release Alerts */}
       <footer className="bg-[#0f172a] text-slate-300 mt-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-7 space-y-7">
+        <div className="max-w-7xl mx-auto pl-4 sm:pl-8 pr-[max(5rem,calc(4rem+env(safe-area-inset-right)))] py-8 space-y-6 [overflow-wrap:anywhere]">
           {/* Newsletter Subscription Section */}
-          <div className="border-b border-slate-800 pb-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div className="space-y-1.5 max-w-xl">
+          <div className="rounded-2xl border border-indigo-400/25 bg-indigo-400/10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-xl min-w-0">
               <h2 className="font-editorial text-lg font-semibold text-white">
                 {tr("Get New PDF Release Alerts")}
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Subscribe by email to be notified whenever new exam notes, Banking CSP guides, and portal checklists are published.
+                {tr("Get email updates about new exam notes, banking guides and checklists.")}
               </p>
             </div>
 
-            <div className="w-full lg:w-auto lg:min-w-[420px] space-y-2">
-              <form
+            <div className="w-full lg:w-[420px] lg:shrink-0 min-w-0 space-y-2">
+              {(!userSubscribedEmail || editingAlerts) && <form
                 onSubmit={handleNewsletterSubmit}
                 noValidate
                 className="flex flex-col sm:flex-row gap-2"
@@ -2303,25 +2310,38 @@ export default function App() {
                     if (newsletterStatus) setNewsletterStatus(null);
                   }}
                   placeholder={tr("Enter your email address")}
-                  className="flex-1 min-h-[44px] px-3.5 py-2 text-sm rounded-lg bg-white text-slate-900 placeholder:text-slate-500 border border-transparent focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  className="flex-1 min-w-0 w-full min-h-[44px] px-3.5 py-2 text-sm rounded-lg bg-white text-slate-900 placeholder:text-slate-500 border border-transparent focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 />
                 <button
                   type="submit"
                   disabled={newsletterBusy}
-                  className="min-h-[44px] px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
+                  className="min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 sm:whitespace-nowrap shrink-0 transition-colors"
                 >
-                  {newsletterBusy ? 'Subscribing...' : user ? tr("Subscribe") : 'Verify & Subscribe'}
+                  {newsletterBusy ? '…' : editingAlerts ? tr("Save email") : user ? tr("Subscribe") : tr("Verify & Subscribe")}
                 </button>
-              </form>
+              </form>}
 
               {userSubscribedEmail && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300">
-                  <span>Active PDF alerts: {userSubscribedEmail}</span>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <CheckCircle2 size={18} className="shrink-0" aria-hidden="true"/>
+                    <span>{tr("PDF alerts active")}<br/>{userSubscribedEmail}</span>
+                  </span>
+                  <button type="button" className="text-white hover:underline py-2" disabled={newsletterBusy}
+                    onClick={() => {
+                      setNewsletterEmail(userSubscribedEmail);
+                      setNewsletterStatus(null);
+                      setEditingAlerts(!editingAlerts);
+                    }}>
+                    {editingAlerts ? tr("Cancel") : tr("Change email")}
+                  </button>
                   <button
                     type="button"
                     onClick={async () => {
                       try {
+                        setNewsletterBusy(true);
                         await unsubscribeNewsletter();
+                        setEditingAlerts(false);
                         setNewsletterStatus({
                           type: 'info',
                           text: 'Unsubscribed from PDF release alerts.',
@@ -2329,9 +2349,11 @@ export default function App() {
                         showToast('Unsubscribed.');
                       } catch {
                         showToast('Could not unsubscribe right now.');
+                      } finally {
+                        setNewsletterBusy(false);
                       }
                     }}
-                    className="text-slate-300 underline hover:text-white"
+                    disabled={newsletterBusy} className="text-slate-300 underline hover:text-white py-2"
                   >
                     {tr("Unsubscribe")}
                   </button>
@@ -2356,16 +2378,16 @@ export default function App() {
             </div>
           </div>
 
-          <section aria-label={tr("Customer information")} className="grid gap-4 sm:grid-cols-3 text-sm leading-relaxed">
-            <details>
+          <section aria-label={tr("Customer information")} className="grid items-start gap-3 md:grid-cols-3 text-sm leading-relaxed">
+            <details className="rounded-xl border border-slate-700 bg-slate-800/50 p-3">
               <summary className="cursor-pointer font-semibold text-white">{tr("Privacy")}</summary>
               <p className="mt-2">Sign-in connects your account to orders, downloads and saved books. Recent views can be cached on this device. Use Clear in Recently Viewed to remove that list. Email alerts can be stopped with Unsubscribe.</p>
             </details>
-            <details>
+            <details className="rounded-xl border border-slate-700 bg-slate-800/50 p-3">
               <summary className="cursor-pointer font-semibold text-white">{tr("Payments and refund help")}</summary>
               <p className="mt-2">For duplicate payments or missing PDFs, check My PDF Downloads and contact {STORE_INFO.phoneDisplay} with your order reference. Ask support about refund eligibility before buying. Never share a PIN or OTP.</p>
             </details>
-            <details>
+            <details className="rounded-xl border border-slate-700 bg-slate-800/50 p-3">
               <summary className="cursor-pointer font-semibold text-white">{tr("Purchase terms")}</summary>
               <p className="mt-2">Book orders are for digital PDFs. Check the title, page count, price and any available sample before payment. Printing is a separate service. Keep your order reference for download support.</p>
             </details>
@@ -2379,10 +2401,10 @@ export default function App() {
             </div>
             <div className="sm:text-right space-y-1">
               <div className="text-white font-medium tabular-nums">
-                Support: {STORE_INFO.phoneDisplay}
+                <a className="inline-flex items-center gap-2 hover:underline" href={STORE_INFO.phoneHref}><Phone size={15}/> {tr("Support")} · {STORE_INFO.phoneDisplay}</a>
               </div>
               <div className="text-slate-400 flex flex-wrap sm:justify-end items-center gap-3">
-                <span>Secure Payments via PayU &amp; UPI QR</span>
+                <span>PayU · UPI QR</span>
                 {isAdmin ? (
                   <button
                     type="button"
@@ -2414,16 +2436,43 @@ export default function App() {
               </div>
             </div>
           </div>
-          <div className="mt-5 flex flex-col items-start gap-1 text-xs text-slate-400">
-            <span>Visitor count</span>
+          <details className="text-sm text-slate-300">
+            <summary className="cursor-pointer hover:text-white">{tr("Visitor count")}</summary>
             <iframe
-              title="Website visitor counter"
+              title={tr("Visitor count")}
               sandbox="allow-scripts"
               srcDoc={VISITOR_COUNTER_HTML}
-              width={250}
-              height={100}
-              className="block border-0"
+              width={300}
+              height={180}
+              className="mt-3 block max-w-full rounded-xl border-0 bg-white"
             />
+          </details>
+
+          <section id="copyright" aria-labelledby="copyright-heading"
+            className="rounded-2xl bg-slate-800/60 border border-slate-700 p-4 sm:p-6 text-sm leading-relaxed">
+            <h2 id="copyright-heading" className="flex items-center gap-2 font-semibold text-white">
+              <ShieldCheck size={20} aria-hidden="true" className="shrink-0 text-indigo-300"/>
+              {tr("Copyright & content removal")}
+            </h2>
+            <p className="mt-2">{tr("Study materials are provided for educational purposes only. Credit goes to the original creators. Copyright belongs to the respective rights holders.")}</p>
+            <p className="mt-2">{tr("If you own the rights or represent the owner, contact us to request removal or a credit correction. Include the title, page link and your connection to the work.")}</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 px-4 py-3 text-white font-semibold"
+                href={`https://wa.me/${STORE_INFO.whatsappNumber}?text=${copyrightRequest}`}
+                target="_blank" rel="noopener noreferrer">
+                <MessageSquare size={16} aria-hidden="true" className="shrink-0"/>
+                {tr("Request removal")} · WhatsApp
+              </a>
+              <a className="inline-flex min-w-0 items-center gap-2 rounded-lg border border-slate-500 px-4 py-3 text-white hover:bg-slate-700"
+                href={`mailto:ownbikram@gmail.com?subject=Copyright%20request&body=${copyrightRequest}`}>
+                <Mail size={16} aria-hidden="true" className="shrink-0"/>
+                <span>ownbikram@gmail.com</span>
+              </a>
+            </div>
+          </section>
+          <div className="border-t border-slate-700 pt-5 text-center text-xs text-slate-400">
+            <p>© {new Date().getFullYear()} {STORE_INFO.fullStoreName}</p>
+            <p className="mt-2 text-sm text-white">Made with ❤️ by Bikram Purkait</p>
           </div>
         </div>
       </footer>
