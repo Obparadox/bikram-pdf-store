@@ -1,0 +1,34 @@
+.festival-snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  z-index: 30;
+  color: #86c5ed;
+}
+.dark .festival-snow { color: #e0f6ff; }
+.festival-snow span {
+  position: absolute;
+  top: -26px;
+  animation: festive-fall linear infinite;
+}
+.festival-snow i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@keyframes festive-fall {
+  from { transform: translate(0,0) rotate(0); }
+  33% { transform: translate(24px,34vh) rotate(80deg); }
+  68% { transform: translate(-14px,69vh) rotate(170deg); }
+  to { transform: translate(10px,calc(100vh + 40px)) rotate(250deg); }
+}
+@media (max-width: 700px) {
+  .festival-snow span:nth-child(n+15) { display: none; }
+}
+@media print, (prefers-reduced-motion: reduce) {
+  .festival-snow { display: none; }
+}

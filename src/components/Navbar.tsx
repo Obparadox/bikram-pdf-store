@@ -1,3 +1,4 @@
+import { FestivalSnow } from "./FestivalSnow";
 import { useTranslate, LanguageSelector } from '../language';
 import React, { useRef, useEffect } from 'react';
 import {
@@ -109,6 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </div>
           <a className="shrink-0 font-bold text-amber-300 hover:underline" href="#offers">{tr("Offers")}</a>
+          <FestivalSnow />
           <LanguageSelector />
           <div className="hidden md:flex items-center gap-4 shrink-0 text-slate-400">
             <a className="xl:hidden" href="#catalogSection">{tr("Catalogue")}</a>
