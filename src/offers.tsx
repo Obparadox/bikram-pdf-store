@@ -1,3 +1,4 @@
+import { FestivalSnow } from "./components/FestivalSnow";
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
@@ -32,7 +33,7 @@ function OffersPage() {
         <a href="./#offers" className="inline-flex items-center gap-2 font-semibold hover:underline">
           <ArrowLeft size={18}/> Bikram PDF · {tr("Back to store")}
         </a>
-        <LanguageSelector/>
+        <div className="flex items-center gap-2"><FestivalSnow/><LanguageSelector/></div>
       </div>
     </header>
     <main className="max-w-7xl mx-auto px-4 py-6 sm:py-10">
