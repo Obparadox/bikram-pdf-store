@@ -97,17 +97,24 @@ import { CustomerHubTab, OrdersModal } from './components/OrdersModal';
 import { PaymentRedirectInfo, PaymentSuccessModal } from './components/PaymentSuccessModal';
 import { resolveBookPreviewUrl, resolveEffectivePaymentOptions } from './utils/storePurchaseControls';
 
+// WebsiteOut style 17, six digits, 1,500 initial value, unique visitors.
+// Keep the provider script isolated from the store and signed-in accounts.
 const VISITOR_COUNTER_HTML = `<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title>Website visitor counter</title>
-    <style>body { margin: 0; color: #cbd5e1; font: 12px system-ui, sans-serif; } a { color: inherit; }</style>
-  </head>
-  <body>
-<script type="text/javascript" src="https://www.free-counters.org/count/knor"></script><br>
- <a href='https://www.versicherungen.at/studenten-versicherung/'>Erasmus Kranken/Unfall-Versicherung</a> <script type='text/javascript' src='https://www.whomania.com/ctr?id=9e380e0c73f86126261b60590cf984f58e690c1f'></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <title>Total visitors</title>
+  <style>
+    body { margin:0; height:100vh; display:grid; place-items:center; overflow:hidden; background:white; font:12px system-ui; color:#172554 }
+    img { display:block; max-width:100%; }
+    #digits { zoom:1.5; line-height:0 }
+    body:has(img) #fallback { display:none }
+  </style>
+</head>
+<body>
+  <div id="digits"><script src="https://counter.websiteout.com/js/17/6/1500/1"></script></div>
+  <span id="fallback">—</span>
+</body>
 </html>`;
 
 import { PdfPreviewModal } from './components/PdfPreviewModal';
@@ -2436,17 +2443,19 @@ export default function App() {
               </div>
             </div>
           </div>
-          <details className="text-sm text-slate-300">
-            <summary className="cursor-pointer hover:text-white">{tr("Visitor count")}</summary>
+          <section id="visitors" aria-labelledby="visitor-title" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 id="visitor-title" className="text-sm font-semibold text-white">{tr("Total Visitors")}</h2>
             <iframe
-              title={tr("Visitor count")}
+              title={tr("Total Visitors")}
               sandbox="allow-scripts"
+              referrerPolicy="origin"
               srcDoc={VISITOR_COUNTER_HTML}
-              width={300}
-              height={180}
-              className="mt-3 block max-w-full rounded-xl border-0 bg-white"
+              width={108}
+              height={36}
+              className="block rounded-lg border-0 bg-white"
             />
-          </details>
+            <span className="text-xs text-slate-400">{tr("Starting value")} · 1,500</span>
+          </section>
 
           <section id="copyright" aria-labelledby="copyright-heading"
             className="rounded-2xl bg-slate-800/60 border border-slate-700 p-4 sm:p-6 text-sm leading-relaxed">
