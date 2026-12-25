@@ -64,7 +64,7 @@ export default defineConfig(async ({command}) => {
           globIgnores: ['**/book-*.html','**/offer-*.html','**/tool-*.html','**/service-*.html','**/pdf.worker*.mjs', '**/OwnerManagerPanel-*.js', '**/pdf-*.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/\/(?:book|offer|tool|service)-[^/]+\.html(?:[?#]|$)/,/\/offers\.html(?:[?#]|$)/, /^\/api\//, /^\/__\//],
+          navigateFallbackDenylist: [/\/(?:book|offer|tool|service)-[^/]+\.html(?:[?#]|$)/,/\/(?:offers|wbpsc-clerkship)\.html(?:[?#]|$)/, /^\/api\//, /^\/__\//],
           runtimeCaching: [
             {
               urlPattern: ({url, sameOrigin}) => sameOrigin && /\/assets\/(pdf\.worker|OwnerManagerPanel-|pdf-).+\.(mjs|js)$/.test(url.pathname),
@@ -150,6 +150,7 @@ export default defineConfig(async ({command}) => {
           path.resolve(import.meta.dirname, 'index.html'),
           path.resolve(import.meta.dirname, 'pmjay-card-printer.html'),
           path.resolve(import.meta.dirname, 'offers.html'),
+          path.resolve(import.meta.dirname, 'wbpsc-clerkship.html'),
         ],
       },
     },

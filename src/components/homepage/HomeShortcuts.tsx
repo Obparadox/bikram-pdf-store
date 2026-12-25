@@ -1,4 +1,4 @@
-import { BookOpen, Gift, Printer, Wrench, Download } from 'lucide-react';
+import { GraduationCap, BookOpen, Gift, Printer, Wrench, Download } from 'lucide-react';
 import { useTranslate } from '../../language';
 
 export function HomeShortcuts({free,tools,services,onBrowse}:{
@@ -14,7 +14,12 @@ export function HomeShortcuts({free,tools,services,onBrowse}:{
   ];
   const style="flex flex-col sm:flex-row items-center justify-center gap-1.5 px-2 py-2 min-w-0 text-center rounded-xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-700 hover:border-indigo-500 hover:shadow-sm cursor-pointer font-semibold text-xs sm:text-sm";
   return <header className="flex flex-col xl:flex-row gap-3 xl:gap-6 xl:items-center">
+    <div>
     <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight">{tr("Exam PDFs & print services")}</h1>
+    <a href="./wbpsc-clerkship.html" className="mt-2 inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-800">
+      <GraduationCap size={20} aria-hidden="true"/>{tr("WBPSC Clerkship · Free mock test")} →
+    </a>
+    </div>
     <nav aria-label={tr("Quick links")} className="flex-1 grid gap-1.5 sm:gap-2" style={{gridTemplateColumns:'repeat('+actions.length+', minmax(0,1fr))'}}>
       {actions.map(({Icon,label,color,...action})=>{
         const content=<><span className={'rounded-lg p-1.5 '+color}><Icon size={18} aria-hidden="true"/></span><span className="[overflow-wrap:anywhere]">{tr(label)}</span></>;
