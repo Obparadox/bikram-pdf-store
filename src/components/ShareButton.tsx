@@ -3,7 +3,7 @@ import { Check, Copy, Mail, MessageCircle, Send, Share2, X } from 'lucide-react'
 import { useTranslate } from '../language';
 
 type Item = { kind: 'offer' | 'book' | 'service' | 'tool'; id: string }
-  | { kind: 'printer'; id: 'a4-photo-print.html' | 'passport-photo-print.html' | 'pmjay-card-printer.html' };
+  | { kind: 'printer'; id: 'a4-photo-print.html' | 'passport-photo-print.html' | 'pmjay-card-printer.html' | 'frame-studio.html' };
 
 export function publicLink(item: Item, current: string) {
   const pages: string[] = import.meta.env.VITE_STORE_PAGES || [];

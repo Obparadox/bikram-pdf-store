@@ -1313,6 +1313,7 @@ export default function App() {
         )}
 
         <HomeShortcuts free={siteFeatures.freeStudyMaterials} tools={enabledSmartTools.length>0} services={siteFeatures.cspServices} onBrowse={handleSelectNavCategory}/>
+        {enabledSmartTools.includes("image") && <a href="./frame-studio.html" className="flex items-center justify-between gap-3 rounded-2xl bg-[#183d36] p-4 text-white hover:bg-[#225248]"><span><strong className="block text-lg text-amber-200">{tr("Frame Studio")}</strong>{tr("Try your photo in our shop frames")}</span><ArrowRight aria-hidden="true" className="shrink-0"/></a>}
         {siteFeatures.cspServices && !printVisit && <PrintDesk/>}
         <StudyLibrary key={user?.uid || 'guest'} uid={user?.uid} books={books} orders={orders}
           saved={wishlistItems} recent={recentlyViewedBooks} free={freeBooks}

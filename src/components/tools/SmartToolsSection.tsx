@@ -908,6 +908,7 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
         {enabledTools.includes('image') && (
           <div className="flex flex-wrap gap-2">
             {([
+              { file: 'frame-studio.html', label: 'Frame Studio' },
               { file: 'a4-photo-print.html', label: 'A4 Photo Print' },
               { file: 'passport-photo-print.html', label: 'Passport Photo Print' },
               { file: 'pmjay-card-printer.html', label: 'Farmer ID / PMJAY / e-Ration Card Printer' },
