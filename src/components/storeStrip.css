@@ -1,0 +1,46 @@
+.store-strip {background:#0f172a;color:#f1f5f9;font-size:13px}
+.store-row,.store-identity,.store-identity span,.store-links,.store-actions,.store-size,.store-count,.store-access {
+  display:flex;align-items:center;gap:8px
+}
+.store-row {margin:auto;max-width:1600px;padding:7px clamp(12px,2vw,36px);gap:14px;justify-content:space-between}
+.store-identity {min-width:0;flex:1;gap:16px}
+.store-identity span {min-width:0;line-height:1.35;text-wrap:balance}
+.store-identity span+span {padding-left:16px;border-left:1px solid #64748b}
+.store-identity svg,.store-count,.store-size button[aria-pressed=true],.store-links a:first-child {color:#ffce4d}
+.store-strip svg {flex:none}
+.store-strip button {cursor:pointer}
+.store-links a:hover,.store-strip button:hover {text-decoration:underline}
+.store-links>button {padding:7px}
+.store-size,.store-count {background:#1e293b;border:1px solid #384761;border-radius:7px;height:34px}
+.store-size {gap:0;font-weight:700}
+.store-size span {margin:0 8px;color:#cbd5e1;font-weight:400}
+.store-size button {min-width:32px;height:32px}
+.store-count {gap:5px;padding:0 8px;font-family:var(--font-mono);isolation:isolate}
+.store-count iframe {filter:invert(1) sepia(1) saturate(3);mix-blend-mode:screen}
+.store-access {background:linear-gradient(110deg,#832d0b,#b73e04);color:white;font-weight:700;padding:7px 13px;min-height:34px;border-radius:7px;gap:6px}
+.store-access:hover {background:#943309}
+@media(max-width:1399px){
+  .store-size span {display:none}
+  .store-identity {flex-direction:column;align-items:start;gap:2px}
+  .store-identity span+span {border:0;padding:0}
+}
+@media(max-width:1199px){
+  .store-row {flex-wrap:wrap;gap:6px 12px}
+  .store-links {order:3;width:100%;justify-content:center;gap:16px}
+}
+@media(max-width:767px){
+  .store-row {padding:5px 12px}
+  .store-actions {width:100%;justify-content:space-between;gap:4px}
+  .store-links {order:0;width:auto;gap:3px}
+  .store-identity span:first-child,.store-links>button:first-of-type {display:none}
+  .store-identity span {font-size:11px;gap:4px}
+  .store-access {padding:6px 8px}
+  .store-count {padding:0 5px;gap:3px}
+}
+@media(max-width:465px){
+  .store-access span {display:none}
+  .store-access {width:36px;justify-content:center}
+  .store-links a:first-child {display:none}
+  .store-size button {min-width:29px}
+}
+@media(max-width:359px){.store-count span{display:none}}

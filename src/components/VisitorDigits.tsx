@@ -19,7 +19,7 @@ function counterDocument(saved: string) {
   <style>
     body { margin:0; height:100vh; display:grid; place-items:center; overflow:hidden; background:white; font:12px system-ui; color:#172554 }
     img { display:block; max-width:100%; }
-    #digits { zoom:1.5; line-height:0 }
+    #digits { zoom:1.15; line-height:0 }
     body:has(img) #fallback { display:none }
   </style>
 </head>
@@ -73,8 +73,8 @@ export function VisitorDigits({title}: {title: string}) {
         referrerPolicy="origin"
         ref={frame}
         srcDoc={html}
-        width={108}
-        height={36}
+        width={72}
+        height={26}
         className="block rounded-lg border-0 bg-white"
       />
   );

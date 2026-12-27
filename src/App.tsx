@@ -97,10 +97,6 @@ import { CustomerHubTab, OrdersModal } from './components/OrdersModal';
 import { PaymentRedirectInfo, PaymentSuccessModal } from './components/PaymentSuccessModal';
 import { resolveBookPreviewUrl, resolveEffectivePaymentOptions } from './utils/storePurchaseControls';
 
-// WebsiteOut style 17, six digits, 1,500 initial value, unique visitors.
-// Keep the provider script isolated from the store and signed-in accounts.
-import { VisitorDigits } from './components/VisitorDigits';
-
 import { PdfPreviewModal } from './components/PdfPreviewModal';
 const OwnerManagerPanel = lazy(() =>
   import('./components/OwnerManagerPanel').then((mod) => ({ default: mod.OwnerManagerPanel }))
@@ -1272,6 +1268,7 @@ export default function App() {
         isManagerOpen={isManagerOpen}
         onToggleManager={() => {
           setManagerTab('overview');
+          if (!isManagerOpen) requestAnimationFrame(() => document.getElementById('admin-start')?.scrollIntoView());
           setIsManagerOpen((prev) => !prev);
         }}
         isMobileMenuOpen={isMobileMenuOpen}
@@ -1350,6 +1347,7 @@ export default function App() {
         <ReferralOffers posts={homepageBanners} />
 
         {/* Owner Management Panel (Visible only to authenticated Admin, lazy-loaded) */}
+        {isAdmin && isManagerOpen && <div id="admin-start" className="scroll-mt-40 -mb-5"/>}
         {isAdmin && isManagerOpen && (
           <Suspense
             fallback={
@@ -2428,11 +2426,6 @@ export default function App() {
               </div>
             </div>
           </div>
-          <section id="visitors" aria-labelledby="visitor-title" className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 id="visitor-title" className="text-sm font-semibold text-white">{tr("Total Visitors")}</h2>
-            <VisitorDigits title={tr("Total Visitors")}/>
-          </section>
-
           <section id="copyright" aria-labelledby="copyright-heading"
             className="rounded-2xl bg-slate-800/60 border border-slate-700 p-4 sm:p-6 text-sm leading-relaxed">
             <h2 id="copyright-heading" className="flex items-center gap-2 font-semibold text-white">
