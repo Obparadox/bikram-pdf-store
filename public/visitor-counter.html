@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Total visitors</title>
+  <style>
+    body { margin:0; width:72px; height:26px; display:grid; place-items:center; overflow:hidden; background:white; font:12px system-ui; color:#172554 }
+    img { display:block; max-width:100%; }
+    #digits { zoom:1.05; line-height:0 }
+    body:has(img) #fallback { display:none }
+  </style>
+</head>
+<body>
+  <div id="digits">
+  <script>
+  // Only load the external script in an opaque, sandboxed frame.
+  if (window.parent !== window && window.origin === 'null') {
+    // Standard hit mode needs no persistent visitor identifier.
+    const values = new Map();
+    const bucket = {
+      getItem(k) { return values.get(String(k)) ?? null; },
+      setItem(k, v) { values.set(String(k), String(v)); },
+      removeItem(k) { values.delete(String(k)); },
+      clear() { values.clear(); },
+      key(i) { return [...values.keys()][i] ?? null; },
+      get length() { return values.size; }
+    };
+    Object.defineProperty(window, 'localStorage', {value: bucket});
+    document.write('<script src="https://counter.websiteout.com/js/17/0/1500/0"><' + '/script>');
+  }
+  </script>
+  </div>
+  <span id="fallback">—</span>
+</body>
+</html>
