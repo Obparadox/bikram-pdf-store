@@ -34,9 +34,9 @@ export function storeHighlights(base:HomepageBannerRecord[],posts:HomepageBanner
       const [heading,copy]=shopCopy[id] || [title,categoryNote];
       highlights.push(slide(id,heading,copy,'View service','#service-'+id));
     }
-    for(const {id,title,purpose} of loanServices){
-      highlights.push(slide(id,title,purpose,'View service','#service-'+id));
-    }
+  }
+  for(const {id,title,purpose} of loanServices){
+    highlights.push(slide(id,title,purpose,'View service','#service-'+id));
   }
   if(tools) highlights.push(slide('tools','Smart Tools','Free tools for everyday tasks','Open tools','#smartToolsSection'));
   return highlights;

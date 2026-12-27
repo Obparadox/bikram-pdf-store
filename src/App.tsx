@@ -2230,7 +2230,6 @@ export default function App() {
               })}
             </div>
 
-            <LoanServices />
             <div className="px-5 sm:px-6 pb-5">
               {enabledSmartTools.length > 0 && (
               <a
@@ -2291,6 +2290,8 @@ export default function App() {
             )}
           </section>
         )}
+
+        <LoanServices />
 
         {/* Smart Tools Section */}
         <SmartToolsSection enabledTools={enabledSmartTools} />
