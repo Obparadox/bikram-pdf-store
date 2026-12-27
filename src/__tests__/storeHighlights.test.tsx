@@ -31,7 +31,10 @@ it('puts the latest public book and print desk first without carrying PDF links'
 });
 it('does not promote disabled services, hidden tools, draft books or expired offers',()=>{
   const posts=missingTemplates([]).map(p=>({...p,endAt:'2020-01-01'}));
-  expect(storeHighlights(defaults,posts,[{...book,isPublished:false}],Date.now(),false,false)).toEqual(defaults);
+  const slides=storeHighlights(defaults,posts,[{...book,isPublished:false}],Date.now(),false,false);
+  expect(slides.slice(0,defaults.length)).toEqual(defaults);
+  // Loan Kendra remains available independently of the CSP cards.
+  expect(slides.slice(defaults.length).map(s=>s.ctaDestination)).toEqual(loanServices.map(s=>'#service-'+s.id));
 });
 
 it('leads with frames and keeps the latest book visible on desktop',()=>{

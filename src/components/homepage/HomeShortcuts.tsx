@@ -1,4 +1,4 @@
-import { GraduationCap, BookOpen, Gift, Printer, Wrench, Download } from 'lucide-react';
+import { GraduationCap, BookOpen, Gift, Landmark, Printer, Wrench, Download } from 'lucide-react';
 import { useTranslate } from '../../language';
 
 export function HomeShortcuts({free,tools,services,onBrowse}:{
@@ -9,6 +9,7 @@ export function HomeShortcuts({free,tools,services,onBrowse}:{
     {label:"Catalogue", Icon:BookOpen, color:"bg-indigo-100 text-indigo-800", category:"all-books"},
     ...(free ? [{label:"Free PDFs", Icon:Download, color:"bg-emerald-100 text-emerald-800", category:"free-pdfs"}] : []),
     {label:"Offers", Icon:Gift, color:"bg-amber-100 text-amber-900", href:"#offers"},
+    {label:"Loan services", Icon:Landmark, color:"bg-teal-100 text-teal-800", href:"#loanServices"},
     ...(tools ? [{label:"Smart Tools", Icon:Wrench, color:"bg-sky-100 text-sky-800", href:"#smartToolsSection"}] : []),
     ...(services ? [{label:"CSP Services", Icon:Printer, color:"bg-rose-100 text-rose-800", href:"#servicesSection"}] : [])
   ];
@@ -20,7 +21,7 @@ export function HomeShortcuts({free,tools,services,onBrowse}:{
       <GraduationCap size={20} aria-hidden="true"/>{tr("WBPSC Clerkship · Free mock test")} →
     </a>
     </div>
-    <nav aria-label={tr("Quick links")} className="flex-1 grid gap-1.5 sm:gap-2" style={{gridTemplateColumns:'repeat('+actions.length+', minmax(0,1fr))'}}>
+    <nav aria-label={tr("Quick links")} className="flex-1 grid grid-cols-3 sm:grid-flow-col sm:grid-cols-none sm:auto-cols-fr gap-1.5 sm:gap-2">
       {actions.map(({Icon,label,color,...action})=>{
         const content=<><span className={'rounded-lg p-1.5 '+color}><Icon size={18} aria-hidden="true"/></span><span className="[overflow-wrap:anywhere]">{tr(label)}</span></>;
         const category = action.category;
