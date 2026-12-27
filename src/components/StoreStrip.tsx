@@ -54,7 +54,7 @@ export function StoreStrip({admin, signedIn, open, access, downloads, services, 
               }}>{label}</button>;
           })}
         </div>
-        <div id="visitors" className="store-count">
+        <div id="visitors" className="store-count" title={tr("Page views including refreshes")}>
           <Eye size={17} aria-hidden="true"/><span>{tr('Visitors')}:</span>
           <VisitorDigits title={tr('Total Visitors')}/>
         </div>

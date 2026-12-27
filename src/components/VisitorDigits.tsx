@@ -19,7 +19,7 @@ function counterDocument(saved: string) {
   <style>
     body { margin:0; width:72px; height:26px; display:grid; place-items:center; overflow:hidden; background:white; font:12px system-ui; color:#172554 }
     img { display:block; max-width:100%; }
-    #digits { zoom:1.15; line-height:0 }
+    #digits { zoom:1.05; line-height:0 }
     body:has(img) #fallback { display:none }
   </style>
 </head>
@@ -44,7 +44,7 @@ function counterDocument(saved: string) {
       deleteProperty(target,k) { target.removeItem(k); return true; }
     }) });
   </script>
-  <div id="digits"><script src="https://counter.websiteout.com/js/17/6/1500/1"></script></div>
+  <div id="digits"><script src="https://counter.websiteout.com/js/17/0/1500/0"></script></div>
   <span id="fallback">—</span>
 </body>
 </html>`;
