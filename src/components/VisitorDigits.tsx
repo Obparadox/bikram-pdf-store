@@ -17,7 +17,7 @@ function counterDocument(saved: string) {
   <meta charset="utf-8">
   <title>Total visitors</title>
   <style>
-    body { margin:0; height:100vh; display:grid; place-items:center; overflow:hidden; background:white; font:12px system-ui; color:#172554 }
+    body { margin:0; width:72px; height:26px; display:grid; place-items:center; overflow:hidden; background:white; font:12px system-ui; color:#172554 }
     img { display:block; max-width:100%; }
     #digits { zoom:1.15; line-height:0 }
     body:has(img) #fallback { display:none }
