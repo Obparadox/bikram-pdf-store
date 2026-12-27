@@ -41,3 +41,60 @@ export function storeHighlights(base:HomepageBannerRecord[],posts:HomepageBanner
   if(tools) highlights.push(slide('tools','Smart Tools','Free tools for everyday tasks','Open tools','#smartToolsSection'));
   return highlights;
 }
+
+import type { SmartToolId } from './siteFeatures';
+
+export const studioPages = {
+  frames:'frame-studio.html', mock:'wbpsc-clerkship.html', passport:'passport-photo-print.html',
+  a4:'a4-photo-print.html', cards:'pmjay-card-printer.html'
+} as const;
+
+const toolsCopy:Record<SmartToolId,[string,string]>={
+  image:['Photo & Signature','Resize a photo for your application'],
+  pdf:['PDF Tools','Merge, split or convert PDFs'],
+  qr:['QR generator','Turn a link into a QR code'],
+  cost:['Print calculator','Estimate your printing cost'],
+  age:['Age Calculator','Check your age on the cut-off date'],
+  checklist:['Document Checklist','Get your documents ready'],
+};
+
+interface Sections {
+  tools:SmartToolId[];
+  free:boolean;
+  prices:boolean;
+  categories:boolean;
+  recent:boolean;
+  shelves:[string,string,number][];
+}
+
+export function sectionHighlights(existing:HomepageBannerRecord[], sections:Sections) {
+  const slides=[...existing];
+  const add=(id:string,title:string,subtitle:string,cta:string,dest:string)=>{
+    if (!slides.some(s=>s.ctaDestination===dest)) slides.push(slide(id,title,subtitle,cta,dest));
+  };
+  if(sections.tools.includes('image')){
+    const frame=slide('frames','Frame Studio','Try your photo in 31 frame styles','Try a frame','page:frames');
+    const lead=slides.find(s=>s.bannerId==='store:latest') ?? slides.find(s=>s.bannerId==='store:print');
+    if(lead) slides[slides.indexOf(lead)]={...lead,desktopPosition:'second'};
+    slides.unshift({...frame,desktopPosition:'first'});
+  }
+  add('mock','WBPSC Clerkship · Free mock test','100 questions · 90 minutes','Start practice','page:mock');
+  add('library','My Library','Find your saved and purchased books','Open library','#study-library');
+  add('exams','Exam collections','Find Useful Competitive Exam PDFs','Explore Books','#study-exams');
+  if(sections.free) add('free','Free Study Materials','Free PDFs','Explore Books','#freeStudyMaterialsSection');
+  if(sections.prices) add('prices','Shop by Affordable Price Tiers','Browse available paid PDFs by budget.','Explore Books','#priceTiersSection');
+  if(sections.categories) add('categories','Browse by Category','Find your next subject','Explore Books','#popularCategories');
+  add('catalog','Catalogue','Explore the PDF catalogue','Explore Books','#catalogSection');
+  for(const [id,label] of sections.shelves) add('shelf-'+id,label,'Book collections','Explore Books','shelf:'+id);
+  if(sections.recent) add('recent','Recently viewed','Pick up where you left off','Explore Books','#recentlyViewedSection');
+  for(const tool of sections.tools){
+    const [title,copy]=toolsCopy[tool];
+    add('tool-'+tool,title,copy,'Open tool','#studio-tool-'+tool);
+  }
+  if(sections.tools.includes('image')){
+    add('passport','Passport Photo Print','Arrange copies on a 4 × 6 sheet','Open tool','page:passport');
+    add('a4','A4 Photo Print','Arrange photos on one A4 sheet','Open tool','page:a4');
+    add('cards','Card printer','Farmer ID / PMJAY / e-Ration Card Printer','Open tool','page:cards');
+  }
+  return slides;
+}

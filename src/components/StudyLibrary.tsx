@@ -91,8 +91,8 @@ export function StudyLibrary({books,free,saved,recent,uid,orders,onOpen,onDownlo
     <div className="grid grid-cols-2 gap-1 p-1 bg-indigo-50 dark:bg-slate-800">
       {['My Library','Exam collections'].map((label,i)=>{
         const Icon=i?GraduationCap:Library;
-        return <button key={label} type="button" aria-expanded={panel===label} onClick={()=>{reset();show(panel===label?'':label);}}
-          className={'flex items-center justify-center gap-2 px-2 py-3 rounded-xl font-semibold text-sm cursor-pointer '+(panel===label?'bg-indigo-700 text-white':'text-indigo-900 dark:text-indigo-100 hover:bg-white dark:hover:bg-slate-700')}>
+        return <button id={i?'study-exams':'study-library'} key={label} type="button" aria-expanded={panel===label} onClick={()=>{reset();show(panel===label?'':label);}}
+          className={'scroll-mt-44 flex items-center justify-center gap-2 px-2 py-3 rounded-xl font-semibold text-sm cursor-pointer '+(panel===label?'bg-indigo-700 text-white':'text-indigo-900 dark:text-indigo-100 hover:bg-white dark:hover:bg-slate-700')}>
           <Icon size={20} className="shrink-0"/>{tr(label)}
         </button>;
       })}

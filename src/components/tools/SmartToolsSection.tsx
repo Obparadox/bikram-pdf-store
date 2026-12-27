@@ -937,6 +937,7 @@ export const SmartToolsSection: React.FC<SmartToolsSectionProps> = ({
             <button
               key={t.id}
               type="button"
+              id={"studio-tool-"+t.id}
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}

@@ -1,4 +1,4 @@
-import { storeHighlights } from './utils/storeHighlights';
+import { sectionHighlights, studioPages, storeHighlights } from './utils/storeHighlights';
 import { ServiceArtwork } from './components/ServiceArtwork';
 import { PrintDesk } from './components/PrintDesk';
 import { LoanServices } from './components/LoanServices';
@@ -585,7 +585,7 @@ export default function App() {
     return ()=>window.clearInterval(timer);
   },[]);
   const enabledSmartTools = getEnabledSmartTools(siteFeatures);
-  const activeHomepageBanners = useMemo(() => {
+  const primaryBanners = useMemo(() => {
     const activeFromDb = filterActiveScheduledBanners(homepageBanners.filter(item => !isReferral(item)),promoTime);
 
     const prices = [...new Set(getPaidBooks(availableBooks).map(book => book.price))].sort((a, b) => a - b);
@@ -623,6 +623,14 @@ export default function App() {
   const shelves = shelfOptions.filter(([, ,count]) => count > 0);
   const activeShelf = shelves.some(([id])=>id===shelf) ? shelf : 'picks';
   const browseCategoryCards = useMemo(() => getBrowseCategoryCards(books).filter(card => card.bookCount > 0), [books]);
+  const activeHomepageBanners = sectionHighlights(primaryBanners,{
+    tools:enabledSmartTools, shelves,
+    free:siteFeatures.freeStudyMaterials && freeBooks.some(b=>b.isPublished!==false && b.accessType==='free'),
+    prices:siteFeatures.priceTiers && priceTierCollections.length>0,
+    categories:siteFeatures.browseCategories && browseCategoryCards.length>0,
+    recent:recentlyViewedBooks.length>0
+  });
+
 
   const activeNavCategoryMeta = useMemo(
     () => HOMEPAGE_NAV_CATEGORIES.find((c) => c.id === activeNavCategoryId) || null,
@@ -705,6 +713,28 @@ export default function App() {
     const clean = (destination || '').trim();
     if (!clean) {
       scrollToElement('catalogSection');
+      return;
+    }
+    if (clean.startsWith('page:')) {
+      const key=clean.slice(5);
+      if (Object.hasOwn(studioPages,key)) window.location.assign(import.meta.env.BASE_URL+studioPages[key as keyof typeof studioPages]);
+      return;
+    }
+    if (clean.startsWith('shelf:')) {
+      const id=clean.slice(6);
+      if(shelves.some(([key])=>key===id)) {
+        setShelf(id);
+        scrollToElement('bookShelves');
+      }
+      return;
+    }
+    if (clean.startsWith('#studio-tool-') || clean==='#study-library' || clean==='#study-exams') {
+      const button=document.getElementById(clean.slice(1));
+      if(button instanceof HTMLButtonElement){
+        if(button.getAttribute('aria-expanded')!=='true') button.click();
+        button.focus({preventScroll:true});
+        scrollToElement(clean.startsWith('#studio-tool-')?'smartToolsSection':'study-library');
+      }
       return;
     }
     if (clean.startsWith('book:')) {
@@ -1462,7 +1492,7 @@ export default function App() {
           </section>
         )}
 
-        {books.length > 0 && <section id="bookShelves" aria-label={tr("Book collections")} className="space-y-3">
+        {books.length > 0 && <section id="bookShelves" aria-label={tr("Book collections")} className="scroll-mt-44 space-y-3">
           <div className="flex gap-2 overflow-x-auto pb-1">
             {shelves.map(([id,label])=><button type="button" key={id} aria-pressed={activeShelf===id} onClick={()=>setShelf(id)}
               className={'shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold cursor-pointer '+(activeShelf===id
