@@ -1,5 +1,5 @@
-import { FestivalSnow } from "./FestivalSnow";
-import { useTranslate, LanguageSelector } from '../language';
+import { StoreStrip } from "./StoreStrip";
+import { useTranslate } from '../language';
 import React, { useRef, useEffect } from 'react';
 import {
   ShoppingBag,
@@ -14,7 +14,6 @@ import {
   BookOpen,
   Sun,
   Moon,
-  Sparkles,
   Download,
   Bell,
 } from 'lucide-react';
@@ -99,34 +98,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   return (
+    <>
+    <StoreStrip admin={isAdmin} signedIn={!!user} open={isManagerOpen}
+      access={isAdmin ? onToggleManager : user ? onOpenProfile || onOpenOrders : onSignIn}
+      downloads={onOpenDownloads || onOpenOrders} services={showCspLink} tools={showSmartToolsLink}/>
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors duration-200">
-      {/* Editorial Top Strip */}
-      <div className="bg-slate-900 dark:bg-slate-950 text-slate-300 text-[11px] py-1.5 px-4 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex flex-1 items-center gap-2 truncate">
-            <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-            <span className="truncate">
-              {tr("PDF delivery after verification · Official IIBF Certified Banking & CSC Centre (Gumki, WB)")}
-            </span>
-          </div>
-          <a className="shrink-0 font-bold text-amber-300 hover:underline" href="#offers">{tr("Offers")}</a>
-          <FestivalSnow />
-          <LanguageSelector />
-          <div className="hidden md:flex items-center gap-4 shrink-0 text-slate-400">
-            <a className="xl:hidden" href="#catalogSection">{tr("Catalogue")}</a>
-            {showCspLink && <a className="xl:hidden" href="#servicesSection">{tr("CSP Services")}</a>}
-            {showSmartToolsLink && <a className="xl:hidden" href="#smartToolsSection">{tr("Smart Tools")}</a>}
-            <button
-              type="button"
-              onClick={onOpenDownloads || onOpenOrders}
-              className="hover:text-white transition-colors cursor-pointer"
-            >
-              {tr("My PDF Downloads")}
-            </button>
-          </div>
-        </div>
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16 sm:h-[68px] gap-3 sm:gap-5">
           {/* Brand Logo */}
@@ -265,23 +241,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               )}
             </button>
-
-            {/* Admin Console Button */}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={onToggleManager}
-                title={tr("Owner & Admin Console")}
-                className={`px-3 py-2 text-xs font-semibold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                  isManagerOpen
-                    ? 'bg-amber-500 text-slate-950 border-amber-400'
-                    : 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 border-amber-200/80 dark:border-amber-500/30'
-                }`}
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline">{tr("Admin")}</span>
-              </button>
-            )}
 
             {/* Cart Button */}
             <button
@@ -594,5 +553,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
     </header>
+    </>
   );
 };
