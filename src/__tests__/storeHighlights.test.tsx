@@ -1,7 +1,7 @@
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect,it} from 'vitest';
-import {storeHighlights} from '../utils/storeHighlights';
+import {sectionHighlights,storeHighlights} from '../utils/storeHighlights';
 import {DEFAULT_HOMEPAGE_BANNERS as defaults} from '../data/defaultHomepageBanners';
 import {STORE_SERVICES,type BookItem} from '../data/storeData';
 import {loanServices} from '../data/loanServices';
@@ -32,4 +32,23 @@ it('puts the latest public book and print desk first without carrying PDF links'
 it('does not promote disabled services, hidden tools, draft books or expired offers',()=>{
   const posts=missingTemplates([]).map(p=>({...p,endAt:'2020-01-01'}));
   expect(storeHighlights(defaults,posts,[{...book,isPublished:false}],Date.now(),false,false)).toEqual(defaults);
+});
+
+it('leads with frames and keeps the latest book visible on desktop',()=>{
+  const base=storeHighlights(defaults,[],[book],Date.now(),true,true);
+  const slides=sectionHighlights(base,{tools:['image','pdf','qr','age','cost','checklist'],free:true,prices:true,categories:true,recent:true,shelves:[['exam','Exam',2]]});
+  expect(slides[0].ctaDestination).toBe('page:frames');
+  const pairs=buildDesktopBannerPairs(slides);
+  expect(pairs[0].left.ctaDestination).toBe('page:frames');
+  expect(pairs[0].right?.ctaDestination).toBe('book:fresh');
+  for(const key of ['page:frames','page:mock','#study-library','#study-exams','#printDesk','shelf:exam','page:a4','page:passport','page:cards','#studio-tool-pdf','#studio-tool-image','#studio-tool-qr','#studio-tool-age','#studio-tool-cost','#studio-tool-checklist','#freeStudyMaterialsSection','#recentlyViewedSection','#priceTiersSection','#popularCategories']){
+    expect(slides.filter(s=>s.ctaDestination===key)).toHaveLength(1);
+  }
+  const html=renderToStaticMarkup(<PromoBannerCarousel banners={slides} onActivateDestination={()=>{}}/>);
+  expect(html).toContain('Try a frame');
+  expect(html).toContain('Choose a section');
+});
+it('omits inactive or empty sections',()=>{
+  const slides=sectionHighlights([],{tools:['pdf'],free:false,prices:false,categories:false,recent:false,shelves:[]});
+  expect(slides.map(s=>s.ctaDestination)).toEqual(['page:mock','#study-library','#study-exams','#catalogSection','#studio-tool-pdf']);
 });

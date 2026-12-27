@@ -5,7 +5,7 @@ import { HomepageBannerRecord } from '../../data/storeData';
 import { ServiceArtwork } from '../ServiceArtwork';
 import { LoanArtwork } from '../LoanArtwork';
 import { loanServices } from '../../data/loanServices';
-import { Gift, Printer, BookOpen, Wrench } from 'lucide-react';
+import { Gift, Printer, BookOpen, Wrench, GraduationCap, Library, Image, Camera, IdCard, QrCode, Calculator, FileText, ListChecks, Receipt, Layers, History, BadgeIndianRupee, type LucideIcon } from 'lucide-react';
 import { buildDesktopBannerPairs, offersSlideId } from '../../utils/homepageCatalog';
 
 interface PromoBannerCarouselProps {
@@ -21,6 +21,30 @@ const FALLBACK_GRADIENTS = [
   'from-[#042f2e] via-[#0f766e] to-[#0e7490]',
   'from-[#1c1917] via-[#064e3b] to-[#1e3a8a]',
 ];
+
+const symbols:Record<string,LucideIcon>={
+  latest:BookOpen, print:Printer, mock:GraduationCap, library:Library, exams:GraduationCap,
+  free:BookOpen, prices:BadgeIndianRupee, categories:Layers, catalog:Library, recent:History,
+  'tool-image':Image, 'tool-pdf':FileText, 'tool-age':Calculator, 'tool-cost':Receipt,
+  'tool-qr':QrCode, 'tool-checklist':ListChecks, passport:Camera, a4:Printer, cards:IdCard,
+};
+
+function FramePreview(){
+  const canvas=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    const board=new window.Image();
+    board.onload=async()=>{
+      const {paint,strip,finishes}=await import('../../frames/render');
+      if(canvas.current)paint(canvas.current,strip(board,finishes[0]),undefined,.8,'#fff6e1',0,1,0,0);
+    };
+    board.src=import.meta.env.BASE_URL+'frame-board.webp';
+    return ()=>{board.onload=null;};
+  },[]);
+  return <div className="relative grid w-full h-full place-items-center">
+    <div className="absolute w-[75%] h-full -rotate-12 border-4 border-amber-800 bg-amber-100 shadow-xl"/>
+    <canvas ref={canvas} className="absolute h-full w-full object-contain rotate-6 drop-shadow-xl"/>
+  </div>;
+}
 
 const BannerPanel: React.FC<{
   banner: HomepageBannerRecord;
@@ -39,7 +63,7 @@ const BannerPanel: React.FC<{
   const latest = banner.bannerId==='store:latest';
   const feature = banner.bannerId.startsWith('store:') ? banner.bannerId.slice(6) : '';
   const loan = loanServices.find(item=>item.id===feature);
-  const Icon = latest ? BookOpen : feature==='print' ? Printer : Wrench;
+  const Icon = symbols[feature] ?? (feature.startsWith('shelf-') ? BookOpen : Wrench);
   const hasImage = Boolean(banner.imageUrl && !imgFailed);
 
   return (
@@ -76,7 +100,7 @@ const BannerPanel: React.FC<{
 
       {feature && banner.bannerId!==offersSlideId && (
         <div aria-hidden="true" className="pointer-events-none absolute right-[5%] top-[12%] grid h-[52%] w-[27%] place-items-center drop-shadow-lg">
-          {latest && hasImage ? <img src={banner.imageUrl} alt="" referrerPolicy="no-referrer"
+          {feature==='frames' ? <FramePreview/> : latest && hasImage ? <img src={banner.imageUrl} alt="" referrerPolicy="no-referrer"
             className="absolute h-full w-full rotate-6 object-contain" onError={()=>setImgFailed(true)}/>
             : loan ? <div className="rounded-2xl bg-white/95 p-1 sm:p-3 [&_svg]:max-w-full"><LoanArtwork id={loan.id}/></div>
             : feature.startsWith('svc-') ? <div className="w-full -rotate-3 [&_div]:mb-0 [&_svg]:h-auto [&_svg]:min-h-16"><ServiceArtwork id={feature}/></div>
@@ -135,6 +159,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
   previewMode = 'responsive',
   autoPlayMs = 5500,
 }) => {
+  const tr = useTranslate();
   const desktopPairs = useMemo(() => buildDesktopBannerPairs(banners), [banners]);
   const [desktopIndex, setDesktopIndex] = useState(0);
   const [mobileIndex, setMobileIndex] = useState(0);
@@ -259,7 +284,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
             )}
           </div>
 
-          {desktopPairs.length > 1 && (
+          {banners.length <= 12 && desktopPairs.length > 1 && (
             <div
               className="flex flex-wrap items-center justify-center gap-2 pt-3"
               role="tablist"
@@ -345,7 +370,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
             )}
           </div>
 
-          {banners.length > 1 && (
+          {banners.length <= 12 && banners.length > 1 && (
             <div
               className="flex flex-wrap items-center justify-center gap-1.5 pt-2.5"
               role="tablist"
@@ -373,6 +398,21 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
           )}
         </div>
       )}
+      {banners.length>12 && <div className="mt-2 flex items-center justify-center gap-3 text-xs font-semibold">
+        <span className="hidden lg:inline tabular-nums">{desktopIndex+1} / {desktopPairs.length}</span>
+        <span className="lg:hidden tabular-nums">{mobileIndex+1} / {banners.length}</span>
+        <select className="max-w-[75%] min-h-9 rounded-xl px-3 border border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-700 cursor-pointer"
+          value="" aria-label={tr("Choose a section")} onChange={event=>{
+            const index=banners.findIndex(b=>b.bannerId===event.target.value);
+            if(index<0)return;
+            setMobileIndex(index);
+            const pair=desktopPairs.findIndex(p=>p.left.bannerId===event.target.value || p.right?.bannerId===event.target.value);
+            if(pair>=0)setDesktopIndex(pair);
+          }}>
+          <option disabled value="">{tr("Choose a section")}</option>
+          {banners.map(b=><option key={b.bannerId} value={b.bannerId}>{tr(b.title)}</option>)}
+        </select>
+      </div>}
     </section>
   );
 };
