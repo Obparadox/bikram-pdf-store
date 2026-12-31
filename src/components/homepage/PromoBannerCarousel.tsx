@@ -16,14 +16,14 @@ interface PromoBannerCarouselProps {
 }
 
 const FALLBACK_GRADIENTS = [
-  'from-[#0f172a] via-[#1e1b4b] to-[#1d4ed8]',
-  'from-[#1e1b4b] via-[#312e81] to-[#4338ca]',
+  'from-[#0f172a] via-[#12392f] to-[#268366]',
+  'from-[#12392f] via-[#185744] to-[#ac6414]',
   'from-[#042f2e] via-[#0f766e] to-[#0e7490]',
-  'from-[#1c1917] via-[#064e3b] to-[#1e3a8a]',
+  'from-[#1c1917] via-[#064e3b] to-[#985420]',
 ];
 
 const symbols:Record<string,LucideIcon>={
-  latest:BookOpen, print:Printer, mock:GraduationCap, library:Library, exams:GraduationCap,
+  latest:BookOpen, print:Printer, quiz:GraduationCap, mock:GraduationCap, library:Library, exams:GraduationCap,
   free:BookOpen, prices:BadgeIndianRupee, categories:Layers, catalog:Library, recent:History,
   'tool-image':Image, 'tool-pdf':FileText, 'tool-age':Calculator, 'tool-cost':Receipt,
   'tool-qr':QrCode, 'tool-checklist':ListChecks, passport:Camera, a4:Printer, cards:IdCard,
@@ -302,7 +302,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
                     onClick={() => setDesktopIndex(idx)}
                     className={`h-2 rounded-full transition-all cursor-pointer ${
                       isCurrent
-                        ? 'w-7 bg-[#1e1b4b] dark:bg-indigo-400'
+                        ? 'w-7 bg-[#12392f] dark:bg-indigo-400'
                         : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'
                     }`}
                   />
@@ -388,7 +388,7 @@ export const PromoBannerCarousel: React.FC<PromoBannerCarouselProps> = ({
                     onClick={() => setMobileIndex(idx)}
                     className={`h-1.5 rounded-full transition-all cursor-pointer ${
                       isCurrent
-                        ? 'w-6 bg-[#1e1b4b] dark:bg-indigo-400'
+                        ? 'w-6 bg-[#12392f] dark:bg-indigo-400'
                         : 'w-1.5 bg-slate-300 dark:bg-slate-700'
                     }`}
                   />

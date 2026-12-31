@@ -91,6 +91,17 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
   const tr = useTranslate();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
+  const [more,setMore] = React.useState(false);
+  React.useEffect(()=>{
+    const el=scrollContainerRef.current;
+    if(!el)return;
+    const sync=()=>setMore(el.scrollLeft+el.clientWidth<el.scrollWidth-2);
+    const observer=new ResizeObserver(sync);
+    observer.observe(el);
+    el.addEventListener('scroll',sync);
+    sync();
+    return ()=>{observer.disconnect();el.removeEventListener('scroll',sync)};
+  },[items.length]);
   const handleScroll = (direction: 'left' | 'right') => {
     const el = scrollContainerRef.current;
     if (!el) return;
@@ -101,7 +112,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
     });
   };
 
-  const isVibrant = tone === 'recommended';
+  const isVibrant = items.length > 0;
 
   const containerStyle = (() => {
     switch (tone) {
@@ -132,11 +143,11 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
     <section
       id={id}
       aria-label={title}
-      className={`rounded-2xl border overflow-hidden transition-colors ${containerStyle}`}
+      data-tone={tone} className={`festive-strip rounded-2xl border overflow-hidden transition-colors ${containerStyle}`}
     >
-      {/* Strip Header */}
+      {more && <button className="festive-next hidden sm:grid" type="button" aria-label={tr("Next")+' · '+tr(title)} onClick={()=>handleScroll('right')}><ChevronRight/></button>}
       <div
-        className={`px-5 sm:px-6 py-4 flex items-center justify-between gap-3 ${
+        className={`bg-black/50 px-5 sm:px-6 py-4 flex items-center justify-between gap-3 ${
           isVibrant
             ? 'border-b border-white/15'
             : 'border-b border-slate-100 dark:border-slate-800/90'
@@ -145,7 +156,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
         <div className="min-w-0">
           <h2
             className={`font-editorial text-lg sm:text-xl font-semibold leading-tight truncate ${
-              isVibrant ? 'text-white' : 'text-slate-900 dark:text-white'
+              'text-white'
             }`}
           >
             {tr(title)}
@@ -153,7 +164,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
           {subtitle && (
             <p
               className={`text-xs mt-0.5 line-clamp-1 ${
-                isVibrant ? 'text-blue-100/95' : 'text-slate-500 dark:text-slate-400'
+                'text-white'
               }`}
             >
               {tr(subtitle)}
@@ -246,7 +257,7 @@ export const ProductSliderStrip: React.FC<ProductSliderStripProps> = ({
               <article
                 key={book.id}
                 onClick={() => onPreviewBook(book.id)}
-                className="snap-start w-[212px] sm:w-[228px] shrink-0 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden cursor-pointer group"
+                className="text-slate-900 dark:text-white snap-start w-[212px] sm:w-[228px] shrink-0 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden cursor-pointer group"
               >
                 {/* Cover Area */}
                 <div className="relative pt-4 pb-3 px-4 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center">

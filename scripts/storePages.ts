@@ -1,3 +1,4 @@
+import {EXAM_PAGES} from '../src/data/examPages';
 import { loanServices } from '../src/data/loanServices';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,11 +7,11 @@ import { createCanvas } from '@napi-rs/canvas';
 import config from '../firebase-applet-config.json' with {type:'json'};
 import type { Plugin } from 'vite';
 
-type Page = {file:string; title:string; summary:string; badge:string; key?:string; target?:string};
+type Page = {file:string; title:string; summary:string; badge:string; key?:string; target?:string; exams?:string[]};
 const root='https://obparadox.github.io/bikram-pdf-store/';
 const brand='Bikram PDF Store';
 const base:Page[]=[
-  {file:'index.html',title:'Exam PDFs, free study materials and printing tools',summary:'Browse Railway, SSC and West Bengal exam books, free PDF notes, passport photo tools and digital services in Gumki, West Bengal.',badge:'Study library'},
+  {file:'index.html',title:'Free exam PDFs for WBPSC, SSC, Railway and Police',summary:'Browse Railway, SSC and West Bengal exam books, free PDF notes, passport photo tools and digital services in Gumki, West Bengal.',badge:'Study library'},
   {file:'offers.html',title:'Offers and referrals',summary:'Compare app offers, referral codes, eligibility and claim steps. Bikram PDF may earn a referral reward.',badge:'Offers'},
   {file:'a4-photo-print.html',title:'A4 photo printing',summary:'Arrange multiple photos on A4 with cut borders and save a printable PDF.',badge:'Print studio'},
   {file:'passport-photo-print.html',title:'Passport photo studio',summary:'Prepare passport photos and arrange multiple copies on one print sheet.',badge:'Print studio'},
@@ -31,6 +32,12 @@ export const utilityPages:Page[] = [
   ['service','svc-csp','Banking and CSP services','Enquire about local CSP, recharge and bill services.'],
 ].map(([kind,id,title,summary])=>({key:kind+':'+id,file:kind+'-'+id+'.html',title,summary,target:'?'+kind+'='+id,badge:kind==='tool'?'Free smart tool':'Shop services'}));
 
+const examTitle:Record<string,RegExp>={
+  wbpsc:/\b(wbpsc|wbcs|clerkship|miscellaneous)\b/i,
+  ssc:/\b(ssc|cgl|chsl|mts|gd)\b/i,
+  railway:/\b(rrb|railways?|ntpc|group d|alp|loco)\b/i,
+  police:/\b(police|wbp|kp|constable|warder)\b/i
+};
 interface PublicRow {name:string;fields:Record<string,{stringValue?:string;booleanValue?:boolean;timestampValue?:string;nullValue?:null}>}
 export function listing(kind:'book'|'offer',doc:PublicRow, now=Date.now()):Page|null {
   const id=doc.name.split('/').pop()||'';
@@ -46,7 +53,9 @@ export function listing(kind:'book'|'offer',doc:PublicRow, now=Date.now()):Page|
       if(!Number.isFinite(time) || (key==='startAt'?time>now:time<=now))return null;
     }
   }
-  return {key:kind+':'+id,file:kind+'-'+id+'.html',title,
+  const exams=!offer && f.accessType?.stringValue==='free'
+    ? EXAM_PAGES.filter(e=>examTitle[e.slug]?.test(title)).map(e=>e.slug) : [];
+  return {...(exams.length?{exams}:{}),key:kind+':'+id,file:kind+'-'+id+'.html',title,
     badge:offer?'Referral offer':'PDF book',
     summary:offer?'Check '+title+' eligibility and current terms before claiming. Bikram PDF may earn a referral reward.':
       'Explore '+title+' in the Bikram PDF catalogue. Check the edition, page count and current availability.',
@@ -58,7 +67,7 @@ async function published(kind:'book'|'offer'){
   const offer=kind==='offer', flag=offer?'isActive':'isPublished';
   const endpoint='https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/'+config.firestoreDatabaseId+'/documents:runQuery';
   const query={from:[{collectionId:offer?'homepage_banners':'books'}],
-    select:{fields:['title',flag,...(offer?['startAt','endAt']:[])].map(fieldPath=>({fieldPath}))},
+    select:{fields:['title',flag,...(offer?['startAt','endAt']:['accessType'])].map(fieldPath=>({fieldPath}))},
     where:{fieldFilter:{field:{fieldPath:flag},op:'EQUAL',value:{booleanValue:true}}},limit:500};
   try {
     const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:query}),signal:AbortSignal.timeout(15000)});
@@ -91,7 +100,8 @@ function card(p:Page){
 
 const esc=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export function writePages(dir:string,extras:Page[]){
-  const pages=[...base,...utilityPages,...extras];
+  const exams=EXAM_PAGES.map<Page>(e=>({file:'exam-'+e.slug+'.html',title:e.title,summary:e.summary,badge:e.name,target:'?exam='+e.slug,key:'exam:'+e.slug}));
+  const pages=[...base,...exams,...utilityPages,...extras];
   const html=(file:string)=>fs.readFileSync(path.join(dir,file),'utf8');
   const home=html('index.html'), directory=html('offers.html');
   const urls:string[]=[];
@@ -117,9 +127,11 @@ export function writePages(dir:string,extras:Page[]){
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${desc}"><meta name="twitter:image" content="${root+image}">`;
     const links=pages.filter(x=>x.target&&(p.file==='offers.html'?x.key?.startsWith('offer:'):!x.key?.startsWith('offer:')));
-    const fallback=p.target?`<h1>${esc(p.title)}</h1><p>${desc}</p><a href="./${p.target}">Open in store</a>`:
+    const exam=p.key?.startsWith('exam:')?p.key.slice(5):'';
+    const examLinks=exam?extras.filter(b=>b.exams?.includes(exam)).map(b=>'<p><a href="./'+b.file+'">'+esc(b.title)+'</a></p>').join(''):'';
+    const fallback=p.target?`<h1>${esc(p.title)}</h1><p>${desc}</p>${examLinks}<a href="./${p.target}">Open in store</a>`:
       `<noscript><h1>${title}</h1><p>${desc}</p>${links.map(x=>'<p><a href="./'+x.file+'">'+esc(x.title)+'</a></p>').join('')}</noscript>`;
-    const output=source.replace(/<meta\s+(?:name="(?:description|twitter:card)"|property="og:[^"]+")[^>]*>/g,'')
+    const output=source.replace(/<link rel="canonical"[^>]*>/g,'').replace(/<meta\s+(?:name="(?:description|twitter:card)"|property="og:[^"]+")[^>]*>/g,'')
       .replace(/<title>.*?<\/title>/,()=>tags+(p.target?'<script>history.replaceState(null,"","./'+p.target+'")</script>':''))
       .replace('<div id="root"></div>',()=>'<div id="root">'+fallback+'</div>');
     fs.writeFileSync(path.join(dir,p.file),output.replace('</title>', '</title><script defer src="./shop-contacts.js"></script>'));

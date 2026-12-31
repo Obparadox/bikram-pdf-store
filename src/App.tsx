@@ -87,17 +87,24 @@ import { BrowseByCategorySection } from './components/homepage/BrowseByCategoryS
 import { SmartToolsSection } from './components/tools/SmartToolsSection';
 import { getEnabledSmartTools } from './utils/siteFeatures';
 import type { ManagerTab } from './components/OwnerManagerPanel';
-import { BookModal } from './components/BookModal';
+
 import { StudyLibrary } from './components/StudyLibrary';
 import { HomeShortcuts } from './components/homepage/HomeShortcuts';
-import { CartDrawer } from './components/CartDrawer';
-import { WishlistModal } from './components/WishlistModal';
-import { CheckoutModal } from './components/CheckoutModal';
-import { CustomerHubTab, OrdersModal } from './components/OrdersModal';
-import { PaymentRedirectInfo, PaymentSuccessModal } from './components/PaymentSuccessModal';
+
 import { resolveBookPreviewUrl, resolveEffectivePaymentOptions } from './utils/storePurchaseControls';
 
-import { PdfPreviewModal } from './components/PdfPreviewModal';
+import {LazyBoundary} from './components/LazyBoundary';
+import {DailyQuiz} from './components/DailyQuiz';
+import {examPageFor,examPageByNav,EXAM_PAGES,examPageHref} from './data/examPages';
+import type {CustomerHubTab} from './components/OrdersModal';
+import type {PaymentRedirectInfo} from './components/PaymentSuccessModal';
+const BookModal = lazy(() => import('./components/BookModal').then(m=>({default:m.BookModal})));
+const PdfPreviewModal = lazy(() => import('./components/PdfPreviewModal').then(m=>({default:m.PdfPreviewModal})));
+const CartDrawer = lazy(() => import('./components/CartDrawer').then(m=>({default:m.CartDrawer})));
+const WishlistModal = lazy(() => import('./components/WishlistModal').then(m=>({default:m.WishlistModal})));
+const CheckoutModal = lazy(() => import('./components/CheckoutModal').then(m=>({default:m.CheckoutModal})));
+const PaymentSuccessModal = lazy(() => import('./components/PaymentSuccessModal').then(m=>({default:m.PaymentSuccessModal})));
+const OrdersModal = lazy(() => import('./components/OrdersModal').then(m=>({default:m.OrdersModal})));
 const OwnerManagerPanel = lazy(() =>
   import('./components/OwnerManagerPanel').then((mod) => ({ default: mod.OwnerManagerPanel }))
 );
@@ -631,7 +638,6 @@ export default function App() {
     recent:recentlyViewedBooks.length>0
   });
 
-
   const activeNavCategoryMeta = useMemo(
     () => HOMEPAGE_NAV_CATEGORIES.find((c) => c.id === activeNavCategoryId) || null,
     [activeNavCategoryId]
@@ -645,8 +651,6 @@ export default function App() {
     if (activeNavCategoryId !== 'for-you' && activeNavCategoryId !== 'all-books') count += 1;
     return count;
   }, [pricePreset, minRating, onlyWithSample, activeNavCategoryId]);
-
-
 
   const scrollToElement = (elementId: string) => {
     window.setTimeout(() => {
@@ -715,6 +719,7 @@ export default function App() {
       scrollToElement('catalogSection');
       return;
     }
+    if (clean==='#daily-quiz'){scrollToElement('daily-quiz');return}
     if (clean.startsWith('page:')) {
       const key=clean.slice(5);
       if (Object.hasOwn(studioPages,key)) window.location.assign(import.meta.env.BASE_URL+studioPages[key as keyof typeof studioPages]);
@@ -886,11 +891,29 @@ export default function App() {
     }
   };
 
+  useEffect(()=>{
+    if(!previewBookId&&!isCartOpen&&!isWishlistOpen)return;
+    const escape=(e:KeyboardEvent)=>{
+      if(e.key!=='Escape'||e.defaultPrevented||pdfPreviewModalBook||checkoutItems?.length||isOrdersOpen||paymentRedirectInfo)return;
+      if(previewBookId)setPreviewBookId(null);
+      else if(isCartOpen)setIsCartOpen(false);
+      else setIsWishlistOpen(false);
+    };
+    window.addEventListener('keydown',escape);
+    return ()=>window.removeEventListener('keydown',escape);
+  },[previewBookId,isCartOpen,isWishlistOpen,pdfPreviewModalBook,checkoutItems,isOrdersOpen,paymentRedirectInfo]);
+
   const printVisit = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('service') === 'print';
   const sharedItemHandled = useRef(false);
   useEffect(() => {
     if (sharedItemHandled.current || catalogLoading) return;
     const params = new URLSearchParams(window.location.search);
+    const exam=examPageFor(params.get('exam'));
+    if(exam){
+      sharedItemHandled.current=true;
+      handleSelectNavCategory(exam.navId);
+      return;
+    }
     const bookId = params.get('book');
     if (bookId && books.some(b => b.id === bookId && b.isPublished !== false)) {
       sharedItemHandled.current = true;
@@ -1339,8 +1362,12 @@ export default function App() {
           />
         )}
 
-        <HomeShortcuts free={siteFeatures.freeStudyMaterials} tools={enabledSmartTools.length>0} services={siteFeatures.cspServices} onBrowse={handleSelectNavCategory}/>
-        {enabledSmartTools.includes("image") && <a href="./frame-studio.html" className="flex items-center justify-between gap-3 rounded-2xl bg-[#183d36] p-4 text-white hover:bg-[#225248]"><span><strong className="block text-lg text-amber-200">{tr("Frame Studio")}</strong>{tr("Try your photo in our shop frames")}</span><ArrowRight aria-hidden="true" className="shrink-0"/></a>}
+        <ReferralOffers posts={homepageBanners} />
+        <HomeShortcuts free={siteFeatures.freeStudyMaterials} frames={enabledSmartTools.includes('image')} tools={enabledSmartTools.length>0} services={siteFeatures.cspServices} onBrowse={handleSelectNavCategory}
+          search={searchQuery} onSearch={q=>{resetCatalogFilters();setSearchQuery(q)}}
+          onOpenBook={handleOpenBookPreview} covers={freeBooks.slice(0,3)} onExam={handleSelectNavCategory}
+          stats={books.length ? {books:books.length,free:freeBooks.length,categories:Object.entries(navCategoryCounts).filter(([id,n])=>n>0&&!['for-you','all-books','free-pdfs'].includes(id)).length}:undefined}/>
+        <DailyQuiz/>
         {siteFeatures.cspServices && !printVisit && <PrintDesk/>}
         <StudyLibrary key={user?.uid || 'guest'} uid={user?.uid} books={books} orders={orders}
           saved={wishlistItems} recent={recentlyViewedBooks} free={freeBooks}
@@ -1373,8 +1400,6 @@ export default function App() {
             </div>
           </div>
         )}
-
-        <ReferralOffers posts={homepageBanners} />
 
         {/* Owner Management Panel (Visible only to authenticated Admin, lazy-loaded) */}
         {isAdmin && isManagerOpen && <div id="admin-start" className="scroll-mt-40 -mb-5"/>}
@@ -1739,6 +1764,7 @@ export default function App() {
                   ? tr("Full Digital PDF Catalogue")
                   : tr(activeCategory)}
               </h2>
+              {examPageByNav(activeNavCategoryId) && <p className="text-sm mt-1 max-w-xl">{tr(examPageByNav(activeNavCategoryId)!.summary)}</p>}
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {availableBooks.length} {tr("available ·")} {books.length - availableBooks.length} {tr("pending. Paid PDFs appear in My PDF Downloads after verification and delivery.")}
               </p>
@@ -2484,8 +2510,12 @@ export default function App() {
             <p className="mt-2 text-sm text-white">Made with ❤️ by Bikram Purkait</p>
           </div>
         </div>
+        <nav aria-label={tr('Exam PDFs')} className="mx-auto max-w-7xl flex flex-wrap gap-4 px-6 pb-6 text-sm text-amber-200">
+          {EXAM_PAGES.map(e=><a className="underline" key={e.slug} href={examPageHref(e.slug)}>{e.name} PDFs</a>)}
+        </nav>
       </footer>
 
+      {Boolean(previewBook) && <LazyBoundary onClose={()=>setPreviewBookId(null)}><Suspense fallback={<div role="status" className="fixed top-5 left-5 z-[200] bg-white text-black p-3 rounded-xl">Loading…</div>}>
       <BookModal
         book={previewBook}
         paymentSettings={paymentSettings}
@@ -2525,14 +2555,18 @@ export default function App() {
         onDeleteReview={deleteReview}
         onNotify={showToast}
       />
+      </Suspense></LazyBoundary>}
 
+      {Boolean(pdfPreviewModalBook) && <LazyBoundary onClose={()=>setPdfPreviewModalBook(null)}><Suspense fallback={<div role="status" className="fixed top-5 left-5 z-[200] bg-white text-black p-3 rounded-xl">Loading…</div>}>
       <PdfPreviewModal
         book={pdfPreviewModalBook}
         paymentSettings={paymentSettings}
         onClose={() => setPdfPreviewModalBook(null)}
         onBuyNow={handleBuySingleBook}
       />
+      </Suspense></LazyBoundary>}
 
+      {Boolean(isCartOpen) && <LazyBoundary onClose={()=>setIsCartOpen(false)}><Suspense fallback={<div role="status" className="fixed top-5 left-5 z-[200] bg-white text-black p-3 rounded-xl">Loading…</div>}>
       <CartDrawer
         isOpen={isCartOpen}
         items={cartItems}
@@ -2548,7 +2582,9 @@ export default function App() {
         }}
         onCheckoutAll={handleCheckoutCart}
       />
+      </Suspense></LazyBoundary>}
 
+      {Boolean(isWishlistOpen) && <LazyBoundary onClose={()=>setIsWishlistOpen(false)}><Suspense fallback={<div role="status" className="fixed top-5 left-5 z-[200] bg-white text-black p-3 rounded-xl">Loading…</div>}>
       <WishlistModal
         isOpen={isWishlistOpen}
         items={wishlistItems}
@@ -2559,7 +2595,9 @@ export default function App() {
         onRemoveFromWishlist={handleToggleWish}
         onMoveAllToCart={handleMoveAllWishlistToCart}
       />
+      </Suspense></LazyBoundary>}
 
+      {Boolean(checkoutItems?.length) && <LazyBoundary onClose={()=>setCheckoutItems(null)}><Suspense fallback={<div role="status" className="fixed top-5 left-5 z-[200] bg-white text-black p-3 rounded-xl">Loading…</div>}>
       <CheckoutModal
         isOpen={Boolean(checkoutItems && checkoutItems.length > 0)}
         items={checkoutItems ?? []}
@@ -2575,7 +2613,9 @@ export default function App() {
         onOpenOwnerPayments={handleOpenOwnerPayments}
         onNotify={showToast}
       />
+      </Suspense></LazyBoundary>}
 
+      {Boolean(paymentRedirectInfo) && <LazyBoundary onClose={()=>setPaymentRedirectInfo(null)}><Suspense fallback={<div role="status" className="fixed top-5 left-5 z-[200] bg-white text-black p-3 rounded-xl">Loading…</div>}>
       <PaymentSuccessModal
         isOpen={Boolean(paymentRedirectInfo)}
         redirectInfo={paymentRedirectInfo}
@@ -2609,7 +2649,9 @@ export default function App() {
         onClose={() => setPaymentRedirectInfo(null)}
         onNotify={showToast}
       />
+      </Suspense></LazyBoundary>}
 
+      {Boolean(isOrdersOpen) && <LazyBoundary onClose={()=>setIsOrdersOpen(false)}><Suspense fallback={<div role="status" className="fixed top-5 left-5 z-[200] bg-white text-black p-3 rounded-xl">Loading…</div>}>
       <OrdersModal
         isOpen={isOrdersOpen}
         initialTab={ordersModalInitialTab}
@@ -2647,6 +2689,7 @@ export default function App() {
         onBuyBook={(book) => handleBuySingleBook(book)}
         onNotify={showToast}
       />
+      </Suspense></LazyBoundary>}
 
       {/* CSP Service Enquiry Modal */}
       {enquiryServiceId && (

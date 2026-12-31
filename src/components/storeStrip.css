@@ -1,4 +1,4 @@
-.store-strip {background:#0f172a;color:#f1f5f9;font-size:13px}
+.store-strip {background:#10231f;color:#f1f5f9;font-size:13px}
 .store-row,.store-identity,.store-identity span,.store-links,.store-actions,.store-size,.store-count,.store-access {
   display:flex;align-items:center;gap:8px
 }

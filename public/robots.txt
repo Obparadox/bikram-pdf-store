@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /bikram-pdf-store/
+Sitemap: https://obparadox.github.io/bikram-pdf-store/sitemap.xml
