@@ -365,6 +365,8 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
 
       <div className="text-sm space-y-2">
         <p>Homepage offers show the first three by priority, then the two newest remaining offers.</p>
+        {!rulesPending && <MunafaImport banners={banners} busy={isSaving || isUploading}
+          setBusy={setIsSaving} save={onSaveBanner} />}
         {!rulesPending && missing.length > 0 && <details>
           <summary className="cursor-pointer font-semibold">Import Bitly offers ({missing.length})</summary>
           <p className="py-2">These links and codes will be public. Existing posts will be skipped.</p>
@@ -928,3 +930,88 @@ export const AdminBannerManagerSection: React.FC<AdminBannerManagerSectionProps>
     </div>
   );
 };
+
+function parseMunafa(raw: string, banners: HomepageBannerRecord[]) {
+  const seen = new Set(banners.map(b => offerUrl(b.ctaDestination)));
+  return raw.split(/\r?\n/).flatMap((line, index) => {
+    if (!line.trim()) return [];
+    const match = line.trim().match(/^(.*?)\s*(https:\/\/[^\s]+)$/);
+    const title = match?.[1].replace(/\s*\|\s*$/, '').trim() || '';
+    const link = match?.[2] || '';
+    const url = offerUrl(link);
+    let error = '';
+    if (!url || /https?:\/\//i.test(title) || /[\\<>"\u0000-\u001f]/.test(link))
+      error = 'Use one HTTPS link at the end of this line.';
+    else if (title.length < 2 || title.length > 90)
+      error = 'Add a title of 2–90 characters before the link.';
+    else if (link.length > 300) error = 'Link exceeds 300 characters.';
+    else if (seen.has(url)) error = 'Duplicate link · skipped';
+    else seen.add(url);
+    return [{ index, title, link, error }];
+  });
+}
+
+function MunafaImport({ banners, busy, setBusy, save }: {
+  banners: HomepageBannerRecord[];
+  busy: boolean;
+  setBusy: (saving: boolean) => void;
+  save: AdminBannerManagerSectionProps['onSaveBanner'];
+}) {
+  const [raw, setRaw] = useState('');
+  const [status, setStatus] = useState('');
+  const rows = useMemo(() => parseMunafa(raw, banners), [raw, banners]);
+  const ready = rows.filter(row => !row.error);
+  const overLimit = rows.length > 50;
+  async function importDrafts() {
+    if (busy || overLimit || !ready.length) return;
+    setBusy(true);
+    const saved = new Set<number>();
+    try {
+      for (const row of ready) {
+        const draft: HomepageBannerRecord = {
+          bannerId: 'referral-sankmo-' + crypto.randomUUID(),
+          title: row.title, subtitle: '', description: '', imagePath: '', imageUrl: '',
+          ctaDestination: row.link, ctaLabel: 'View offer', isActive: false,
+          desktopPosition: 'auto', sortOrder: Math.min(999, banners.length + saved.size + 1),
+        };
+        const validation = validateHomepageBannerDraft(draft);
+        if (!validation.valid) throw new Error(validation.errors[0]);
+        setStatus('Saving ' + (saved.size + 1) + ' of ' + ready.length + '…');
+        await save(draft, false);
+        saved.add(row.index);
+      }
+      setStatus(saved.size + ' inactive offers saved. Edit each offer below before activating it.');
+    } catch (error) {
+      setStatus(saved.size + ' saved. Remaining lines kept for retry. ' +
+        (error instanceof Error ? error.message : 'Check your connection and permissions.'));
+    } finally {
+      setRaw(raw.split(/\r?\n/).filter((_, i) => !saved.has(i)).join('\n'));
+      setBusy(false);
+    }
+  }
+  return <details className="rounded-xl border border-indigo-300 p-3">
+    <summary className="cursor-pointer font-semibold">Sankmo · Smart Bulk Import</summary>
+    <p className="my-2">Convert retailer links in{' '}
+      <a className="underline" href="https://sankmo.in/influencers/munafaLinks" target="_blank" rel="noopener noreferrer">Sankmo Munafa Links</a>.
+      {' '}Paste up to 50 converted links, one per line. Check tracking in Sankmo. Never paste a password or API token.</p>
+    <label className="block font-medium">Offer title | Munafa link
+      <textarea rows={4} className={ADMIN_INPUT_CLASS + ' block w-full mt-1'} disabled={busy}
+        placeholder="Summer sale | https://example.com/deal" maxLength={25000} value={raw}
+        onChange={e => { setRaw(e.target.value); setStatus(''); }} />
+    </label>
+    {overLimit ? <p role="alert">Split this into batches of 50 or fewer.</p> :
+      rows.length > 0 && <div className="my-2 max-h-60 overflow-auto divide-y">
+        {rows.map(row => <div key={row.index} className="py-2 break-all">
+          <strong>Line {row.index + 1} · </strong>
+          {row.error ? <span className="text-amber-700 dark:text-amber-300">{row.error}</span> :
+            <>{row.title}<span className="block text-xs">{row.link}</span></>}
+        </div>)}
+      </div>}
+    <p className="my-2">Only valid, new links will be saved. Offers stay hidden until activated.</p>
+    <button type="button" disabled={busy || overLimit || !ready.length} onClick={importDrafts}
+      className="rounded-lg bg-indigo-700 px-3 py-2 text-white disabled:opacity-50">
+      Save {ready.length} inactive offers
+    </button>
+    <p role="status" className="mt-2">{status}</p>
+  </details>;
+}
