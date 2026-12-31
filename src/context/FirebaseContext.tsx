@@ -1,3 +1,4 @@
+import { consumeInvite } from '../utils/reward';
 import { listingPatch, priceTier, ListingError, type ListingDetails } from '../utils/catalogEdit';
 import { orderAddress, downloadAddress, placeholder } from '../utils/pdfDelivery';
 import { drivePdfViewUrl, isInlineBookCover } from '../utils/driveBookFiles';
@@ -497,6 +498,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           .map((b) => (typeof b?.id === 'string' ? b.id : ''))
           .filter((id) => Boolean(id) && !id.startsWith('custom-'));
 
+        const invite = consumeInvite();
         if (!userSnap.exists()) {
           const mergedWish = Array.from(new Set(guestWish)).slice(
             0,
@@ -507,7 +509,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             BLUEPRINT_LIMITS.user.cartMax
           );
           const mergedRecent = Array.from(new Set(guestRecent)).slice(0, MAX_RECENTLY_VIEWED);
-          await setDoc(userRef, {
+          const profile = {
             uid: nextUser.uid,
             displayName: cleanName,
             email: cleanEmail,
@@ -523,7 +525,23 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             lastLoginAt: serverTimestamp(),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          });
+          };
+          if (invite && nextUser.metadata.creationTime === nextUser.metadata.lastSignInTime) {
+            const batch = writeBatch(db);
+            batch.set(userRef, profile);
+            batch.set(doc(db,'reward_joins',nextUser.uid), {
+              book:invite.book, code:invite.code, created:serverTimestamp()
+            });
+            batch.update(doc(db,'pdf_rewards',invite.code), {count:increment(1),updated:serverTimestamp()});
+            try {
+              await batch.commit();
+            } catch {
+              // A closed, invalid or expired invitation must never prevent registration.
+              await setDoc(userRef,profile);
+            }
+          } else {
+            await setDoc(userRef,profile);
+          }
           if (guestWish.length > 0) {
             setLocalWishlistIds([]);
           }

@@ -1,3 +1,4 @@
+import { LibraryRewards } from './PdfRewards';
 import { useState } from 'react';
 import { Library, GraduationCap, Bookmark, Search, X } from 'lucide-react';
 import type { BookItem,OrderRecord } from '../data/storeData';
@@ -43,6 +44,7 @@ export function StudyLibrary({books,free,saved,recent,uid,orders,onOpen,onDownlo
         {library && <button type="button" className={action} onClick={uid?onDownloads:onSignIn}>{tr(uid?'My PDF Downloads':'Sign in with Google')}</button>}
         <button type="button" aria-label={tr('Close collections')} onClick={()=>show('')} className="p-2 cursor-pointer"><X size={19}/></button>
       </div>
+      {library && uid && <LibraryRewards key={uid} uid={uid} books={books} open={onOpen}/>}
       {library && <div className="flex flex-wrap gap-2">
         {Object.entries(lists).map(([label,list])=><button key={label} type="button" className={pill(shelf===label)}
           aria-pressed={shelf===label} onClick={()=>{reset();select(label);}}>{tr(label)} · {list.length}</button>)}

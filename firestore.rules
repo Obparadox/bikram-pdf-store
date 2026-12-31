@@ -1478,6 +1478,75 @@ service cloud.firestore {
       allow delete: if isValidId(bannerId) && resource != null && isAdmin();
     }
 
+    // PDF rewards. Private progress, one slot per account/book/tier.
+    function rewardActive(book, tier) {
+      let b = get(/databases/$(database)/documents/books/$(book)).data;
+      let disabled = /databases/$(database)/documents/reward_paused/$(book);
+      return b.isPublished == true && b.accessType == 'paid' && b.price > 0
+        && tier == (b.price < 50 ? 'share' : 'signup') && !exists(disabled);
+    }
+    match /reward_paused/{book} {
+      allow get: if isValidId(book);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(book) && incoming().keys().hasOnly(['paused']) && incoming().paused == true;
+      allow delete: if isAdmin();
+    }
+    match /reward_slots/{uid}/books/{slot} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && incoming().keys().hasOnly(['code'])
+        && isValidId(incoming().code)
+        && validSlot(getAfter(/databases/$(database)/documents/pdf_rewards/$(incoming().code)).data);
+      function validSlot(r) {
+        return r.uid == uid && slot == r.book + '.' + r.tier && r.created == request.time;
+      }
+    }
+    match /reward_joins/{uid} {
+      allow create: if isOwner(uid) && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && incoming().keys().hasOnly(['code','book','created'])
+        && isValidId(incoming().code) && isValidId(incoming().book)
+        && incoming().created == request.time
+        && !exists(/databases/$(database)/documents/users/$(uid))
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.createdAt == request.time
+        && validJoin(getAfter(/databases/$(database)/documents/pdf_rewards/$(incoming().code)).data);
+      function validJoin(r) {
+        return r.uid != uid && r.tier == 'signup' && r.book == incoming().book
+          && r.updated == request.time && r.count > 0 && r.link == '';
+      }
+    }
+    match /pdf_rewards/{code} {
+      function validStart(r) {
+        let slot = r.book + '.' + r.tier;
+        return r.keys().hasOnly(['uid','email','book','tier','created','updated','count','link'])
+          && r.uid == request.auth.uid && r.email == request.auth.token.email
+          && isValidId(r.book) && rewardActive(r.book,r.tier)
+          && r.created == request.time && r.updated == request.time && r.count == 0 && r.link == ''
+          && getAfter(/databases/$(database)/documents/reward_slots/$(request.auth.uid)/books/$(slot)).data.code == code;
+      }
+      function signupCredit(r) {
+        let marker = /databases/$(database)/documents/reward_joins/$(request.auth.uid);
+        return r.uid != request.auth.uid && !exists(marker)
+          && getAfter(marker).data.code == code && getAfter(marker).data.created == request.time;
+      }
+      function progress(r,n) {
+        return n.diff(r).affectedKeys().hasOnly(['count','updated'])
+          && r.count < 5 && n.count == r.count + 1 && n.updated == request.time
+          && rewardActive(r.book,r.tier)
+          && (r.tier == 'share'
+            ? (r.uid == request.auth.uid && (r.count == 0 || request.time >= r.updated + duration.value(30,'s')))
+            : signupCredit(r));
+      }
+      function approve(r,n) {
+        return r.count == 5 && isAdmin() && r.uid != request.auth.uid
+          && n.diff(r).affectedKeys().hasOnly(['link','updated'])
+          && n.updated == request.time && n.link is string && n.link.size() <= 500
+          && n.link.matches('^https://drive[.]google[.]com/file/d/[A-Za-z0-9_-]+/view([?]resourcekey=[A-Za-z0-9_-]+)?$');
+      }
+      allow get, list: if isVerifiedUser() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && code.matches('^[a-zA-Z0-9]{20}$') && validStart(incoming());
+      allow update: if isVerifiedUser() && existing().link == ''
+        && (approve(existing(),incoming()) || progress(existing(),incoming()));
+    }
+
     // Connection Validation Endpoint
     match /test/{docId} {
       allow get: if isValidId(docId) && docId == 'connection';
