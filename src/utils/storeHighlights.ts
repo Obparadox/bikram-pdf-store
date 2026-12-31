@@ -78,6 +78,7 @@ export function sectionHighlights(existing:HomepageBannerRecord[], sections:Sect
     if(lead) slides[slides.indexOf(lead)]={...lead,desktopPosition:'second'};
     slides.unshift({...frame,desktopPosition:'first'});
   }
+  add('quiz','Daily quiz','5 questions, 1 minute','Start practice','#daily-quiz');
   add('mock','WBPSC Clerkship · Free mock test','100 questions · 90 minutes','Start practice','page:mock');
   add('library','My Library','Find your saved and purchased books','Open library','#study-library');
   add('exams','Exam collections','Find Useful Competitive Exam PDFs','Explore Books','#study-exams');

@@ -91,8 +91,8 @@ export function ReferralOffers({posts,fullPage=false,state='ready'}:{
     if (requested && offers.some(p=>p.bannerId===requested)) setRequested(null);
   },[requested,offers]);
   const cards = shown.map(post=><OfferCard directory={fullPage} initialOpen={post.bannerId===requested} post={post} key={post.bannerId}/>);
-  return <section id="offers" aria-labelledby="offers-heading" className="scroll-mt-48 rounded-2xl overflow-hidden border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-slate-950">
-    <div className="flex flex-wrap items-center gap-4 bg-indigo-950 text-white px-4 py-3 sm:px-5">
+  return <section id="offers" aria-labelledby="offers-heading" data-tone="offers" className={(fullPage?'bg-indigo-50 dark:bg-slate-950':'festive-strip')+' scroll-mt-48 rounded-2xl overflow-hidden border border-indigo-200 dark:border-indigo-900'}>
+    <div className="flex flex-wrap items-center gap-4 bg-black/55 text-white px-4 py-3 sm:px-5">
       <span className="grid place-items-center w-12 h-12 rounded-2xl bg-amber-300 text-indigo-950"><Gift size={26} aria-hidden="true"/></span>
       <div className="flex-1 min-w-[min(100%,15rem)]">
         <Heading id="offers-heading" className="font-editorial text-2xl font-semibold">{fullPage ? tr("All offers") : tr("Top & new offers")}</Heading>

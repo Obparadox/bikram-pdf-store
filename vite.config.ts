@@ -32,7 +32,7 @@ export default defineConfig(async ({command}) => {
           short_name: 'Bikram PDF',
           description:
             'Digital PDF bookstore for Govt Exams, Banking CSP, and Online Portal checklists with offline browsing & wishlist access.',
-          theme_color: '#1e1b4b',
+          theme_color: '#12392f',
           background_color: '#F8FAFC',
           display: 'standalone',
           start_url: normalizedBase,
@@ -64,7 +64,7 @@ export default defineConfig(async ({command}) => {
           globIgnores: ['**/book-*.html','**/offer-*.html','**/tool-*.html','**/service-*.html','**/pdf.worker*.mjs', '**/OwnerManagerPanel-*.js', '**/pdf-*.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/\/(?:book|offer|tool|service)-[^/]+\.html(?:[?#]|$)/,/\/(?:offers|wbpsc-clerkship|frame-studio|visitor-counter)\.html(?:[?#]|$)/, /^\/api\//, /^\/__\//],
+          navigateFallbackDenylist: [/\/(?:book|offer|tool|service|exam)-[^/]+\.html(?:[?#]|$)/,/\/(?:offers|wbpsc-clerkship|frame-studio|visitor-counter)\.html(?:[?#]|$)/, /^\/api\//, /^\/__\//],
           runtimeCaching: [
             {
               urlPattern: ({url, sameOrigin}) => sameOrigin && /\/assets\/(pdf\.worker|OwnerManagerPanel-|pdf-).+\.(mjs|js)$/.test(url.pathname),

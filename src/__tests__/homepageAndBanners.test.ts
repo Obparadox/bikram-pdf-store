@@ -140,12 +140,13 @@ const SAMPLE_BOOKS: BookItem[] = [
 ];
 
 describe('Flipkart-inspired homepage taxonomy, strict price tiers, and curated shelves', () => {
-  it('exposes all 13 homepage category navigation items including Free PDFs and matches books accurately', () => {
-    expect(HOMEPAGE_NAV_CATEGORIES).toHaveLength(13);
+  it('exposes all 14 homepage category navigation items including Free PDFs and matches books accurately', () => {
+    expect(HOMEPAGE_NAV_CATEGORIES).toHaveLength(14);
     expect(HOMEPAGE_NAV_CATEGORIES.map((c) => c.id)).toEqual([
       'for-you',
       'free-pdfs',
       'competitive-exams',
+      'wbpsc',
       'ssc',
       'railway',
       'police-defence',

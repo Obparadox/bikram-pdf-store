@@ -65,7 +65,7 @@ export function OfferSlider({children,count}:{children:ReactNode;count:number}) 
   return <div role="group" aria-roledescription={tr("Carousel")} aria-label={tr("Offers")} className="px-4 pb-3 pt-3">
     {position.last>0 && <div className="flex items-center justify-between gap-3 mb-3">
       <div className="flex flex-1 gap-3 items-center max-w-48">
-        <span className="text-sm tabular-nums font-semibold text-indigo-900 dark:text-indigo-200">{position.current+1}–{position.current+count-position.last} / {count}</span>
+        <span className="text-sm tabular-nums font-semibold text-white bg-black/50 px-2 rounded-full">{position.current+1}–{position.current+count-position.last} / {count}</span>
         <div aria-hidden="true" className="flex-1 h-1.5 bg-indigo-200 dark:bg-slate-700 rounded-full">
           <div className="h-full bg-indigo-600 dark:bg-amber-300 rounded-full motion-safe:transition-transform"
             style={{width:(count-position.last)*100/count+'%',transform:'translateX('+position.current*100/(count-position.last)+'%)'}}/>

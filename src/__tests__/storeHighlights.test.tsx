@@ -53,5 +53,5 @@ it('leads with frames and keeps the latest book visible on desktop',()=>{
 });
 it('omits inactive or empty sections',()=>{
   const slides=sectionHighlights([],{tools:['pdf'],free:false,prices:false,categories:false,recent:false,shelves:[]});
-  expect(slides.map(s=>s.ctaDestination)).toEqual(['page:mock','#study-library','#study-exams','#catalogSection','#studio-tool-pdf']);
+  expect(slides.map(s=>s.ctaDestination)).toEqual(['#daily-quiz','page:mock','#study-library','#study-exams','#catalogSection','#studio-tool-pdf']);
 });

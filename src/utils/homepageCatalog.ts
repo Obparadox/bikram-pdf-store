@@ -66,6 +66,16 @@ export const HOMEPAGE_NAV_CATEGORIES: HomepageNavCategory[] = [
     mode: 'filter',
   },
   {
+    id: 'wbpsc',
+    label: 'WBPSC',
+    shortLabel: 'WBPSC',
+    iconKey: 'landmark',
+    accentBg: 'bg-blue-50 dark:bg-blue-500/15',
+    accentText: 'text-blue-700 dark:text-blue-300',
+    keywords: ['wbpsc','wbcs','clerkship','miscellaneous','পিএসসি'],
+    mode: 'filter',
+  },
+  {
     id: 'ssc',
     label: 'SSC',
     shortLabel: 'SSC',
@@ -92,7 +102,7 @@ export const HOMEPAGE_NAV_CATEGORIES: HomepageNavCategory[] = [
     iconKey: 'shield',
     accentBg: 'bg-emerald-50 dark:bg-emerald-500/15',
     accentText: 'text-emerald-700 dark:text-emerald-300',
-    keywords: ['police', 'wbp', 'kp', 'defence', 'army', 'constable', 'nda', 'cds', 'bsf', 'crpf'],
+    keywords: ['police', 'warder', 'wbp', 'kp', 'defence', 'army', 'constable', 'nda', 'cds', 'bsf', 'crpf'],
     mode: 'filter',
   },
   {
@@ -219,7 +229,9 @@ export function doesBookMatchNavCategory(book: BookItem, navCategoryId: string):
     return true;
   }
 
-  const haystack = buildBookSearchHaystack(book);
+  const haystack = ['wbpsc','ssc','railway','police-defence'].includes(cleanId)
+    ? [book.title,book.category,...(book.tags||[]),...(book.examRelevance||[])].join(' ').toLowerCase()
+    : buildBookSearchHaystack(book);
   if (def.keywords && def.keywords.length > 0) {
     return def.keywords.some((kw) => matchesKeyword(haystack, kw));
   }

@@ -1,7 +1,7 @@
 import { printEstimate } from '../../utils/printEstimate';
 export { printEstimate };
 import { useState } from 'react';
-import QRCode from 'qrcode';
+
 import { useTranslate } from '../../language';
 
 const field='block w-full mt-1 p-3 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900';
@@ -17,7 +17,7 @@ export function QrTool(){
     <form onSubmit={async e=>{
       e.preventDefault();if(!text)return;
       setError(false);
-      try{setResult({text,image:await QRCode.toDataURL(text,{width:1024,margin:4,errorCorrectionLevel:'M'})});}
+      try{setResult({text,image:await (await import("qrcode")).default.toDataURL(text,{width:1024,margin:4,errorCorrectionLevel:'M'})});}
       catch{setError(true);}
     }}>
       <label className="font-semibold text-sm">{tr("Website link or text")}

@@ -263,7 +263,7 @@ describe('Phase 7 QA: End-to-End Production Readiness & Regression Suite (Domain
     const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
     expect(indexHtml).toContain('name="viewport"');
     expect(indexHtml).toContain('width=device-width, initial-scale=1.0');
-    expect(indexHtml).toContain('name="theme-color" content="#1e1b4b"');
+    expect(indexHtml).toContain('name="theme-color" content="#12392f"');
 
     const viteConfig = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
     expect(viteConfig).toContain("short_name: 'Bikram PDF'");
