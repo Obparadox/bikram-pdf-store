@@ -1,3 +1,4 @@
+import { PdfReward } from './PdfRewards';
 import { ShareButton } from './ShareButton';
 import { useTranslate } from '../language';
 import React, { useState } from 'react';
@@ -237,6 +238,8 @@ export const BookModal: React.FC<BookModalProps> = ({
                 {book.title}
               </h2>
               <ShareButton kind="book" id={book.id} title={book.title}/>
+              {!isOwned && book.isPublished !== false && !effectiveOptions.isFreePdf && book.price>0 &&
+                <PdfReward key={JSON.stringify([book.id,user?.uid,book.price])} book={book} user={user} signIn={onSignIn}/>}
               {book.subtitle && (
                 <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mb-2">
                   {book.subtitle}

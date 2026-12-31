@@ -1,3 +1,4 @@
+import { RewardAdmin } from './PdfRewards';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -1592,6 +1593,7 @@ export const OwnerManagerPanel: React.FC<OwnerManagerPanelProps> = ({
             />
           )}
 
+          {activeTab === 'analytics' && <RewardAdmin books={books}/>}
           {/* 2. Sales Analytics */}
           {activeTab === 'analytics' && (
             <AdminSalesAnalyticsSection
